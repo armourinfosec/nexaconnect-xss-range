@@ -106,3 +106,10 @@ docs/                       documentation
 - Validation uses Chromium (the version pinned by the Playwright image). Some techniques, notably mutation XSS,
   depend on browser parser behaviour and may differ in other browsers.
 - The environment is designed for one trainee at a time: a single lab is active in NexaConnect at once.
+
+## License
+
+[MIT](LICENSE) © 2026 Armour Infosec.
+
+The Armour Infosec name and logo are trademarks of Armour Infosec and are not licensed under the MIT
+licence. The fictional companies, people and data in this lab are invented for training.
