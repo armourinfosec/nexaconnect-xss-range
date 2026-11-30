@@ -44,7 +44,7 @@ completion:
     - goto: /account/profile
     - wait: 1000
 reset:
-  procedure: Select "Reset lab" (or ./nexa-lab reset stored-self-signature). Profile fields return to their seed values.
+  procedure: Select "Reset lab" (or ./nexaconnect reset stored-self-signature). Profile fields return to their seed values.
   control_api: 'POST /control/activate {"labId": "stored-self-signature", "profile": "vulnerable"}'
 implementation:
   files:

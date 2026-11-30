@@ -48,7 +48,7 @@ completion:
     - click: '[data-project-code="P-1049"] .quick-view'
     - wait: 1000
 reset:
-  procedure: Select "Reset lab" (or ./nexa-lab reset context-nested-onclick). The project name returns to its seed value.
+  procedure: Select "Reset lab" (or ./nexaconnect reset context-nested-onclick). The project name returns to its seed value.
   control_api: 'POST /control/activate {"labId": "context-nested-onclick", "profile": "vulnerable"}'
 implementation:
   files:

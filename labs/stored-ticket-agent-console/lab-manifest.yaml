@@ -48,7 +48,7 @@ completion:
     - click: '[data-ticket-link]'
     - wait: 1200
 reset:
-  procedure: Select "Reset lab" (or ./nexa-lab reset stored-ticket-agent-console). New tickets are removed.
+  procedure: Select "Reset lab" (or ./nexaconnect reset stored-ticket-agent-console). New tickets are removed.
   control_api: 'POST /control/activate {"labId": "stored-ticket-agent-console", "profile": "vulnerable"}'
 implementation:
   files:

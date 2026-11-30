@@ -68,10 +68,10 @@ def main() -> int:
     if args.self_test:
         return run_harness("self-test", args.self_test)
 
-    code = subprocess.call([os.path.join(HERE, "nexa-lab"), "up"], cwd=HERE)
+    code = subprocess.call([os.path.join(HERE, "nexaconnect"), "up"], cwd=HERE)
     if code == 0:
         webbrowser.open(f"http://localhost:{dashboard_port()}")
-        print("Stop and remove the environment with: ./nexa-lab down")
+        print("Stop and remove the environment with: ./nexaconnect down")
     return code
 
 

@@ -46,7 +46,7 @@ completion:
     - goto: '{{deliveredUrl}}'
     - wait: 1000
 reset:
-  procedure: Select "Reset lab" (or ./nexa-lab reset reflected-report-js-string).
+  procedure: Select "Reset lab" (or ./nexaconnect reset reflected-report-js-string).
   control_api: 'POST /control/activate {"labId": "reflected-report-js-string", "profile": "vulnerable"}'
 implementation:
   files:

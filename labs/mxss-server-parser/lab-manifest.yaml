@@ -50,7 +50,7 @@ completion:
     - click: { selector: '#docs a.list-title', text: 'Launch checklist' }
     - wait: 1500
 reset:
-  procedure: Select "Reset lab" (or ./nexa-lab reset mxss-server-parser). New documents are removed.
+  procedure: Select "Reset lab" (or ./nexaconnect reset mxss-server-parser). New documents are removed.
   control_api: 'POST /control/activate {"labId": "mxss-server-parser", "profile": "vulnerable"}'
 implementation:
   files:

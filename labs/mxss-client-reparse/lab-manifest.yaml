@@ -48,7 +48,7 @@ completion:
     - waitFor: '.post'
     - wait: 1200
 reset:
-  procedure: Select "Reset lab" (or ./nexa-lab reset mxss-client-reparse). New replies are removed.
+  procedure: Select "Reset lab" (or ./nexaconnect reset mxss-client-reparse). New replies are removed.
   control_api: 'POST /control/activate {"labId": "mxss-client-reparse", "profile": "vulnerable"}'
 implementation:
   files:

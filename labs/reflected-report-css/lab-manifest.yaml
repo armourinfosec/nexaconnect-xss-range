@@ -45,7 +45,7 @@ completion:
     - goto: '{{deliveredUrl}}'
     - wait: 1000
 reset:
-  procedure: Select "Reset lab" (or ./nexa-lab reset reflected-report-css).
+  procedure: Select "Reset lab" (or ./nexaconnect reset reflected-report-css).
   control_api: 'POST /control/activate {"labId": "reflected-report-css", "profile": "vulnerable"}'
 implementation:
   files:

@@ -49,7 +49,7 @@ completion:
     - goto: /teams/design
     - wait: 1200
 reset:
-  procedure: Select "Reset lab" (or ./nexa-lab reset framework-client-template). The team description is restored.
+  procedure: Select "Reset lab" (or ./nexaconnect reset framework-client-template). The team description is restored.
   control_api: 'POST /control/activate {"labId": "framework-client-template", "profile": "vulnerable"}'
 implementation:
   files:

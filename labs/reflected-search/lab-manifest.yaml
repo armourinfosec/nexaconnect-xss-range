@@ -48,7 +48,7 @@ completion:
     - wait: 1000
 reset:
   procedure: >-
-    Select "Reset lab" on the dashboard (or run ./nexa-lab reset reflected-search). The
+    Select "Reset lab" on the dashboard (or run ./nexaconnect reset reflected-search). The
     application database is rebuilt from db/schema.sql and db/seed.sql, all sessions are
     revoked, the workspace instance id changes (clearing cached browser storage) and only
     this lab's vulnerable code path is re-enabled.

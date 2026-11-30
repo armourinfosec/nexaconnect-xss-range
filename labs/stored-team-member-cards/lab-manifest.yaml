@@ -44,7 +44,7 @@ completion:
     - goto: /teams/design
     - wait: 1500
 reset:
-  procedure: Select "Reset lab" (or ./nexa-lab reset stored-team-member-cards). Profile fields return to their seed values.
+  procedure: Select "Reset lab" (or ./nexaconnect reset stored-team-member-cards). Profile fields return to their seed values.
   control_api: 'POST /control/activate {"labId": "stored-team-member-cards", "profile": "vulnerable"}'
 implementation:
   files:

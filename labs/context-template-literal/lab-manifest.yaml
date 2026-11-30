@@ -46,7 +46,7 @@ completion:
     - goto: '{{deliveredUrl}}'
     - wait: 1000
 reset:
-  procedure: Select "Reset lab" (or ./nexa-lab reset context-template-literal).
+  procedure: Select "Reset lab" (or ./nexaconnect reset context-template-literal).
   control_api: 'POST /control/activate {"labId": "context-template-literal", "profile": "vulnerable"}'
 implementation:
   files:

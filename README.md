@@ -34,9 +34,9 @@ documented source-to-sink data flow, a `lab-manifest.yaml`, and an automated Pla
 Requirements: Docker Engine 24+ with Docker Compose v2, about 3 GB of free disk space, and ports 8280/8290 free. The lab deliberately avoids 8080, where Burp Suite's proxy listens by default.
 
 ```bash
-./nexa-lab up        # build and start (first run downloads base images)
+./nexaconnect up     # build and start (first run downloads base images)
 # open http://localhost:8290 and pick a lab
-./nexa-lab down      # stop and remove containers, networks, volumes and lab images
+./nexaconnect down   # stop and remove containers, networks, volumes and lab images
 ```
 
 Sign in to NexaConnect as **`alex.rivera`** with password **`nexa-lab-2026`**. Every synthetic account uses the
@@ -61,13 +61,13 @@ same password; see the dashboard's *Accounts* page.
 
 | Command | Purpose |
 |---|---|
-| `./nexa-lab up` | Build images and start all services on 127.0.0.1 |
-| `./nexa-lab down` | **Stop and remove** containers, networks, the progress volume and the lab's images |
-| `./nexa-lab reset <lab-id> [vulnerable\|secure]` | Activate a lab on a fresh database from the command line |
-| `./nexa-lab reset` | Stop all labs (everything secure, fresh database) |
-| `./nexa-lab test` | Run the Playwright regression suite: every exploit must work on the vulnerable build and fail on the secure build |
-| `./nexa-lab test --grep reflected-search` | Run the tests for one lab |
-| `./nexa-lab status` / `logs` | Container status / follow logs |
+| `./nexaconnect up` | Build images and start all services on 127.0.0.1 |
+| `./nexaconnect down` | **Stop and remove** containers, networks, the progress volume and the lab's images |
+| `./nexaconnect reset <lab-id> [vulnerable\|secure]` | Activate a lab on a fresh database from the command line |
+| `./nexaconnect reset` | Stop all labs (everything secure, fresh database) |
+| `./nexaconnect test` | Run the Playwright regression suite: every exploit must work on the vulnerable build and fail on the secure build |
+| `./nexaconnect test --grep reflected-search` | Run the tests for one lab |
+| `./nexaconnect status` / `logs` | Container status / follow logs |
 
 `python3 main.py` also starts the environment and opens the dashboard. `python3 main.py --self-test out.json`
 runs a quick local self-check (sign in, browse, solve one lab in Chromium, confirm the patched build blocks it).
@@ -76,7 +76,7 @@ runs a quick local self-check (sign in, browse, solve one lab in Chromium, confi
 
 ```
 docker-compose.yml          four services on an internal network; only the gateway publishes ports
-nexa-lab                    helper script (up / down / reset / test)
+nexaconnect                 helper script (up / down / reset / test)
 labs/<lab-id>/lab-manifest.yaml   one manifest per lab (31)
 services/app/               NexaConnect — Node.js 24, Express 5, EJS SSR, React 19 islands, SQLite
   db/schema.sql, db/seed.sql      database initialisation scripts (synthetic data)

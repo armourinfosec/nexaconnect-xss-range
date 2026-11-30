@@ -44,7 +44,7 @@ completion:
     - goto: '{{deliveredUrl}}'
     - wait: 1200
 reset:
-  procedure: Select "Reset lab" (or ./nexa-lab reset dom-report-metric-eval).
+  procedure: Select "Reset lab" (or ./nexaconnect reset dom-report-metric-eval).
   control_api: 'POST /control/activate {"labId": "dom-report-metric-eval", "profile": "vulnerable"}'
 implementation:
   files:

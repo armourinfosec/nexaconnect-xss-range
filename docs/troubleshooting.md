@@ -4,9 +4,9 @@
 
 | Symptom | Cause and fix |
 |---|---|
-| `./nexa-lab up` says *port is already allocated* | Something else uses 8280 or 8290. Set `APP_PORT`/`DASHBOARD_PORT` in `.env` and run `./nexa-lab up` again. |
-| *Services did not become ready* | Check `./nexa-lab logs app` and `./nexa-lab logs dashboard`. The first build needs internet access to download base images and npm packages. |
-| `permission denied: ./nexa-lab` | `chmod +x nexa-lab`, or run `bash nexa-lab up`. |
+| `./nexaconnect up` says *port is already allocated* | Something else uses 8280 or 8290. Set `APP_PORT`/`DASHBOARD_PORT` in `.env` and run `./nexaconnect up` again. |
+| *Services did not become ready* | Check `./nexaconnect logs app` and `./nexaconnect logs dashboard`. The first build needs internet access to download base images and npm packages. |
+| `permission denied: ./nexaconnect` | `chmod +x nexaconnect`, or run `bash nexaconnect up`. |
 | Docker on Windows | Use WSL 2 and run the commands inside your Linux distribution. |
 | `docker compose` not found | Install Docker Compose v2 (the `docker compose` plugin, not the old `docker-compose` binary). |
 
@@ -14,7 +14,7 @@
 
 | Symptom | Cause and fix |
 |---|---|
-| Header shows *NexaConnect unreachable* or *Validator unreachable* | A container is unhealthy: `./nexa-lab status`, then `./nexa-lab logs <service>`. |
+| Header shows *NexaConnect unreachable* or *Validator unreachable* | A container is unhealthy: `./nexaconnect status`, then `./nexaconnect logs <service>`. |
 | *This lab is not running. Launch it first* | Another lab (or none) is active in NexaConnect. Select **Launch lab**; this also resets the database. |
 | *Links must point at NexaConnect* | Delivered links must start with `http://localhost:8280` or `http://127.0.0.1:8280` (or your configured `APP_PORT`). External URLs are never visited. |
 | *For this lab the victim only follows links to …* | The link targets a different feature from the lab's route. |
@@ -40,16 +40,16 @@
 | Symptom | Cause and fix |
 |---|---|
 | `ERR_SSL_PROTOCOL_ERROR` for `http://app:3000` | Chromium upgrades `.app` hosts to HTTPS (HSTS preload). The validator must use `APP_ORIGIN=http://nexaconnect:3000` (the default in docker-compose.yml). |
-| Reports folder empty | Passing `--reporter=…` to `./nexa-lab test` replaces the configured JSON/HTML reporters. Run without it to get `reports/`. |
-| Tests fail after editing code | Rebuild the images: `./nexa-lab up` rebuilds before starting. The browser bundles are rebuilt inside the app image. |
+| Reports folder empty | Passing `--reporter=…` to `./nexaconnect test` replaces the configured JSON/HTML reporters. Run without it to get `reports/`. |
+| Tests fail after editing code | Rebuild the images: `./nexaconnect up` rebuilds before starting. The browser bundles are rebuilt inside the app image. |
 | Running tests outside Docker | Start the app locally and run `APP_ORIGIN=http://127.0.0.1:3000 CONTROL_URL=http://127.0.0.1:9100 npx playwright test` in `services/validator` (set `CHROMIUM_PATH` if the matching Playwright browser is not installed). |
 
 ## Reset everything
 
 ```bash
-./nexa-lab reset            # stop all labs: secure profile, fresh database
-./nexa-lab down             # remove containers, networks, the progress volume and lab images
-./nexa-lab up               # start again from scratch
+./nexaconnect reset         # stop all labs: secure profile, fresh database
+./nexaconnect down          # remove containers, networks, the progress volume and lab images
+./nexaconnect up            # start again from scratch
 ```
 
 Dashboard progress can also be cleared from **Progress → Reset all progress**.

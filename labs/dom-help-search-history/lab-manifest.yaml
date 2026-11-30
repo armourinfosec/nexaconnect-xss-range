@@ -47,7 +47,7 @@ completion:
     - wait: 1200
 reset:
   procedure: >-
-    Select "Reset lab" (or ./nexa-lab reset dom-help-search-history). The instance id
+    Select "Reset lab" (or ./nexaconnect reset dom-help-search-history). The instance id
     changes, so NexaConnect clears nc.* localStorage keys on the next page load.
   control_api: 'POST /control/activate {"labId": "dom-help-search-history", "profile": "vulnerable"}'
 implementation:

@@ -45,7 +45,7 @@ completion:
     - waitFor: '.feed-item'
     - wait: 1200
 reset:
-  procedure: Select "Reset lab" (or ./nexa-lab reset second-order-activity-feed). Files and activity return to seed data.
+  procedure: Select "Reset lab" (or ./nexaconnect reset second-order-activity-feed). Files and activity return to seed data.
   control_api: 'POST /control/activate {"labId": "second-order-activity-feed", "profile": "vulnerable"}'
 implementation:
   files:

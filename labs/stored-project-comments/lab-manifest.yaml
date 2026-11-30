@@ -44,7 +44,7 @@ completion:
     - goto: /projects/P-1042/comments
     - wait: 1000
 reset:
-  procedure: Select "Reset lab" (or ./nexa-lab reset stored-project-comments). Stored comments are removed with the database rebuild.
+  procedure: Select "Reset lab" (or ./nexaconnect reset stored-project-comments). Stored comments are removed with the database rebuild.
   control_api: 'POST /control/activate {"labId": "stored-project-comments", "profile": "vulnerable"}'
 implementation:
   files:

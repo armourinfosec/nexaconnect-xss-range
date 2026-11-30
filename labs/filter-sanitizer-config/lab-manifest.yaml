@@ -44,7 +44,7 @@ completion:
     - goto: /projects/P-1049
     - wait: 1200
 reset:
-  procedure: Select "Reset lab" (or ./nexa-lab reset filter-sanitizer-config).
+  procedure: Select "Reset lab" (or ./nexaconnect reset filter-sanitizer-config).
   control_api: 'POST /control/activate {"labId": "filter-sanitizer-config", "profile": "vulnerable"}'
 implementation:
   files:

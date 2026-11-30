@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # NexaConnect XSS lab — helper commands.
-#   ./nexa-lab up                 build and start the environment (127.0.0.1 only)
-#   ./nexa-lab down               stop and REMOVE containers, networks, volumes and lab images
-#   ./nexa-lab stop               stop containers but keep them
-#   ./nexa-lab status             show container status
-#   ./nexa-lab reset [lab] [vulnerable|secure]
+#   ./nexaconnect up              build and start the environment (127.0.0.1 only)
+#   ./nexaconnect down            stop and REMOVE containers, networks, volumes and lab images
+#   ./nexaconnect stop            stop containers but keep them
+#   ./nexaconnect status          show container status
+#   ./nexaconnect reset [lab] [vulnerable|secure]
 #                                 activate a lab on a fresh database (no lab = all secure)
-#   ./nexa-lab test [args]        run the Playwright regression suite inside the lab network
-#   ./nexa-lab logs [service]     follow logs
+#   ./nexaconnect test [args]     run the Playwright regression suite inside the lab network
+#   ./nexaconnect logs [service]  follow logs
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -39,7 +39,7 @@ wait_healthy() {
     sleep 2
   done
   echo
-  echo "Services did not become ready. Check: ./nexa-lab logs" >&2
+  echo "Services did not become ready. Check: ./nexaconnect logs" >&2
   return 1
 }
 
@@ -67,7 +67,7 @@ case "$cmd" in
     echo "  NexaConnect (vulnerable app):  http://localhost:${APP_PORT:-8280}"
     echo "  XSS Academy (dashboard):       http://localhost:${DASHBOARD_PORT:-8290}"
     echo "  Accounts: alex.rivera / ${LAB_ACCOUNT_PASSWORD:-nexa-lab-2026}"
-    echo "  Stop and remove everything:    ./nexa-lab down"
+    echo "  Stop and remove everything:    ./nexaconnect down"
     ;;
   down)
     compose down --volumes --remove-orphans --rmi local

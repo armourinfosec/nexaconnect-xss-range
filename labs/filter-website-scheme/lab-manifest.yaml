@@ -45,7 +45,7 @@ completion:
     - click: '#profile-website'
     - wait: 1000
 reset:
-  procedure: Select "Reset lab" (or ./nexa-lab reset filter-website-scheme).
+  procedure: Select "Reset lab" (or ./nexaconnect reset filter-website-scheme).
   control_api: 'POST /control/activate {"labId": "filter-website-scheme", "profile": "vulnerable"}'
 implementation:
   files:

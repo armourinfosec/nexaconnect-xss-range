@@ -49,7 +49,7 @@ completion:
     - wait: 1200
 reset:
   procedure: >-
-    Select "Reset lab" on the dashboard (or ./nexa-lab reset reflected-project-filter). The
+    Select "Reset lab" on the dashboard (or ./nexaconnect reset reflected-project-filter). The
     database is rebuilt from the init scripts, sessions are revoked and only this lab's
     vulnerable code path is enabled.
   control_api: 'POST /control/activate {"labId": "reflected-project-filter", "profile": "vulnerable"}'

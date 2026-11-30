@@ -48,7 +48,7 @@ completion:
     - click: '[data-open-file]'
     - wait: 1500
 reset:
-  procedure: Select "Reset lab" (or ./nexa-lab reset context-svg-document). Uploaded files are removed with the database.
+  procedure: Select "Reset lab" (or ./nexaconnect reset context-svg-document). Uploaded files are removed with the database.
   control_api: 'POST /control/activate {"labId": "context-svg-document", "profile": "vulnerable"}'
 implementation:
   files:

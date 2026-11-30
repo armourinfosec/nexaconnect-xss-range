@@ -46,7 +46,7 @@ completion:
     - goto: '{{deliveredUrl}}'
     - wait: 1200
 reset:
-  procedure: Select "Reset lab" (or ./nexa-lab reset filter-double-decode).
+  procedure: Select "Reset lab" (or ./nexaconnect reset filter-double-decode).
   control_api: 'POST /control/activate {"labId": "filter-double-decode", "profile": "vulnerable"}'
 implementation:
   files:

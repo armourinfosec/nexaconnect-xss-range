@@ -1,8 +1,8 @@
 # NexaConnect XSS training lab.
 #
 # INTENTIONALLY VULNERABLE. Everything is published on 127.0.0.1 only.
-#   ./nexa-lab up     build and start   (http://localhost:8280 app, :8290 dashboard)
-#   ./nexa-lab down   stop and remove containers, networks, volumes and images
+#   ./nexaconnect up    build and start   (http://localhost:8280 app, :8290 dashboard)
+#   ./nexaconnect down  stop and remove containers, networks, volumes and images
 name: nexaconnect-xss-lab
 
 x-hardening: &hardening

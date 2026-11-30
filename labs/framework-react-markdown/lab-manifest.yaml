@@ -46,7 +46,7 @@ completion:
     - click: '[data-conversation-with="alex.rivera"]'
     - wait: 1500
 reset:
-  procedure: Select "Reset lab" (or ./nexa-lab reset framework-react-markdown). New messages are removed.
+  procedure: Select "Reset lab" (or ./nexaconnect reset framework-react-markdown). New messages are removed.
   control_api: 'POST /control/activate {"labId": "framework-react-markdown", "profile": "vulnerable"}'
 implementation:
   files:

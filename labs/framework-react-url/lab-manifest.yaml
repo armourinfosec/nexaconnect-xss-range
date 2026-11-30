@@ -47,7 +47,7 @@ completion:
     - click: { selector: '.link-open', last: true }
     - wait: 1000
 reset:
-  procedure: Select "Reset lab" (or ./nexa-lab reset framework-react-url). New messages are removed.
+  procedure: Select "Reset lab" (or ./nexaconnect reset framework-react-url). New messages are removed.
   control_api: 'POST /control/activate {"labId": "framework-react-url", "profile": "vulnerable"}'
 implementation:
   files:

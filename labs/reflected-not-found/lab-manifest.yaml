@@ -47,7 +47,7 @@ completion:
     - wait: 1000
 reset:
   procedure: >-
-    Select "Reset lab" (or ./nexa-lab reset reflected-not-found) to rebuild the database
+    Select "Reset lab" (or ./nexaconnect reset reflected-not-found) to rebuild the database
     and re-enable only this lab's vulnerable code path.
   control_api: 'POST /control/activate {"labId": "reflected-not-found", "profile": "vulnerable"}'
 implementation:

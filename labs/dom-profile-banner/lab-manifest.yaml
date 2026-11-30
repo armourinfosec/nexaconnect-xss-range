@@ -47,7 +47,7 @@ completion:
     - goto: /people/alex.rivera
     - wait: 1500
 reset:
-  procedure: Select "Reset lab" (or ./nexa-lab reset dom-profile-banner).
+  procedure: Select "Reset lab" (or ./nexaconnect reset dom-profile-banner).
   control_api: 'POST /control/activate {"labId": "dom-profile-banner", "profile": "vulnerable"}'
 implementation:
   files:

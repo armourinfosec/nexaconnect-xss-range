@@ -45,7 +45,7 @@ completion:
     - goto: '{{deliveredUrl}}'
     - wait: 1200
 reset:
-  procedure: Select "Reset lab" (or ./nexa-lab reset dom-files-hash-route).
+  procedure: Select "Reset lab" (or ./nexaconnect reset dom-files-hash-route).
   control_api: 'POST /control/activate {"labId": "dom-files-hash-route", "profile": "vulnerable"}'
 implementation:
   files:

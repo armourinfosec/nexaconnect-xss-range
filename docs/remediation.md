@@ -155,4 +155,4 @@ Content-Security-Policy: default-src 'self'; script-src 'self' 'nonce-{random}' 
 
 Remediation checklist: encode per context → safe DOM APIs → sanitizer with an explicit allowlist for rich text →
 no string-to-code sinks → server-side validation → CSP + Trusted Types → HttpOnly/SameSite cookies → regression
-tests that run real exploits in a real browser (as `./nexa-lab test` does).
+tests that run real exploits in a real browser (as `./nexaconnect test` does).

@@ -19,7 +19,7 @@ node_modules/
 # Generated build output (rebuilt by scripts/build-client.mjs and the Docker build)
 services/app/dist/
 
-# Test reports and Playwright output (./nexa-lab test, npx playwright test)
+# Test reports and Playwright output (./nexaconnect test, npx playwright test)
 /reports/
 services/validator/reports/
 test-results/

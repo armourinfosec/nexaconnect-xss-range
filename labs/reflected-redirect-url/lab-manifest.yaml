@@ -50,7 +50,7 @@ completion:
     - click: '#continue-link'
     - wait: 1000
 reset:
-  procedure: Select "Reset lab" (or ./nexa-lab reset reflected-redirect-url).
+  procedure: Select "Reset lab" (or ./nexaconnect reset reflected-redirect-url).
   control_api: 'POST /control/activate {"labId": "reflected-redirect-url", "profile": "vulnerable"}'
 implementation:
   files:

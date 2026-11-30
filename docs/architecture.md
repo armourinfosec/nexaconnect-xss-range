@@ -168,7 +168,7 @@ Progress pages have no light patches or horizontal scroll in the dark theme.
 
 `tests/app.spec.js` checks that every main page loads for each role without script errors or dialogs and
 without training wording, and exercises the ticket and messaging workflows. Run everything with
-`./nexa-lab test`.
+`./nexaconnect test`.
 
 ## Lab manifest format
 

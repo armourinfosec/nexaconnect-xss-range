@@ -47,7 +47,7 @@ completion:
     - goto: /teams/design
     - wait: 1200
 reset:
-  procedure: Select "Reset lab" (or ./nexa-lab reset filter-announcement-regex). New announcements are removed.
+  procedure: Select "Reset lab" (or ./nexaconnect reset filter-announcement-regex). New announcements are removed.
   control_api: 'POST /control/activate {"labId": "filter-announcement-regex", "profile": "vulnerable"}'
 implementation:
   files:

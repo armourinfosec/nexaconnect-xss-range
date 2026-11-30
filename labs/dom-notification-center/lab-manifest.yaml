@@ -44,7 +44,7 @@ completion:
     - goto: /notifications
     - wait: 1500
 reset:
-  procedure: Select "Reset lab" (or ./nexa-lab reset dom-notification-center).
+  procedure: Select "Reset lab" (or ./nexaconnect reset dom-notification-center).
   control_api: 'POST /control/activate {"labId": "dom-notification-center", "profile": "vulnerable"}'
 implementation:
   files:

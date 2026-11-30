@@ -45,7 +45,7 @@ completion:
     - goto: /integrations/cargotrack
     - wait: 1500
 reset:
-  procedure: Select "Reset lab" (or ./nexa-lab reset framework-ssr-state). New reviews are removed.
+  procedure: Select "Reset lab" (or ./nexaconnect reset framework-ssr-state). New reviews are removed.
   control_api: 'POST /control/activate {"labId": "framework-ssr-state", "profile": "vulnerable"}'
 implementation:
   files:

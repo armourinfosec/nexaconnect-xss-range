@@ -47,7 +47,7 @@ completion:
     - clickAndWait: '#generate-report'
     - wait: 1200
 reset:
-  procedure: Select "Reset lab" (or ./nexa-lab reset second-order-admin-report). Profile values and generated reports are restored.
+  procedure: Select "Reset lab" (or ./nexaconnect reset second-order-admin-report). Profile values and generated reports are restored.
   control_api: 'POST /control/activate {"labId": "second-order-admin-report", "profile": "vulnerable"}'
 implementation:
   files:
