@@ -1,0 +1,11 @@
+<%- include('../partials/top', { headExtra: '<script src="' + asset('messages.js') + '" defer></script>' }) %>
+<div class="page-header">
+  <div>
+    <div class="breadcrumbs"><a href="/dashboard">Home</a> / <span>Messages</span></div>
+    <h1>Messages</h1>
+  </div>
+  <div class="page-actions"><a class="btn btn-primary" href="/messages/new"><%- icon('plus') %>New message</a></div>
+</div>
+<section class="card messenger" id="messages-root"><div class="empty-state">Loading conversations…</div></section>
+<script type="application/json" id="messages-boot"><%- bootJson %></script>
+<%- include('../partials/bottom') %>

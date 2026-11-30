@@ -1,0 +1,86 @@
+id: framework-ssr-state
+order: 29
+title: Server-side rendering state injection in integration reviews
+category: framework
+difficulty: advanced
+summary: Integration pages are rendered with React on the server and hydrated in the browser; the hydration state is embedded with JSON.stringify.
+description: |
+  Integration pages (`/integrations/cargotrack`) are server-side rendered with
+  `react-dom/server` and then hydrated in the browser. Reviews are rendered by React,
+  which escapes them correctly. To hydrate, the server also hands the page data to
+  the browser in an inline script.
+
+  Post a review that runs script when **Priya Shah** opens the integration page.
+application:
+  feature: Integrations — product reviews (React SSR + hydration)
+  route: /integrations/[slug]
+  method: POST /api/integrations/:slug/reviews (store) / GET /integrations/:slug (render)
+vulnerable_input:
+  source: Stored review (reviews.body / reviews.headline)
+  name: body
+output_context: JSON inside an inline <script> element (hydration state)
+sink: '<script>window.__NEXA_STATE__ = ${JSON.stringify(state)};</script>'
+cwe:
+  primary: CWE-79
+  related:
+    - id: CWE-116
+      name: Improper Encoding or Escaping of Output
+learning_objectives:
+  - See where a framework's escaping stops (rendered markup) and application code begins (state serialisation).
+  - Understand why JSON.stringify is not safe inside <script>.
+  - Observe hydration failure as a side effect of the injection.
+prerequisites:
+  - Completed "React dangerouslySetInnerHTML with Markdown messages".
+accounts:
+  attacker: alex.rivera
+  victim: priya.shah
+completion:
+  condition: An alert() dialog opens on /integrations/cargotrack while Priya views it.
+  marker: dialog
+  delivery: stored
+  victim: priya.shah
+  route_pattern: ^/integrations/cargotrack$
+  victim_steps:
+    - login: victim
+    - goto: /integrations/cargotrack
+    - wait: 1500
+reset:
+  procedure: Select "Reset lab" (or ./nexa-lab reset framework-ssr-state). New reviews are removed.
+  control_api: 'POST /control/activate {"labId": "framework-ssr-state", "profile": "vulnerable"}'
+implementation:
+  files:
+    - services/app/src/routes/integrations.js
+    - services/app/src/shared/IntegrationPage.jsx
+    - services/app/src/client/integration.jsx
+  region: lab:framework-ssr-state
+  vulnerable: serializeState() uses JSON.stringify(state).
+  secure: serializeState() uses jsonForScript(), which escapes <, >, &, U+2028 and U+2029.
+  secure_reference: services/app/src/routes/integrations.js (#region lab:framework-ssr-state)
+  data_flow:
+    - 'Source: POST /api/integrations/cargotrack/reviews (review body)'
+    - 'Storage: reviews.body'
+    - 'Safe path: renderToString(<IntegrationPage/>) escapes the review in markup'
+    - 'Unsafe path: JSON.stringify(state) inside <script> — "</script>" ends the element'
+  root_cause: The HTML parser decides where a script element ends before JavaScript or JSON parsing happens.
+  remediation: Serialise SSR state with an HTML-safe JSON encoder (or a <script type="application/json"> block with < escaped) and read it with JSON.parse.
+hints:
+  - Post a review with <b>bold</b>. The review list shows the tags as text — that is React.
+  - View the page source and search for __NEXA_STATE__.
+  - How does the HTML parser decide where a <script> element ends?
+solution:
+  payload: 'Works well.</script><img src=x onerror=alert(document.domain)>'
+  walkthrough: |
+    1. Post a review on **CargoTrack Live** with the body `Works well.</script><img src=x onerror=alert(document.domain)>`.
+    2. React renders the review as text, but the state script contains the raw string. The HTML parser ends the script at `</script>`, and the `<img>` becomes markup.
+    3. Hydration fails (the state script is now a syntax error). Run the victim simulation.
+regression:
+  attacker_steps:
+    - login: attacker
+    - goto: /integrations/cargotrack
+    - api:
+        method: POST
+        path: /api/integrations/cargotrack/reviews
+        json:
+          rating: 5
+          headline: Great ETA widget
+          body: 'Works well.</script><img src=x onerror=alert(document.domain)>'

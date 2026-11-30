@@ -1,0 +1,78 @@
+id: dom-notification-center
+order: 13
+title: DOM XSS in the notification center
+category: dom
+difficulty: intermediate
+summary: Mention notifications include an excerpt of what you wrote, and the notification center builds each item with innerHTML.
+description: |
+  When you @mention someone in a project comment, they get a notification with an
+  excerpt of your comment. In this lab the comment thread itself encodes everything
+  correctly. The notification center is rendered in the browser from
+  `/api/notifications`.
+
+  Make script run when **Priya Shah** opens her notifications.
+application:
+  feature: Notification center
+  route: /notifications
+  method: GET /api/notifications (data) — rendered client-side
+vulnerable_input:
+  source: Stored notification excerpt (notifications.excerpt) created from a comment that mentions the victim
+  name: excerpt
+output_context: HTML element content inside a generated notification item
+sink: wrapper.innerHTML in client/pages/notifications.js
+cwe:
+  primary: CWE-79
+  related:
+    - id: CWE-116
+      name: Improper Encoding or Escaping of Output
+learning_objectives:
+  - Find DOM sinks fed by server data (stored DOM XSS).
+  - Reach a victim through an indirect feature (mentions → notifications).
+prerequisites:
+  - Completed "Stored XSS in project comments".
+accounts:
+  attacker: alex.rivera
+  victim: priya.shah
+completion:
+  condition: An alert() dialog opens while Priya views /notifications.
+  marker: dialog
+  delivery: stored
+  victim: priya.shah
+  route_pattern: ^/notifications$
+  victim_steps:
+    - login: victim
+    - goto: /notifications
+    - wait: 1500
+reset:
+  procedure: Select "Reset lab" (or ./nexa-lab reset dom-notification-center).
+  control_api: 'POST /control/activate {"labId": "dom-notification-center", "profile": "vulnerable"}'
+implementation:
+  files:
+    - services/app/src/client/pages/notifications.js
+    - services/app/src/lib/notify.js
+  region: lab:dom-notification-center
+  vulnerable: notificationItem() builds an HTML string with actor, title and excerpt and assigns it to innerHTML.
+  secure: notificationItem() builds the item with DOM APIs; all values become text nodes.
+  secure_reference: services/app/src/client/pages/notifications.js (#region lab:dom-notification-center)
+  data_flow:
+    - 'Source: comment text containing @priya.shah (POST /projects/:code/comments)'
+    - 'Storage: notifications.excerpt via notifyMentions()'
+    - 'Transfer: GET /api/notifications (JSON)'
+    - 'Sink: wrapper.innerHTML in notificationItem()'
+  root_cause: The client assumed API data was safe for HTML.
+  remediation: Encode at the final sink; JSON APIs transport strings, not safe HTML.
+hints:
+  - Mention priya.shah in a comment on Carrier Portal v3.
+  - Sign in as yourself and check your own notifications — Priya mentioned you earlier. How are excerpts rendered?
+solution:
+  payload: '@priya.shah can you review? <img src=x onerror=alert(document.domain)>'
+  walkthrough: |
+    1. Post a comment on **Carrier Portal v3**: `@priya.shah can you review? <img src=x onerror=alert(document.domain)>`. The thread shows it as text.
+    2. A mention notification with the raw excerpt is created for Priya.
+    3. Run the victim simulation: Priya opens /notifications and the client renders the excerpt with innerHTML.
+regression:
+  attacker_steps:
+    - login: attacker
+    - goto: /projects/P-1042/comments
+    - fill: { selector: '#comment-body', value: '@priya.shah can you review? <img src=x onerror=alert(document.domain)>' }
+    - clickAndWait: '#comment-submit'

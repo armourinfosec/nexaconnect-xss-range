@@ -1,0 +1,79 @@
+id: stored-team-member-cards
+order: 10
+title: Stored XSS through a different frontend component
+category: stored
+difficulty: intermediate
+summary: Your bio is encoded on your profile page, but the team page's people grid renders it with insertAdjacentHTML.
+description: |
+  Your *About me* text appears on your profile and on team pages. The profile page
+  is server-rendered and encodes it correctly. The team page builds its people grid
+  in the browser from a JSON API.
+
+  Make script run when **Priya Shah** visits the **Product Design** team page.
+application:
+  feature: Team page — people grid
+  route: /teams/[teamSlug]
+  method: POST /account/profile (store) / GET /api/teams/:slug/members (render)
+vulnerable_input:
+  source: Stored profile field (users.bio) delivered via JSON
+  name: bio
+output_context: HTML string built in JavaScript (template literal) and parsed by insertAdjacentHTML
+sink: grid.insertAdjacentHTML('beforeend', `…${m.bio}…`)
+cwe:
+  primary: CWE-79
+  related:
+    - id: CWE-116
+      name: Improper Encoding or Escaping of Output
+learning_objectives:
+  - Test every place a stored value is rendered, not just the first.
+  - Recognise client-side HTML construction as a sink for stored data.
+  - Fix with DOM APIs (textContent) rather than string templates.
+prerequisites:
+  - Completed "Stored XSS in project comments".
+accounts:
+  attacker: alex.rivera
+  victim: priya.shah
+completion:
+  condition: An alert() dialog opens while Priya views /teams/design.
+  marker: dialog
+  delivery: stored
+  victim: priya.shah
+  route_pattern: ^/teams/design$
+  victim_steps:
+    - login: victim
+    - goto: /teams/design
+    - wait: 1500
+reset:
+  procedure: Select "Reset lab" (or ./nexa-lab reset stored-team-member-cards). Profile fields return to their seed values.
+  control_api: 'POST /control/activate {"labId": "stored-team-member-cards", "profile": "vulnerable"}'
+implementation:
+  files:
+    - services/app/src/client/pages/team.js
+    - services/app/src/routes/teams.js
+  region: lab:stored-team-member-cards
+  vulnerable: renderMemberCards() builds a template literal and calls insertAdjacentHTML.
+  secure: renderMemberCards() builds elements with document.createElement and assigns text.
+  secure_reference: services/app/src/client/pages/team.js (#region lab:stored-team-member-cards)
+  data_flow:
+    - 'Source: POST /account/profile bio → users.bio'
+    - 'Transfer: GET /api/teams/design/members returns bio (JSON-encoded, safe in transit)'
+    - 'Sink: insertAdjacentHTML in client/pages/team.js'
+    - 'Execution: when any member of the workspace opens the team page'
+  root_cause: The same data was encoded in one renderer and not in another; JSON transport does not make data safe for HTML.
+  remediation: Render untrusted values with textContent / DOM APIs; treat every rendering component as its own output context.
+hints:
+  - Put a harmless <i>marker</i> in your bio and compare your profile page with your team page.
+  - The team page loads members from /api/teams/design/members and builds the cards in JavaScript.
+  - insertAdjacentHTML does not run <script> elements, but other elements can run script.
+solution:
+  payload: 'Designer. <img src=x onerror=alert(document.domain)>'
+  walkthrough: |
+    1. Set **About me** to `Designer. <i>marker</i>`. Your profile shows the tags as text; the Product Design team page shows *marker* in italics.
+    2. Set it to `Designer. <img src=x onerror=alert(document.domain)>` and save.
+    3. Run the victim simulation: Priya opens /teams/design and the card renderer executes the payload.
+regression:
+  attacker_steps:
+    - login: attacker
+    - goto: /account/profile
+    - fill: { selector: '#bio', value: 'Designer. <img src=x onerror=alert(document.domain)>' }
+    - clickAndWait: '#profile-save'

@@ -1,0 +1,25 @@
+<%- include('../partials/top') %>
+<%- include('_header') %>
+<% if (saved) { %><div class="alert alert-success mb-2"><%- icon('check') %><span>Project settings saved.</span></div><% } %>
+<form class="card" method="post" action="/projects/<%= project.code %>/settings" data-editor-form>
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  <div class="card-header"><h2>Project details</h2></div>
+  <div class="card-body form-grid">
+    <div class="field"><label for="name">Project name</label><input class="input" id="name" name="name" value="<%= project.name %>" maxlength="120" required></div>
+    <div class="form-row">
+      <div class="field"><label for="status">Status</label><select class="select" id="status" name="status"><% statuses.forEach(function (s) { %><option value="<%= s %>" <%= project.status === s ? 'selected' : '' %>><%= fmt.statusLabel(s) %></option><% }) %></select></div>
+      <div class="field"><label for="priority">Priority</label><select class="select" id="priority" name="priority"><% priorities.forEach(function (p) { %><option value="<%= p %>" <%= project.priority === p ? 'selected' : '' %>><%= fmt.capitalize(p) %></option><% }) %></select></div>
+    </div>
+    <div class="form-row">
+      <div class="field"><label for="progress">Progress (%)</label><input class="input" id="progress" name="progress" type="number" min="0" max="100" value="<%= project.progress %>"></div>
+      <div class="field"><label for="due_date">Due date</label><input class="input" id="due_date" name="due_date" type="date" value="<%= project.due_date %>"></div>
+    </div>
+    <div class="field">
+      <label>Description</label>
+      <%- include('../partials/editor', { field: 'description_html', value: project.description_html, label: 'Project description' }) %>
+      <div class="hint">Formatting, links and images are supported.</div>
+    </div>
+  </div>
+  <div class="card-footer form-actions"><a class="btn btn-ghost" href="/projects/<%= project.code %>">Cancel</a><button class="btn btn-primary" type="submit" id="settings-save">Save changes</button></div>
+</form>
+<%- include('../partials/bottom') %>

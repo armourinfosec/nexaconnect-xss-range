@@ -1,0 +1,16 @@
+<%- include('partials/top') %>
+<div class="card" style="max-width:620px;margin:40px auto">
+  <div class="card-body" style="padding:32px">
+    <% if (target) { %>
+    <div class="flex mb-2"><span class="integration-logo" style="background:#4f46e5"><%- icon('external') %></span><div><h1 class="mb-0">You're leaving NexaConnect</h1><div class="muted">This link goes to <strong><%= host || 'an external site' %></strong>.</div></div></div>
+    <p class="small muted">Links shared by colleagues and integrations can lead anywhere. Only continue if you trust the destination.</p>
+    <div class="alert alert-info mb-2 small mono" style="word-break:break-all"><%= target %></div>
+    <div class="flex"><a class="btn btn-primary" id="continue-link" href="<%= target %>" rel="noopener noreferrer">Continue</a><button class="btn btn-ghost" type="button" data-action="back">Go back</button></div>
+    <% } else { %>
+    <h1>This link can't be opened</h1>
+    <p class="muted">The address is missing or not supported. Ask the person who shared it to send it again.</p>
+    <a class="btn btn-primary" href="/dashboard">Back to home</a>
+    <% } %>
+  </div>
+</div>
+<%- include('partials/bottom') %>

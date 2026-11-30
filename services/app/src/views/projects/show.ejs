@@ -1,0 +1,70 @@
+<%- include('../partials/top') %>
+<%- include('_header') %>
+<div class="layout-main-side">
+  <div class="stack">
+    <section class="card">
+      <div class="card-header"><h2>About this project</h2><% if (canEdit) { %><a class="small" href="/projects/<%= project.code %>/settings">Edit</a><% } %></div>
+      <div class="card-body prose" id="project-description"><%- project.description_html || '<p class="muted">No description yet.</p>' %></div>
+    </section>
+
+    <section class="card">
+      <div class="card-header"><h2>Tasks</h2><span class="small muted"><%= tasks.filter(function (t) { return t.status !== 'done'; }).length %> open</span></div>
+      <div class="table-wrap"><table class="table">
+        <thead><tr><th>Task</th><th>Status</th><th class="hide-sm">Assignee</th><th class="hide-sm">Due</th></tr></thead>
+        <tbody>
+        <% if (!tasks.length) { %><tr><td colspan="4" class="muted">No tasks yet.</td></tr><% } %>
+        <% tasks.forEach(function (t) { %>
+          <tr>
+            <td><%= t.title %></td>
+            <td><span class="badge badge-<%= fmt.statusTone(t.status) %>"><%= fmt.statusLabel(t.status) %></span></td>
+            <td class="hide-sm"><% if (t.assignee_name) { %><span class="flex"><%- avatar({ full_name: t.assignee_name, avatar_color: t.avatar_color }, 'avatar-sm') %><%= t.assignee_name %></span><% } else { %><span class="muted">Unassigned</span><% } %></td>
+            <td class="hide-sm small nowrap"><%= t.status === 'done' ? 'Done' : fmt.dueIn(t.due_date) %></td>
+          </tr>
+        <% }) %>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section class="card" id="docs">
+      <div class="card-header"><h2>Documents</h2><% if (canEdit) { %><a class="btn btn-secondary btn-sm" href="/projects/<%= project.code %>/docs/new"><%- icon('plus', 'icon-sm') %>New document</a><% } %></div>
+      <% if (!docs.length) { %><div class="empty-state small">No documents yet.</div><% } %>
+      <ul class="list">
+        <% docs.forEach(function (d) { %>
+        <li><%- icon('doc') %><div class="grow"><a class="list-title" href="/projects/<%= project.code %>/docs/<%= d.id %>"><%= d.title %></a><div class="small muted"><%= d.author_name %> · updated <%= fmt.relative(d.updated_at) %></div></div></li>
+        <% }) %>
+      </ul>
+    </section>
+  </div>
+
+  <aside class="stack">
+    <section class="card">
+      <div class="card-header"><h2>Progress</h2><strong><%= project.progress %>%</strong></div>
+      <div class="card-body">
+        <div class="progress <%= project.status === 'at_risk' ? 'red' : '' %>"><span style="width:<%= Number(project.progress) %>%"></span></div>
+        <dl class="ticket-meta mt-2">
+          <dt>Started</dt><dd><%= fmt.date(project.start_date) %></dd>
+          <dt>Due</dt><dd><%= fmt.date(project.due_date) %></dd>
+          <dt>Last update</dt><dd><%= fmt.relative(project.updated_at) %></dd>
+        </dl>
+      </div>
+    </section>
+    <section class="card">
+      <div class="card-header"><h2>Members</h2><span class="badge badge-gray"><%= members.length %></span></div>
+      <ul class="list">
+        <% members.forEach(function (m) { %>
+        <li><%- avatar(m, 'avatar-sm') %><div class="grow"><a class="list-title small" href="/people/<%= m.handle %>"><%= m.full_name %></a><div class="small muted"><%= m.job_title %></div></div><span class="badge badge-outline"><%= m.role %></span></li>
+        <% }) %>
+      </ul>
+    </section>
+    <section class="card">
+      <div class="card-header"><h2>Files</h2><a class="small" href="/files">All files</a></div>
+      <% if (!files.length) { %><div class="empty-state small">No files linked.</div><% } %>
+      <ul class="list">
+        <% files.forEach(function (f) { %>
+        <li><%- icon('file') %><div class="grow"><a class="list-title small" href="/files/<%= f.public_id %>/download"><%= f.name %></a><div class="small muted"><%= fmt.bytes(f.size_bytes) %> · <%= fmt.relative(f.created_at) %></div></div></li>
+        <% }) %>
+      </ul>
+    </section>
+  </aside>
+</div>
+<%- include('../partials/bottom') %>

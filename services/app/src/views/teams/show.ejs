@@ -1,0 +1,78 @@
+<%- include('../partials/top') %>
+<div class="breadcrumbs"><a href="/dashboard">Home</a> / <a href="/teams">Teams</a> / <span><%= team.name %></span></div>
+<% if (posted) { %><div class="alert alert-success mb-2"><%- icon('check') %><span>Announcement posted.</span></div><% } %>
+<% if (updated) { %><div class="alert alert-success mb-2"><%- icon('check') %><span>Team details updated.</span></div><% } %>
+
+<section class="team-hero" style="background: linear-gradient(120deg, <%= team.color %>, #0b1220)">
+  <div id="team-overview" data-nx-template data-nx-scope="team-scope">
+    <h1><%= team.name %></h1>
+    <p id="team-description"><%= team.description %></p>
+    <div class="team-stats" data-nx-bind>
+      <div><strong>{{ stats.members }}</strong>members</div>
+      <div><strong>{{ stats.openProjects }}</strong>active projects</div>
+      <div><strong>{{ stats.openTasks }}</strong>open tasks</div>
+      <div><strong>{{ stats.updatedLabel }}</strong>last update</div>
+    </div>
+  </div>
+  <script type="application/json" id="team-scope"><%- scopeJson %></script>
+</section>
+
+<div class="layout-main-side">
+  <div class="stack">
+    <section class="card">
+      <div class="card-header"><h2>Announcements</h2><%- icon('megaphone') %></div>
+      <div id="announcements">
+        <% if (!announcements.length) { %><div class="empty-state small">No announcements yet.</div><% } %>
+        <% announcements.forEach(function (a) { %>
+        <article class="announcement <%= a.pinned ? 'pinned' : '' %>">
+          <div class="flex-between"><h3 class="mb-0"><%= a.title %></h3><% if (a.pinned) { %><span class="badge badge-amber">Pinned</span><% } %></div>
+          <div class="prose mt-1"><%- a.body_html %></div>
+          <div class="small muted flex"><%- avatar({ full_name: a.author_name, avatar_color: a.avatar_color }, 'avatar-sm') %><a href="/people/<%= a.author_handle %>"><%= a.author_name %></a> · <%= fmt.relative(a.created_at) %></div>
+        </article>
+        <% }) %>
+      </div>
+      <% if (member) { %>
+      <div class="card-footer">
+        <details>
+          <summary class="btn btn-secondary btn-sm" style="list-style:none"><%- icon('plus', 'icon-sm') %>New announcement</summary>
+          <form method="post" action="/teams/<%= team.slug %>/announcements" class="form-grid mt-2" data-editor-form>
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <div class="field"><label for="ann-title">Title</label><input class="input" id="ann-title" name="title" maxlength="140" required></div>
+            <div class="field"><label>Message</label><%- include('../partials/editor', { field: 'body_html', value: '', label: 'Announcement message' }) %></div>
+            <% if (member.role === 'lead') { %><label class="check"><input type="checkbox" name="pinned"> Pin to the top of the team page and dashboards</label><% } %>
+            <div class="form-actions"><button class="btn btn-primary" type="submit" id="ann-submit">Post announcement</button></div>
+          </form>
+        </details>
+      </div>
+      <% } %>
+    </section>
+
+    <section class="card">
+      <div class="card-header"><h2>People</h2><a class="small" href="/people">Directory</a></div>
+      <div class="member-grid" id="member-grid" data-team="<%= team.slug %>"><div class="muted small">Loading team members…</div></div>
+    </section>
+  </div>
+
+  <aside class="stack">
+    <section class="card">
+      <div class="card-header"><h2>Projects</h2></div>
+      <ul class="list">
+        <% if (!projects.length) { %><li class="muted small">No projects yet.</li><% } %>
+        <% projects.forEach(function (p) { %>
+        <li><div class="grow"><a class="list-title small" href="/projects/<%= p.code %>"><%= p.name %></a><div class="progress mt-1"><span style="width:<%= Number(p.progress) %>%"></span></div></div><span class="badge badge-<%= fmt.statusTone(p.status) %>"><%= fmt.statusLabel(p.status) %></span></li>
+        <% }) %>
+      </ul>
+    </section>
+    <% if (member && member.role === 'lead') { %>
+    <section class="card">
+      <div class="card-header"><h2>Team details</h2></div>
+      <form class="card-body form-grid" method="post" action="/teams/<%= team.slug %>/details">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <div class="field"><label for="team-desc">Description</label><textarea class="textarea" id="team-desc" name="description" maxlength="400"><%= team.description %></textarea><div class="hint">Shown at the top of the team page.</div></div>
+        <div class="form-actions"><button class="btn btn-secondary" type="submit" id="team-details-save">Save</button></div>
+      </form>
+    </section>
+    <% } %>
+  </aside>
+</div>
+<%- include('../partials/bottom') %>

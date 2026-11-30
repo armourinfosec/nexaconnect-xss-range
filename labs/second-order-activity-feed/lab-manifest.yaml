@@ -1,0 +1,88 @@
+id: second-order-activity-feed
+order: 27
+title: Second-order XSS from file metadata in the activity feed
+category: second-order
+difficulty: advanced
+summary: File names are encoded on the Files page, but the activity generator later builds HTML from them.
+description: |
+  When someone uploads or renames a file, NexaConnect records an activity event
+  ("Alex uploaded palette-v4.png in Brand Assets"). Event summaries are generated
+  once as HTML and shown in the **Workspace activity** feed on everyone's home
+  dashboard, using a template helper that inserts server HTML as-is.
+
+  Make script run when **Priya Shah** opens her dashboard.
+application:
+  feature: Home dashboard — workspace activity feed
+  route: /dashboard
+  method: POST /files or POST /api/files/:id/rename (store) → GET /api/activity (render)
+vulnerable_input:
+  source: Stored file metadata (files.name), reused by the activity generator
+  name: file name
+output_context: HTML generated on the server, inserted by a client template's {{{triple-stash}}}
+sink: fileActivitySummary() → activity.summary_html → feed.innerHTML via renderTemplate()
+cwe:
+  primary: CWE-79
+  related:
+    - id: CWE-116
+      name: Improper Encoding or Escaping of Output
+learning_objectives:
+  - Follow metadata (file names) through a background workflow to a different page.
+  - Recognise raw-HTML template constructs ({{{ }}}) as sinks.
+prerequisites:
+  - Completed "Second-order XSS in the admin access-review report".
+accounts:
+  attacker: alex.rivera
+  victim: priya.shah
+completion:
+  condition: An alert() dialog opens on /dashboard while Priya views the activity feed.
+  marker: dialog
+  delivery: stored
+  victim: priya.shah
+  route_pattern: ^/dashboard$
+  victim_steps:
+    - login: victim
+    - goto: /dashboard
+    - waitFor: '.feed-item'
+    - wait: 1200
+reset:
+  procedure: Select "Reset lab" (or ./nexa-lab reset second-order-activity-feed). Files and activity return to seed data.
+  control_api: 'POST /control/activate {"labId": "second-order-activity-feed", "profile": "vulnerable"}'
+implementation:
+  files:
+    - services/app/src/lib/activity.js
+    - services/app/src/routes/files.js
+    - services/app/src/client/pages/dashboard.js
+  region: lab:second-order-activity-feed
+  vulnerable: fileActivitySummary() concatenates file.name and file.folder into HTML.
+  secure: fileActivitySummary() HTML-encodes each value when the summary is generated.
+  secure_reference: services/app/src/lib/activity.js (#region lab:second-order-activity-feed)
+  data_flow:
+    - 'Source: uploaded file name (multipart filename) or rename (POST /api/files/:id/rename)'
+    - 'Storage 1: files.name (encoded on the Files page)'
+    - 'Later operation: recordActivity(..., fileActivitySummary())'
+    - 'Storage 2: activity.summary_html'
+    - 'Sink: {{{summary}}} in the dashboard feed template → innerHTML'
+  root_cause: HTML was generated from stored data without encoding, and the consumer trusted it because the server produced it.
+  remediation: Store structured events (actor, verb, target id, name) and render them with escaping at display time.
+hints:
+  - Upload or rename a file and look at your dashboard.
+  - The Files page shows names as text. Where else do file names appear?
+solution:
+  payload: '<img src=x onerror=alert(document.domain)>.png'
+  walkthrough: |
+    1. Upload any file in **Files**, then click **Rename** and rename it to `<img src=x onerror=alert(document.domain)>.png`.
+       (Uploading a file that already has this name works too.)
+    2. The Files page shows the name as text, but the activity summary stores it as HTML.
+    3. Run the victim simulation: Priya's dashboard renders the activity feed.
+regression:
+  attacker_steps:
+    - login: attacker
+    - goto: /files
+    - click: '[data-action="open-upload"]'
+    - upload: { selector: '#upload-file', name: 'q4-moodboard.png', mimeType: image/png, content: 'synthetic image' }
+    - clickAndWait: '#upload-submit'
+    - waitFor: '[data-rename]'
+    - click: '[data-rename]'
+    - fill: { selector: '#file-rows input.input', value: '<img src=x onerror=alert(document.domain)>.png' }
+    - click: '[data-rename-save]'
+    - wait: 800

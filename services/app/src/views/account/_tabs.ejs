@@ -1,0 +1,13 @@
+<div class="page-header">
+  <div>
+    <div class="breadcrumbs"><a href="/dashboard">Home</a> / <span>Account</span></div>
+    <h1>Account settings</h1>
+    <p>Manage how you appear to colleagues and how NexaConnect contacts you.</p>
+  </div>
+  <div class="page-actions"><a class="btn btn-secondary" href="/people/<%= user.handle %>"><%- icon('eye') %>View public profile</a></div>
+</div>
+<nav class="tabs">
+  <a href="/account/profile" class="<%= tab === 'profile' ? 'active' : '' %>">Profile</a>
+  <a href="/account/security" class="<%= tab === 'security' ? 'active' : '' %>">Security</a>
+  <a href="/notifications" class="">Notifications</a>
+</nav>

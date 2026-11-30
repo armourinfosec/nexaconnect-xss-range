@@ -1,0 +1,78 @@
+id: stored-self-signature
+order: 8
+title: Self-viewed stored XSS in the e-mail signature preview
+category: stored
+difficulty: beginner
+summary: Your e-mail signature supports formatting and is previewed — as HTML — on your own account page.
+description: |
+  Account settings include an e-mail signature that "supports basic formatting such
+  as <b> and <br>", with a live preview. Only you can see the preview.
+
+  Make script run when **you** open your account settings. Then think about why
+  "self-XSS" is usually rated low on its own — and what would change that.
+application:
+  feature: Account settings — e-mail signature preview
+  route: /account/profile
+  method: POST (store) / GET (render)
+vulnerable_input:
+  source: Stored user profile field (users.email_signature)
+  name: email_signature
+output_context: HTML element content (.signature-preview)
+sink: signaturePreviewHtml() output rendered with <%- signatureHtml %>
+cwe:
+  primary: CWE-79
+  related:
+    - id: CWE-80
+      name: Basic XSS
+learning_objectives:
+  - Recognise self-viewed stored XSS and its limited direct impact.
+  - Understand how self-XSS becomes dangerous when combined with other flaws (login CSRF, shared accounts, admin impersonation).
+  - Use an allowlist sanitizer for "formatting allowed" fields.
+prerequisites:
+  - Completed "Stored XSS in project comments".
+accounts:
+  attacker: alex.rivera
+  victim: alex.rivera
+completion:
+  condition: An alert() dialog opens while you (alex.rivera) view /account/profile in a fresh session.
+  marker: dialog
+  delivery: stored
+  victim: alex.rivera
+  route_pattern: ^/account/profile$
+  victim_steps:
+    - login: victim
+    - goto: /account/profile
+    - wait: 1000
+reset:
+  procedure: Select "Reset lab" (or ./nexa-lab reset stored-self-signature). Profile fields return to their seed values.
+  control_api: 'POST /control/activate {"labId": "stored-self-signature", "profile": "vulnerable"}'
+implementation:
+  files:
+    - services/app/src/routes/account.js
+    - services/app/src/views/account/profile.ejs
+  region: lab:stored-self-signature
+  vulnerable: The stored signature is returned unchanged and rendered as HTML.
+  secure: 'sanitize-html with a strict allowlist: b, strong, i, em, u, br, a[href https/mailto], span.'
+  secure_reference: services/app/src/routes/account.js (#region lab:stored-self-signature)
+  data_flow:
+    - 'Source: POST /account/profile email_signature'
+    - 'Storage: users.email_signature'
+    - 'Sink: <div class="signature-preview"><%- signatureHtml %></div>'
+  root_cause: '"Formatting allowed" was implemented as "HTML allowed".'
+  remediation: Sanitize formatting fields with a maintained allowlist sanitizer configured for exactly the tags the feature needs.
+hints:
+  - The hint text under the field tells you HTML is expected.
+  - Save a signature containing an element with an event handler.
+solution:
+  payload: '<b>Alex</b><img src=x onerror=alert(document.domain)>'
+  walkthrough: |
+    1. Open **Account settings** and set the signature to `<b>Alex</b><img src=x onerror=alert(document.domain)>`.
+    2. Save. The preview renders and the alert fires.
+    3. Click **Run victim simulation**: a fresh session signs in as you and loads the page.
+    4. Discuss: an attacker cannot make *someone else* see this preview, so impact depends on chaining (for example logging a victim into the attacker's account).
+regression:
+  attacker_steps:
+    - login: attacker
+    - goto: /account/profile
+    - fill: { selector: '#email_signature', value: '<b>Alex</b><img src=x onerror=alert(document.domain)>' }
+    - clickAndWait: '#profile-save'

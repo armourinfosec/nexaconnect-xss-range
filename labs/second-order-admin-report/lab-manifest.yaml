@@ -1,0 +1,82 @@
+id: second-order-admin-report
+order: 26
+title: Second-order XSS in the admin access-review report
+category: second-order
+difficulty: advanced
+summary: Your job title is encoded everywhere it is shown — until an administrator generates the access-review report.
+description: |
+  Your *job title* appears in the top bar, on your profile, in people lists and on
+  team pages, and every one of them encodes it. Workspace administrators
+  periodically generate an **access review** for auditors. The report is built once
+  and stored as HTML.
+
+  Make script run in **Dana Whitfield**'s browser (workspace administrator) when
+  she generates and opens the next access review.
+application:
+  feature: Administration — access review report
+  route: /admin/reports/[reportId]
+  method: POST /account/profile (store) → POST /admin/reports (generate) → GET /admin/reports/:id (render)
+vulnerable_input:
+  source: Stored profile field (users.job_title), used later by the report generator
+  name: job_title
+output_context: HTML table cell inside a stored report
+sink: buildAccessReviewHtml() → generated_reports.html → <%- report.html %>
+cwe:
+  primary: CWE-79
+  related:
+    - id: CWE-116
+      name: Improper Encoding or Escaping of Output
+learning_objectives:
+  - Understand second-order injection — data is safe when stored and dangerous when reused.
+  - Recognise "trusted because the system generated it" as a design flaw.
+  - Target privileged users through back-office workflows.
+prerequisites:
+  - Completed "Stored XSS in project comments".
+accounts:
+  attacker: alex.rivera
+  victim: dana.whitfield
+completion:
+  condition: An alert() dialog opens on /admin/reports/<id> after Dana generates a report.
+  marker: dialog
+  delivery: stored
+  victim: dana.whitfield
+  route_pattern: ^/admin/reports/\d+$
+  victim_steps:
+    - login: victim
+    - goto: /admin/reports
+    - clickAndWait: '#generate-report'
+    - wait: 1200
+reset:
+  procedure: Select "Reset lab" (or ./nexa-lab reset second-order-admin-report). Profile values and generated reports are restored.
+  control_api: 'POST /control/activate {"labId": "second-order-admin-report", "profile": "vulnerable"}'
+implementation:
+  files:
+    - services/app/src/routes/admin.js
+    - services/app/src/views/admin/report.ejs
+  region: lab:second-order-admin-report
+  vulnerable: cell() returns raw values while the report HTML is assembled.
+  secure: cell() HTML-encodes every value at the moment it is written into the report.
+  secure_reference: services/app/src/routes/admin.js (#region lab:second-order-admin-report)
+  data_flow:
+    - 'Source: POST /account/profile job_title (rendered safely everywhere else)'
+    - 'Storage 1: users.job_title'
+    - 'Later operation: POST /admin/reports → buildAccessReviewHtml(users)'
+    - 'Storage 2: generated_reports.html'
+    - 'Sink: <div id="report-body"><%- report.html %></div>'
+  root_cause: The report generator treated database values as trusted and the viewer treated generated HTML as trusted.
+  remediation: Encode at every point where data enters HTML; store data, not markup, and render reports with an auto-escaping template.
+hints:
+  - Where else is your job title used? Think about what administrators look at.
+  - The admin reports page says the report "includes every member's name, job title, department and role".
+solution:
+  payload: 'Senior Product Designer <img src=x onerror=alert(document.domain)>'
+  walkthrough: |
+    1. Set your job title to `Senior Product Designer <img src=x onerror=alert(document.domain)>`. Nothing happens anywhere you can see.
+    2. The admin report generator inserts the title into HTML without encoding and stores the result.
+    3. Run the victim simulation: Dana opens **Admin reports**, clicks **Generate report**, and the stored report executes your payload.
+regression:
+  attacker_steps:
+    - login: attacker
+    - goto: /account/profile
+    - fill: { selector: '#job_title', value: 'Senior Product Designer <img src=x onerror=alert(document.domain)>' }
+    - clickAndWait: '#profile-save'

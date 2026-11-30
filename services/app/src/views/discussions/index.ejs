@@ -1,0 +1,28 @@
+<%- include('../partials/top') %>
+<div class="page-header">
+  <div>
+    <div class="breadcrumbs"><a href="/dashboard">Home</a> / <span>Discussions</span></div>
+    <h1>Discussions</h1>
+    <p>Ask questions, share proposals and make decisions in the open.</p>
+  </div>
+  <div class="page-actions"><a class="btn btn-primary" href="/discussions/new"><%- icon('plus') %>New discussion</a></div>
+</div>
+<div class="tabs">
+  <a href="/discussions" class="<%= !category ? 'active' : '' %>">All</a>
+  <% categories.forEach(function (c) { %><a href="/discussions?category=<%= c %>" class="<%= category === c ? 'active' : '' %>"><%= c %></a><% }) %>
+</div>
+<section class="card">
+  <% if (!threads.length) { %><div class="empty-state"><%- icon('chat') %><p>No discussions in this category yet.</p></div><% } %>
+  <% threads.forEach(function (t) { %>
+  <div class="thread-row">
+    <%- avatar({ full_name: t.author_name, avatar_color: t.avatar_color }) %>
+    <div class="grow">
+      <div class="flex flex-wrap"><a class="title" href="/discussions/<%= t.id %>"><%= t.title %></a><% if (t.pinned) { %><span class="badge badge-amber">Pinned</span><% } %><span class="badge badge-gray"><%= t.category %></span></div>
+      <div class="small muted"><%= t.excerpt %></div>
+      <div class="small muted">Started by <%= t.author_name %> · last activity <%= fmt.relative(t.last_activity_at) %></div>
+    </div>
+    <div class="right small muted nowrap"><strong style="color:var(--text);font-size:16px"><%= t.replies %></strong><br>replies</div>
+  </div>
+  <% }) %>
+</section>
+<%- include('../partials/bottom') %>

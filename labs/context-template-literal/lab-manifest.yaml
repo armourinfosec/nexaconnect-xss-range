@@ -1,0 +1,75 @@
+id: context-template-literal
+order: 16
+title: XSS in a JavaScript template literal (message composer prefill)
+category: context
+difficulty: intermediate
+summary: Share links pre-fill the message composer through a JavaScript template literal; backticks are escaped but ${ } is not.
+description: |
+  "Share" buttons across NexaConnect link to `/messages/new?to=…&body=…`, which
+  opens the composer with a pre-filled draft. Because drafts can span multiple
+  lines, the page passes the body to its script in a template literal. Backslashes,
+  backticks and `</` are escaped, so you cannot end the literal or the script.
+
+  Deliver a share link that runs script for **Priya Shah**.
+application:
+  feature: Messages — share link / composer prefill
+  route: /messages/new
+  method: GET
+vulnerable_input:
+  source: URL query parameter
+  name: body
+output_context: JavaScript template literal inside an inline <script> element
+sink: >-
+  window.composeDraft = { body: `<body>` }; built by composeDraftScript()
+cwe:
+  primary: CWE-79
+  related:
+    - id: CWE-95
+      name: Eval Injection (expression interpolation in template literals)
+learning_objectives:
+  - Know the special sequences of each JavaScript string type ('…', "…", `…`).
+  - Use template-literal interpolation as an execution vector.
+prerequisites:
+  - Completed "Reflected XSS into a JavaScript string in the report builder".
+accounts:
+  attacker: alex.rivera
+  victim: priya.shah
+completion:
+  condition: An alert() dialog opens while Priya loads the /messages/new link you sent.
+  marker: dialog
+  delivery: url
+  victim: priya.shah
+  url_pattern: ^/messages/new$
+  route_pattern: ^/messages/new$
+  victim_steps:
+    - login: victim
+    - goto: '{{deliveredUrl}}'
+    - wait: 1000
+reset:
+  procedure: Select "Reset lab" (or ./nexa-lab reset context-template-literal).
+  control_api: 'POST /control/activate {"labId": "context-template-literal", "profile": "vulnerable"}'
+implementation:
+  files:
+    - services/app/src/routes/messages.js
+    - services/app/src/views/messages/new.ejs
+  region: lab:context-template-literal
+  vulnerable: Backslash, backtick and </ are escaped, then the body is placed between backticks.
+  secure: The draft is serialised with jsonForScript() as an ordinary JSON string.
+  secure_reference: services/app/src/routes/messages.js (#region lab:context-template-literal)
+  data_flow:
+    - 'Source: req.query.body'
+    - 'Transfer: composeDraftScript(body) escapes \, ` and </'
+    - 'Sink: inline <script> in views/messages/new.ejs'
+  root_cause: The escaper handled the delimiters of the literal but not its interpolation syntax.
+  remediation: Serialise data with JSON (plus HTML-safe escaping); never emit user input as JavaScript source.
+hints:
+  - Find the composeDraft line in the page source.
+  - Which kind of string literal is used? What syntax does it support besides plain text?
+solution:
+  payload: '${alert(document.domain)}'
+  walkthrough: |
+    1. Open `/messages/new?body=Hello%20world` and find `window.composeDraft = { body: \`Hello world\` }`.
+    2. Backticks are escaped, but template literals evaluate `${…}` expressions.
+    3. Deliver `http://localhost:8280/messages/new?to=priya.shah&body=%24%7Balert(document.domain)%7D`.
+regression:
+  deliver: /messages/new?to=priya.shah&body=%24%7Balert(document.domain)%7D

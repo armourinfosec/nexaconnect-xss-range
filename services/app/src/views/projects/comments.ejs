@@ -1,0 +1,37 @@
+<%- include('../partials/top') %>
+<%- include('_header') %>
+<div class="layout-main-side">
+  <section class="card">
+    <div class="card-header"><h2>Discussion</h2><span class="small muted"><%= comments.length %> comment<%= comments.length === 1 ? '' : 's' %></span></div>
+    <div id="comment-list">
+      <% if (!comments.length) { %><div class="empty-state small">No comments yet. Start the conversation.</div><% } %>
+      <% comments.forEach(function (c, i) { %>
+      <article class="comment" id="<%= i === comments.length - 1 ? 'latest' : 'comment-' + c.id %>">
+        <%- avatar(c) %>
+        <div class="grow">
+          <div class="comment-head"><a href="/people/<%= c.handle %>"><strong><%= c.full_name %></strong></a><span class="small muted"><%= c.job_title %> · <%= fmt.relative(c.created_at) %></span></div>
+          <div class="comment-body"><%- c.bodyHtml %></div>
+        </div>
+      </article>
+      <% }) %>
+    </div>
+    <div class="card-footer">
+      <form method="post" action="/projects/<%= project.code %>/comments" class="form-grid">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <div class="field">
+          <label for="comment-body" class="sr-only">Add a comment</label>
+          <textarea class="textarea" id="comment-body" name="body" placeholder="Add a comment… Use @username to mention someone." required maxlength="4000"></textarea>
+        </div>
+        <div class="form-actions"><button class="btn btn-primary" type="submit" id="comment-submit"><%- icon('send', 'icon-sm') %>Comment</button></div>
+      </form>
+    </div>
+  </section>
+  <aside class="card">
+    <div class="card-header"><h2>Tips</h2></div>
+    <div class="card-body small muted">
+      <p>Mention a teammate with <code>@first.last</code> to send them a notification.</p>
+      <p class="mb-0">Line breaks are preserved. Comments are visible to everyone in the workspace.</p>
+    </div>
+  </aside>
+</div>
+<%- include('../partials/bottom') %>

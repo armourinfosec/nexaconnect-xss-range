@@ -1,0 +1,29 @@
+{
+  "name": "nexaconnect",
+  "version": "4.12.0",
+  "description": "NexaConnect collaboration platform (fictional, intentionally vulnerable XSS training application).",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "node scripts/build-client.mjs",
+    "start": "node src/server.js"
+  },
+  "dependencies": {
+    "cookie-parser": "1.4.7",
+    "dompurify": "3.5.0",
+    "ejs": "3.1.10",
+    "express": "5.1.0",
+    "htmlparser2": "10.1.0",
+    "marked": "15.0.12",
+    "multer": "2.0.2",
+    "react": "19.2.0",
+    "react-dom": "19.2.0",
+    "sanitize-html": "2.17.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.10"
+  }
+}

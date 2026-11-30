@@ -1,0 +1,94 @@
+id: stored-ticket-agent-console
+order: 9
+title: Stored XSS in the support agent console
+category: stored
+difficulty: intermediate
+summary: A ticket field that is "validated" only in the browser is rendered raw in the internal agent console.
+description: |
+  Anyone can raise a support ticket. The form has an optional *order, invoice or
+  asset reference* field with a strict format (`INV-88213`) enforced by a pattern
+  attribute and JavaScript. Support agents see the reference as a quick-search
+  link in the internal **Agent console**.
+
+  Get script to run when **Marcus Oyelaran** (support team lead) opens your ticket.
+application:
+  feature: Support tickets / Agent console
+  route: /support/console/[ticketNumber]
+  method: POST /support/tickets (store) / GET /support/console/:number (render)
+vulnerable_input:
+  source: Stored ticket field (tickets.reference)
+  name: reference
+output_context: HTML element content and href attribute in the agent console sidebar
+sink: referenceHtml built in routes/support.js and rendered with <%- referenceHtml %>
+cwe:
+  primary: CWE-79
+  related:
+    - id: CWE-602
+      name: Client-Side Enforcement of Server-Side Security
+    - id: CWE-20
+      name: Improper Input Validation
+learning_objectives:
+  - Bypass client-side validation by sending the request directly.
+  - Recognise that internal/admin interfaces are high-value XSS targets.
+  - Combine server-side validation with output encoding.
+prerequisites:
+  - Using browser developer tools or an intercepting proxy to modify a request.
+accounts:
+  attacker: alex.rivera
+  victim: marcus.oyelaran
+completion:
+  condition: An alert() dialog opens while Marcus views your ticket in /support/console/<number>.
+  marker: dialog
+  delivery: stored
+  victim: marcus.oyelaran
+  route_pattern: ^/support/console/NC-\d+$
+  victim_steps:
+    - login: victim
+    - goto: /support/console
+    - click: '[data-ticket-link]'
+    - wait: 1200
+reset:
+  procedure: Select "Reset lab" (or ./nexa-lab reset stored-ticket-agent-console). New tickets are removed.
+  control_api: 'POST /control/activate {"labId": "stored-ticket-agent-console", "profile": "vulnerable"}'
+implementation:
+  files:
+    - services/app/src/routes/support.js
+    - services/app/src/views/support/new.ejs
+    - services/app/src/views/support/console-ticket.ejs
+    - services/app/src/client/lib/common.js
+  region: lab:stored-ticket-agent-console
+  vulnerable: The server skips the reference format check and the console interpolates the raw value into a link.
+  secure: REFERENCE_PATTERN is enforced server-side, and the value is URL-encoded in href and HTML-encoded in text.
+  secure_reference: services/app/src/routes/support.js (#region lab:stored-ticket-agent-console)
+  data_flow:
+    - 'Source: POST /support/tickets reference (client-side pattern only)'
+    - 'Storage: tickets.reference'
+    - 'Sink: <a href="/search?q=${ref}">${ref}</a> in the agent console'
+    - 'Execution: when an agent opens the ticket'
+  root_cause: Validation existed only in the browser, and the console trusted the stored value because "it was validated".
+  remediation: Repeat every validation on the server and encode at output regardless of validation.
+hints:
+  - Try submitting a reference with letters in the wrong place. Who stops you — the browser or the server?
+  - Submit the form with a valid reference and look at the request in the Network panel. Can you replay it with a different value?
+  - The console shows the most recent tickets first.
+solution:
+  payload: '<img src=x onerror=alert(document.domain)>'
+  walkthrough: |
+    1. Open **Support → New ticket**. The reference field refuses anything except `ABC-1234`-style values.
+    2. Remove the `pattern` attribute in the Elements panel (or replay the POST request with a changed `reference`) and submit `<img src=x onerror=alert(document.domain)>`.
+       From the browser console you can also run:
+       `fetch('/support/tickets',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({_csrf:document.querySelector('meta[name=csrf-token]').content,subject:'Invoice mismatch',category:'Billing',priority:'normal',reference:'<img src=x onerror=alert(document.domain)>',description:'Totals differ'})})`
+    3. Your own ticket view encodes the value, so nothing happens for you.
+    4. Click **Run victim simulation**: Marcus opens the newest ticket in the agent console and the payload runs.
+regression:
+  attacker_steps:
+    - login: attacker
+    - goto: /support/tickets/new
+    - post:
+        path: /support/tickets
+        form:
+          subject: Invoice total does not match the order
+          category: Billing
+          priority: normal
+          reference: '<img src=x onerror=alert(document.domain)>'
+          description: The invoice total is higher than the confirmed order.

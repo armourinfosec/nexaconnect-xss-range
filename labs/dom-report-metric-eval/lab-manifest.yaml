@@ -1,0 +1,71 @@
+id: dom-report-metric-eval
+order: 14
+title: DOM XSS via a JavaScript execution sink in custom metrics
+category: dom
+difficulty: intermediate
+summary: Shared custom-metric links carry a formula that the page compiles with new Function().
+description: |
+  Analysts build custom metrics such as `closed / opened` on
+  `/reports/custom?metric=…&label=…` and share the link. The formula is calculated
+  in the browser for every week of data.
+
+  Deliver a metric link that runs script for **Priya Shah**.
+application:
+  feature: Reports — custom metric calculator
+  route: /reports/custom
+  method: GET (client-side calculation)
+vulnerable_input:
+  source: location.search
+  name: metric
+output_context: JavaScript code (function body)
+sink: new Function('row', `with (row) { return (${expression}); }`)
+cwe:
+  primary: CWE-79
+  related:
+    - id: CWE-95
+      name: Improper Neutralization of Directives in Dynamically Evaluated Code (Eval Injection)
+learning_objectives:
+  - Recognise JavaScript execution sinks (eval, new Function, setTimeout(string)).
+  - Replace dynamic code evaluation with a parser for a restricted grammar.
+prerequisites:
+  - Basic JavaScript.
+accounts:
+  attacker: alex.rivera
+  victim: priya.shah
+completion:
+  condition: An alert() dialog opens while Priya loads the /reports/custom link you sent.
+  marker: dialog
+  delivery: url
+  victim: priya.shah
+  url_pattern: ^/reports/custom$
+  route_pattern: ^/reports/custom$
+  victim_steps:
+    - login: victim
+    - goto: '{{deliveredUrl}}'
+    - wait: 1200
+reset:
+  procedure: Select "Reset lab" (or ./nexa-lab reset dom-report-metric-eval).
+  control_api: 'POST /control/activate {"labId": "dom-report-metric-eval", "profile": "vulnerable"}'
+implementation:
+  files:
+    - services/app/src/client/pages/reports.js
+  region: lab:dom-report-metric-eval
+  vulnerable: compileMetric() compiles the formula with new Function.
+  secure: compileMetric() uses safeArithmetic() — a tokenizer and shunting-yard evaluator over known field names.
+  secure_reference: services/app/src/client/pages/reports.js (#region lab:dom-report-metric-eval)
+  data_flow:
+    - 'Source: URLSearchParams(location.search).get("metric")'
+    - 'Sink: new Function(...) in compileMetric()'
+    - 'Execution: once per data row when the table is calculated'
+  root_cause: User-supplied "formulas" were treated as code.
+  remediation: Never evaluate user input as code. Parse the restricted language you actually support.
+hints:
+  - Try metric=closed*2 and metric=1+1. Both are calculated. Is this arithmetic or JavaScript?
+  - Find where "metric" is read in app.js.
+solution:
+  payload: 'alert(document.domain)'
+  walkthrough: |
+    1. `/reports/custom?metric=Math.max(opened,closed)` works — that is JavaScript, not arithmetic.
+    2. Deliver `http://localhost:8280/reports/custom?report=delivery-throughput&label=Close%20rate&metric=alert(document.domain)`.
+regression:
+  deliver: /reports/custom?report=delivery-throughput&label=Close%20rate&metric=alert(document.domain)

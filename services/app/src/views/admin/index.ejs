@@ -1,0 +1,23 @@
+<%- include('../partials/top') %>
+<div class="page-header">
+  <div><div class="breadcrumbs"><a href="/dashboard">Home</a> / <span>Administration</span></div><h1>Workspace administration</h1><p>Halcyon Logistics · Enterprise plan · SSO enforced</p></div>
+</div>
+<%- include('_nav', { tab: 'overview' }) %>
+<div class="grid grid-3 mb-2">
+  <div class="card kpi"><div class="label">Members</div><div class="value"><%= stats.members %></div><div class="delta muted"><%= stats.admins %> administrator<%= stats.admins === 1 ? '' : 's' %></div></div>
+  <div class="card kpi"><div class="label">Active sessions</div><div class="value"><%= stats.sessions %></div><div class="delta muted">12 hour session lifetime</div></div>
+  <div class="card kpi"><div class="label">Open tickets</div><div class="value"><%= stats.openTickets %></div><div class="delta muted"><%= stats.projects %> projects</div></div>
+</div>
+<div class="layout-main-side">
+  <section class="card">
+    <div class="card-header"><h2>Recent audit events</h2><a class="small" href="/admin/audit">View all</a></div>
+    <div class="table-wrap"><table class="table"><thead><tr><th>When</th><th>Actor</th><th>Action</th><th class="hide-sm">Detail</th></tr></thead><tbody>
+      <% audit.forEach(function (a) { %><tr><td class="small nowrap muted"><%= fmt.relative(a.created_at) %></td><td class="small"><%= a.full_name || 'System' %></td><td><code><%= a.action %></code></td><td class="hide-sm small"><%= a.detail %></td></tr><% }) %>
+    </tbody></table></div>
+  </section>
+  <aside class="stack">
+    <section class="card"><div class="card-header"><h2>Roles</h2></div><ul class="list"><% roles.forEach(function (r) { %><li><span class="grow"><%= fmt.capitalize(r.role) %></span><span class="badge badge-gray"><%= r.n %></span></li><% }) %></ul></section>
+    <section class="card"><div class="card-header"><h2>Compliance</h2></div><div class="card-body small"><p>Quarterly access review is due. Generate a report from <a href="/admin/reports">Admin reports</a> and archive it for the auditors.</p><p class="mb-0 muted">Storage used: <%= fmt.bytes(stats.storage) %></p></div></section>
+  </aside>
+</div>
+<%- include('../partials/bottom') %>

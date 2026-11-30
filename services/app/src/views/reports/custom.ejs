@@ -1,0 +1,30 @@
+<%- include('../partials/top') %>
+<div class="page-header">
+  <div>
+    <div class="breadcrumbs"><a href="/dashboard">Home</a> / <a href="/reports">Reports</a> / <span>Custom metric</span></div>
+    <h1>Custom metric</h1>
+    <p>Combine weekly fields into your own metric and share the link.</p>
+  </div>
+  <div class="page-actions"><button class="btn btn-secondary" type="button" id="copy-metric-link"><%- icon('link') %>Copy link</button></div>
+</div>
+<form class="card filter-bar mb-2" id="metric-form" method="get" action="/reports/custom">
+  <div class="field"><label for="metric-report">Data source</label><select class="select" id="metric-report" name="report"><% Object.keys(reports).forEach(function (id) { %><option value="<%= id %>"><%= reports[id].name %></option><% }) %></select></div>
+  <div class="field"><label for="metric-label">Label</label><input class="input" id="metric-label" name="label" maxlength="60" placeholder="Close rate"></div>
+  <div class="field grow"><label for="metric-expr">Formula</label><input class="input mono" id="metric-expr" name="metric" maxlength="200" placeholder="closed / opened"></div>
+  <button class="btn btn-primary" type="submit">Calculate</button>
+</form>
+<div class="layout-main-side">
+  <section class="card">
+    <div class="card-header"><h2 id="metric-heading">Metric</h2><span class="small muted" id="metric-summary"></span></div>
+    <div class="table-wrap"><table class="table"><thead><tr><th>Week</th><th>Opened</th><th>Closed</th><th>Cycle (h)</th><th>CSAT</th><th id="metric-col">Metric</th></tr></thead><tbody id="metric-rows"><tr><td colspan="6" class="muted">Loading…</td></tr></tbody></table></div>
+  </section>
+  <aside class="card">
+    <div class="card-header"><h2>Formula help</h2></div>
+    <div class="card-body small">
+      <p>Available fields: <code>opened</code>, <code>closed</code>, <code>cycle_time_hours</code>, <code>csat</code>.</p>
+      <p>Use <code>+ - * /</code> and parentheses, for example <code>(closed - opened) / opened * 100</code>.</p>
+      <p class="mb-0 muted">Results are calculated in your browser.</p>
+    </div>
+  </aside>
+</div>
+<%- include('../partials/bottom') %>

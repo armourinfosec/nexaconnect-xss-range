@@ -1,0 +1,92 @@
+id: mxss-client-reparse
+order: 25
+title: Mutation XSS after client-side sanitisation and re-parsing
+category: mutation
+difficulty: advanced
+summary: Discussion replies are sanitised in an inert DOMParser document, serialised, and assigned to innerHTML — where the markup changes meaning.
+description: |
+  Discussion replies are stored as editor HTML and sanitised **in the browser**:
+  an in-house function parses the reply with `DOMParser`, removes dangerous
+  elements and attributes, and returns `body.innerHTML`, which the page assigns to
+  `innerHTML`. Chromium itself does the parsing, so there is no parser
+  differential… or is there?
+
+  Reply to the *async standups* thread so that script runs when **Priya Shah**
+  reads it. This lab requires real Chromium behaviour; it is validated in Chromium.
+application:
+  feature: Discussions — reply rendering
+  route: /discussions/[threadId]
+  method: POST /discussions/:id/replies (store) / GET /api/discussions/:id/posts (render)
+vulnerable_input:
+  source: Stored reply HTML (posts.body_html) delivered via JSON
+  name: body_html
+output_context: HTML parsed twice — once in an inert document (scripting disabled), once in the live page (scripting enabled)
+sink: container.innerHTML = cleanPostHtml(dirty)
+cwe:
+  primary: CWE-79
+  related:
+    - id: CWE-436
+      name: Interpretation Conflict
+learning_objectives:
+  - Understand that parsing depends on context, including the scripting flag (<noscript>).
+  - Recognise sanitise → serialise → re-parse as the root pattern of mutation XSS.
+  - Know that Chromium (since 138) escapes < and > in serialised attributes, closing older mXSS vectors — but not comments.
+prerequisites:
+  - Completed "Mutation XSS from a server/browser HTML parser differential".
+accounts:
+  attacker: alex.rivera
+  victim: priya.shah
+completion:
+  condition: An alert() dialog opens on /discussions/2 while Priya reads the thread.
+  marker: dialog
+  delivery: stored
+  victim: priya.shah
+  route_pattern: ^/discussions/2$
+  victim_steps:
+    - login: victim
+    - goto: /discussions/2
+    - waitFor: '.post'
+    - wait: 1200
+reset:
+  procedure: Select "Reset lab" (or ./nexa-lab reset mxss-client-reparse). New replies are removed.
+  control_api: 'POST /control/activate {"labId": "mxss-client-reparse", "profile": "vulnerable"}'
+implementation:
+  files:
+    - services/app/src/client/pages/discussion.js
+    - services/app/src/routes/discussions.js
+  region: lab:mxss-client-reparse
+  vulnerable: cleanPostHtml() walks elements only, returns a string, and the string is re-parsed with innerHTML.
+  secure: DOMPurify.sanitize(dirty, { …POST_POLICY, RETURN_DOM_FRAGMENT true }) and replaceChildren() — no re-parse.
+  secure_reference: services/app/src/client/pages/discussion.js (#region lab:mxss-client-reparse)
+  data_flow:
+    - 'Source: POST /discussions/2/replies body_html → posts.body_html'
+    - 'Transfer: GET /api/discussions/2/posts (JSON)'
+    - 'Parse 1: DOMParser (no browsing context → scripting disabled → <noscript> children are markup; the payload is a comment)'
+    - 'Serialise: doc.body.innerHTML keeps the comment text verbatim'
+    - 'Parse 2: element.innerHTML in the live page (scripting enabled → <noscript> is raw text ending at </noscript>)'
+  root_cause: >-
+    The same string was parsed in two contexts with different rules. The sanitizer
+    inspected the first parse; the browser executed the second.
+  remediation: >-
+    Do not serialise sanitised DOM back to a string. Use DOMPurify with
+    RETURN_DOM_FRAGMENT (or the HTML Sanitizer API's setHTML) so the checked nodes are
+    exactly the nodes inserted; keep an allowlist that excludes noscript.
+hints:
+  - Attributes are checked on every element, and Chromium now escapes < and > inside serialised attribute values.
+  - What does the sanitizer *not* look at while walking elements?
+  - Does <noscript> parse the same way in a DOMParser document and in the live page?
+solution:
+  payload: '<p>+1 for async updates.</p><noscript><!--</noscript><img src=x onerror=alert(document.domain)>--></noscript>'
+  walkthrough: |
+    1. In DOMParser's document scripting is disabled, so `<noscript>` holds normal nodes — here a single comment whose text is `</noscript><img src=x onerror=…>`.
+    2. The sanitizer walks elements and never looks inside comments; serialisation writes the comment back verbatim.
+    3. On the live page scripting is enabled: `<noscript>` is raw text that ends at the `</noscript>` inside the comment, and the `<img>` after it is a real element.
+    4. Post the payload as a reply (editor HTML mode) and run the victim simulation.
+regression:
+  attacker_steps:
+    - login: attacker
+    - goto: /discussions/2
+    - post:
+        path: /discussions/2/replies
+        form:
+          body_html: '<p>+1 for async updates.</p><noscript><!--</noscript><img src=x onerror=alert(document.domain)>--></noscript>'

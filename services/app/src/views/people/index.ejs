@@ -1,0 +1,18 @@
+<%- include('../partials/top') %>
+<div class="page-header">
+  <div>
+    <div class="breadcrumbs"><a href="/dashboard">Home</a> / <span>People</span></div>
+    <h1>People</h1>
+    <p><%= people.length %> members in the Halcyon Logistics workspace.</p>
+  </div>
+</div>
+<div class="grid grid-4">
+  <% people.forEach(function (p) { %>
+  <article class="card member-card" style="border:1px solid var(--border)">
+    <div class="who"><%- avatar(p) %><div class="grow"><a class="list-title" href="/people/<%= p.handle %>"><%= p.full_name %></a><div class="small muted"><%= p.job_title %></div></div></div>
+    <div class="small muted"><%= p.department %><%= p.location ? ' · ' + p.location : '' %></div>
+    <% if (p.status_text) { %><div class="small"><span class="dot-status" style="background:#22c55e"></span> <%= p.status_text %></div><% } %>
+  </article>
+  <% }) %>
+</div>
+<%- include('../partials/bottom') %>

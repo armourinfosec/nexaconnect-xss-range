@@ -1,0 +1,11 @@
+**/node_modules
+**/dist
+**/test-results
+**/playwright-report
+services/validator/reports
+services/*/data
+/reports
+/shots
+/docs
+/.env
+*.md

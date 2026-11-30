@@ -1,0 +1,22 @@
+<%- include('../partials/top') %>
+<style>
+<%- accentCss %>
+</style>
+<div class="flex-between mb-2 no-print">
+  <div class="breadcrumbs"><a href="/dashboard">Home</a> / <a href="/reports">Reports</a> / <span>Print view</span></div>
+  <div class="flex"><button class="btn btn-secondary" type="button" data-action="print"><%- icon('printer') %>Print</button><a class="btn btn-secondary" href="/messages/new?body=<%= encodeURIComponent('Report: /reports/' + reportId + '/print?accent=' + accent) %>"><%- icon('share') %>Share</a></div>
+</div>
+<article class="report-print">
+  <div class="report-brand">
+    <div class="flex-between"><div><div class="small muted">Halcyon Logistics · NexaConnect Reports</div><h1><%= report.name %></h1></div><%- brandMark %></div>
+    <p class="muted"><%= report.description %> Generated <%= fmt.date(new Date().toISOString()) %>.</p>
+  </div>
+  <div class="chart-bars">
+    <% rows.forEach(function (r) { %><div class="bar" style="height:<%= Math.round(r.opened / max * 100) %>%;background:var(--accent)"></div><div class="bar alt" style="height:<%= Math.round(r.closed / max * 100) %>%"></div><% }) %>
+  </div>
+  <table class="table mt-2">
+    <thead><tr><th>Week starting</th><th>Opened</th><th>Closed</th><th>Cycle time (h)</th><th>CSAT</th></tr></thead>
+    <tbody><% rows.forEach(function (r) { %><tr><td><%= fmt.date(r.week_start) %></td><td><%= r.opened %></td><td><%= r.closed %></td><td><%= r.cycle_time_hours %></td><td><%= r.csat %></td></tr><% }) %></tbody>
+  </table>
+</article>
+<%- include('../partials/bottom') %>

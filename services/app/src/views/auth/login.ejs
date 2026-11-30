@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en" data-instance="<%= instanceId %>">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><%= title %> · NexaConnect</title>
+  <link rel="icon" href="/static/img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/css/app.css?v=<%= appVersion %>">
+</head>
+<body>
+<div class="auth-page">
+  <section class="auth-brand">
+    <a class="brand" href="/login" style="padding:0"><%- brandMark %><span>NexaConnect</span></a>
+    <div>
+      <h2>Projects, people and customers — finally in one place.</h2>
+      <ul>
+        <li><%- icon('kanban') %>Plan projects and track delivery across teams</li>
+        <li><%- icon('lifebuoy') %>Resolve customer tickets with full context</li>
+        <li><%- icon('message') %>Discuss, decide and share files securely</li>
+      </ul>
+    </div>
+    <p class="small" style="color:#64748b">Trusted by operations teams at Halcyon Logistics</p>
+  </section>
+  <section class="auth-panel">
+    <form class="auth-form" method="post" action="/login" novalidate>
+      <h1>Sign in to your workspace</h1>
+      <p class="muted">halcyon.nexaconnect.local</p>
+      <% if (error) { %><div class="alert alert-error mb-2"><%- icon('alert') %><span><%= error %></span></div><% } %>
+      <input type="hidden" name="next" value="<%= next %>">
+      <div class="form-grid">
+        <div class="field">
+          <label for="email">Work e-mail or username</label>
+          <input class="input" id="email" name="email" type="text" autocomplete="username" value="<%= email %>" required autofocus>
+        </div>
+        <div class="field">
+          <label for="password">Password</label>
+          <input class="input" id="password" name="password" type="password" autocomplete="current-password" required>
+        </div>
+        <button class="btn btn-primary" type="submit" id="login-submit">Sign in</button>
+      </div>
+      <p class="mt-2 small muted">New to the workspace? <a href="/register">Create an account</a></p>
+      <p class="auth-note">NexaConnect is a fictional application. This instance runs in a local, intentionally vulnerable security training environment with synthetic data only.</p>
+    </form>
+  </section>
+</div>
+</body>
+</html>

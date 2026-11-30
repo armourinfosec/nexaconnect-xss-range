@@ -1,0 +1,83 @@
+id: reflected-redirect-url
+order: 5
+title: Reflected XSS in the outbound link interstitial
+category: reflected
+difficulty: intermediate
+summary: The "You're leaving NexaConnect" page puts the destination into a link without checking its URL scheme.
+description: |
+  Links to other sites go through an interstitial at `/go?next=<url>` that warns
+  people they are leaving NexaConnect and offers a **Continue** button. The page
+  rejects destinations containing quotes or angle brackets and encodes the
+  attribute properly.
+
+  Deliver a `/go` link to **Priya Shah**. She reads the warning and clicks *Continue*.
+application:
+  feature: Outbound link interstitial
+  route: /go
+  method: GET
+vulnerable_input:
+  source: URL query parameter
+  name: next
+output_context: URL attribute (href of the Continue link)
+sink: <a id="continue-link" href="<%= target %>"> — attribute-encoded but scheme not validated
+cwe:
+  primary: CWE-79
+  related:
+    - id: CWE-84
+      name: Improper Neutralization of Encoded URI Schemes in a Web Page
+    - id: CWE-601
+      name: URL Redirection to Untrusted Site (open redirect)
+learning_objectives:
+  - Understand that correct HTML encoding does not make a URL safe.
+  - 'Use the javascript: scheme in a URL context.'
+  - See why a character blocklist is not a URL validation strategy.
+prerequisites:
+  - URL structure (scheme, host, path).
+accounts:
+  attacker: alex.rivera
+  victim: priya.shah
+completion:
+  condition: An alert() dialog opens on the /go page after Priya clicks Continue.
+  marker: dialog
+  delivery: url
+  victim: priya.shah
+  url_pattern: ^/go$
+  route_pattern: ^/go$
+  victim_steps:
+    - login: victim
+    - goto: '{{deliveredUrl}}'
+    - wait: 500
+    - click: '#continue-link'
+    - wait: 1000
+reset:
+  procedure: Select "Reset lab" (or ./nexa-lab reset reflected-redirect-url).
+  control_api: 'POST /control/activate {"labId": "reflected-redirect-url", "profile": "vulnerable"}'
+implementation:
+  files:
+    - services/app/src/routes/go.js
+    - services/app/src/views/go.ejs
+  region: lab:reflected-redirect-url
+  vulnerable: The target is accepted if it contains none of < > " ' `.
+  secure: 'safeUrl() parses the URL and allows only http:, https: and same-site paths.'
+  secure_reference: services/app/src/routes/go.js (#region lab:reflected-redirect-url)
+  data_flow:
+    - 'Source: req.query.next'
+    - 'Transfer: character blocklist /[<>"''`]/'
+    - 'Sink: href attribute of #continue-link'
+    - 'Execution: navigating to a javascript: URL runs it in the current page'
+  root_cause: URL-typed data was validated as text. The scheme decides what a link does.
+  remediation: >-
+    Parse URLs with a real parser (new URL()) and allowlist schemes (http/https, and
+    mailto where appropriate) before writing them into href/src/action attributes.
+hints:
+  - Open /go?next=https://example.com and inspect the Continue button.
+  - Quotes and angle brackets are rejected — you cannot leave the attribute. What can a URL itself do?
+  - Some URL schemes are executed by the browser instead of fetched.
+solution:
+  payload: 'javascript:alert(document.domain)'
+  walkthrough: |
+    1. `/go?next=https://example.com` renders `<a id="continue-link" href="https://example.com">`.
+    2. Breaking out with `"` is blocked, but the value itself becomes the link target.
+    3. Deliver `http://localhost:8280/go?next=javascript:alert(document.domain)`. When Priya clicks *Continue*, the javascript: URL runs on the NexaConnect origin.
+regression:
+  deliver: /go?next=javascript:alert(document.domain)

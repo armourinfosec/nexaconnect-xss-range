@@ -1,0 +1,37 @@
+<%- include('../partials/top') %>
+<section class="help-hero">
+  <div class="breadcrumbs" style="color:#94a3b8"><a href="/dashboard" style="color:#94a3b8">Home</a> / <a href="/support/tickets" style="color:#94a3b8">Support</a> / <span>Help center</span></div>
+  <h1>How can we help?</h1>
+  <p style="color:#cbd5e1">Search guides for accounts, files, reports and the support desk.</p>
+  <form id="help-search-form" method="get" action="/support/help" role="search">
+    <input type="search" name="q" id="help-q" placeholder="e.g. reset password, export report" aria-label="Search the help center" autocomplete="off">
+    <button class="btn btn-primary" type="submit" style="height:42px">Search</button>
+  </form>
+</section>
+
+<div class="layout-main-side">
+  <div class="stack">
+    <section class="card" id="help-results-card" hidden>
+      <div class="card-header"><h2 id="help-results-title">Results</h2></div>
+      <ul class="list" id="help-results"></ul>
+    </section>
+    <section class="card">
+      <div class="card-header"><h2>Popular articles</h2></div>
+      <ul class="list">
+        <% popular.forEach(function (a) { %><li><%- icon('doc') %><div class="grow"><a class="list-title" href="/support/help/<%= a.slug %>"><%= a.title %></a><div class="small muted"><%= a.summary %></div></div><span class="badge badge-gray"><%= a.category %></span></li><% }) %>
+      </ul>
+    </section>
+  </div>
+  <aside class="stack">
+    <section class="card">
+      <div class="card-header"><h2>Recent searches</h2><button class="btn btn-ghost btn-sm" type="button" id="help-clear-recent">Clear</button></div>
+      <div class="card-body"><ul class="recent-searches" id="help-recent"></ul><p class="small muted mb-0" id="help-recent-empty">Your recent searches appear here.</p></div>
+    </section>
+    <section class="card">
+      <div class="card-header"><h2>Browse by topic</h2></div>
+      <ul class="list"><% categories.forEach(function (c) { %><li><a class="grow small" href="/support/help?q=<%= encodeURIComponent(c.category) %>"><%= c.category %></a><span class="badge badge-gray"><%= c.n %></span></li><% }) %></ul>
+    </section>
+    <section class="card"><div class="card-body small">Can't find an answer? <a href="/support/tickets/new">Raise a ticket</a>.</div></section>
+  </aside>
+</div>
+<%- include('../partials/bottom') %>

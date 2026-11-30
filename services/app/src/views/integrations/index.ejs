@@ -1,0 +1,23 @@
+<%- include('../partials/top') %>
+<div class="page-header">
+  <div>
+    <div class="breadcrumbs"><a href="/dashboard">Home</a> / <span>Integrations</span></div>
+    <h1>Integrations</h1>
+    <p>Connect NexaConnect with the tools your teams already use.</p>
+  </div>
+</div>
+<div class="tabs">
+  <a href="/integrations" class="<%= !category ? 'active' : '' %>">All</a>
+  <% categories.forEach(function (c) { %><a href="/integrations?category=<%= encodeURIComponent(c) %>" class="<%= category === c ? 'active' : '' %>"><%= c %></a><% }) %>
+</div>
+<div class="grid grid-3">
+  <% integrations.forEach(function (i) { %>
+  <article class="card project-card">
+    <div class="flex-between"><span class="integration-logo" style="background:<%= i.color %>"><%= fmt.initials(i.name) %></span><% if (i.installed) { %><span class="badge badge-green">Installed</span><% } %></div>
+    <h3><a href="/integrations/<%= i.slug %>"><%= i.name %></a></h3>
+    <p class="small muted mb-0"><%= i.tagline %></p>
+    <div class="flex-between small"><span><span class="stars"><%= '★'.repeat(Math.round(i.avg_rating || 0)) %><%= '☆'.repeat(5 - Math.round(i.avg_rating || 0)) %></span> <span class="muted">(<%= i.review_count %>)</span></span><span class="muted"><%= fmt.number(i.installs) %> workspaces</span></div>
+  </article>
+  <% }) %>
+</div>
+<%- include('../partials/bottom') %>

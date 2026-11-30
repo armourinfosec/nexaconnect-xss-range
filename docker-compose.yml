@@ -1,0 +1,118 @@
+# NexaConnect XSS training lab.
+#
+# INTENTIONALLY VULNERABLE. Everything is published on 127.0.0.1 only.
+#   ./nexa-lab up     build and start   (http://localhost:8280 app, :8290 dashboard)
+#   ./nexa-lab down   stop and remove containers, networks, volumes and images
+name: nexaconnect-xss-lab
+
+x-hardening: &hardening
+  security_opt:
+    - no-new-privileges:true
+  cap_drop:
+    - ALL
+  restart: unless-stopped
+
+services:
+  app:
+    <<: *hardening
+    build:
+      context: .
+      dockerfile: services/app/Dockerfile
+    image: nexaconnect-xss-lab/app:1.0
+    environment:
+      LAB_CONTROL_TOKEN: ${LAB_CONTROL_TOKEN:-nexa-local-control-token}
+      LAB_ACCOUNT_PASSWORD: ${LAB_ACCOUNT_PASSWORD:-nexa-lab-2026}
+    read_only: true
+    tmpfs:
+      - /data:uid=1000,gid=1000,mode=0700
+      - /tmp
+    networks:
+      labnet:
+        # Browsers must not use the name "app": .app is an HSTS-preloaded
+        # top-level domain, so Chromium would force https://app/.
+        aliases:
+          - nexaconnect
+
+  validator:
+    <<: *hardening
+    build:
+      context: .
+      dockerfile: services/validator/Dockerfile
+    image: nexaconnect-xss-lab/validator:1.0
+    environment:
+      APP_ORIGIN: http://nexaconnect:3000
+      CONTROL_URL: http://nexaconnect:9100
+      LAB_CONTROL_TOKEN: ${LAB_CONTROL_TOKEN:-nexa-local-control-token}
+      LAB_ACCOUNT_PASSWORD: ${LAB_ACCOUNT_PASSWORD:-nexa-lab-2026}
+      PUBLIC_APP_ORIGINS: http://localhost:${APP_PORT:-8280},http://127.0.0.1:${APP_PORT:-8280}
+    init: true
+    shm_size: 1gb
+    tmpfs:
+      - /tmp
+    networks:
+      - labnet
+    depends_on:
+      app:
+        condition: service_healthy
+
+  dashboard:
+    <<: *hardening
+    build:
+      context: .
+      dockerfile: services/dashboard/Dockerfile
+    image: nexaconnect-xss-lab/dashboard:1.0
+    environment:
+      CONTROL_URL: http://nexaconnect:9100
+      VALIDATOR_URL: http://validator:7000
+      LAB_CONTROL_TOKEN: ${LAB_CONTROL_TOKEN:-nexa-local-control-token}
+      LAB_ACCOUNT_PASSWORD: ${LAB_ACCOUNT_PASSWORD:-nexa-lab-2026}
+      PUBLIC_APP_ORIGIN: http://localhost:${APP_PORT:-8280}
+      DASHBOARD_ORIGINS: http://localhost:${DASHBOARD_PORT:-8290},http://127.0.0.1:${DASHBOARD_PORT:-8290}
+    read_only: true
+    tmpfs:
+      - /tmp
+    volumes:
+      - progress:/data
+    networks:
+      - labnet
+    depends_on:
+      app:
+        condition: service_healthy
+      validator:
+        condition: service_healthy
+
+  gateway:
+    <<: *hardening
+    image: nginx:1.27-alpine
+    cap_add:
+      - CHOWN
+      - SETGID
+      - SETUID
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /var/cache/nginx
+    volumes:
+      - ./services/gateway/nginx.conf:/etc/nginx/nginx.conf:ro
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:${APP_PORT:-8280}:8080"
+      - "${BIND_ADDRESS:-127.0.0.1}:${DASHBOARD_PORT:-8290}:8090"
+    networks:
+      - labnet
+      - edge
+    depends_on:
+      app:
+        condition: service_healthy
+      dashboard:
+        condition: service_healthy
+
+networks:
+  # No route to the internet or the host's networks for app, dashboard and
+  # validator. Only the gateway is also attached to "edge" so that Docker can
+  # publish its ports on 127.0.0.1.
+  labnet:
+    internal: true
+  edge: {}
+
+volumes:
+  progress: {}

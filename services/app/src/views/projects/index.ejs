@@ -1,0 +1,77 @@
+<%- include('../partials/top') %>
+<div class="page-header">
+  <div>
+    <div class="breadcrumbs"><a href="/dashboard">Home</a> / <span>Projects</span></div>
+    <h1>Projects</h1>
+    <p><%= projects.length %> project<%= projects.length === 1 ? '' : 's' %><%= status ? ' · ' + fmt.statusLabel(status) : '' %><%= owner ? ' · owner matches "' + owner + '"' : '' %></p>
+  </div>
+  <div class="page-actions">
+    <a class="btn btn-secondary" href="/reports/generate?report=project-health&title=Project%20health%20overview&range=12w"><%- icon('chart') %>Health report</a>
+    <a class="btn btn-primary" href="/projects/new"><%- icon('plus') %>New project</a>
+  </div>
+</div>
+
+<div class="tabs">
+  <a href="/projects" class="<%= !status ? 'active' : '' %>">All</a>
+  <% ['active','at_risk','planning','on_hold','completed'].forEach(function (s) { %>
+  <a href="/projects?status=<%= s %>" class="<%= status === s ? 'active' : '' %>"><%= fmt.statusLabel(s) %> <span class="muted">(<%= counts[s] %>)</span></a>
+  <% }) %>
+</div>
+
+<form class="card filter-bar mb-2" method="get" action="/projects" id="project-filters">
+  <input type="hidden" name="status" value="<%= status %>">
+  <div class="field grow">
+    <label for="owner">Owner</label>
+    <input class="input" type="text" id="owner" name="owner" placeholder="Filter by owner name or username" value="<%- ownerAttr %>">
+  </div>
+  <div class="field">
+    <label for="sort">Sort by</label>
+    <select class="select" id="sort" name="sort">
+      <option value="updated" <%= sort === 'updated' ? 'selected' : '' %>>Last updated</option>
+      <option value="due" <%= sort === 'due' ? 'selected' : '' %>>Due date</option>
+      <option value="name" <%= sort === 'name' ? 'selected' : '' %>>Name</option>
+      <option value="progress" <%= sort === 'progress' ? 'selected' : '' %>>Progress</option>
+    </select>
+  </div>
+  <button class="btn btn-secondary" type="submit">Apply</button>
+  <% if (owner || status) { %><a class="btn btn-ghost" href="/projects">Clear</a><% } %>
+</form>
+
+<% if (!projects.length) { %>
+<div class="card"><div class="empty-state"><%- icon('kanban') %><p>No projects match these filters.</p></div></div>
+<% } else { %>
+<div class="grid grid-3">
+  <% projects.forEach(function (p) { %>
+  <article class="card project-card" data-project-code="<%= p.code %>">
+    <div class="flex-between">
+      <span class="code"><%= p.code %></span>
+      <div class="flex">
+        <%# #region lab:context-nested-onclick %>
+        <% if (nestedOnclickVulnerable) { %>
+        <button class="btn-icon quick-view" type="button" title="Quick view" onclick="NC.quickView('<%= p.code %>', '<%= p.name %>')"><%- icon('eye') %></button>
+        <% } else { %>
+        <button class="btn-icon quick-view" type="button" title="Quick view" data-quick-view="<%= p.code %>" data-project-name="<%= p.name %>"><%- icon('eye') %></button>
+        <% } %>
+        <%# #endregion lab:context-nested-onclick %>
+        <span class="badge badge-<%= fmt.statusTone(p.status) %>"><%= fmt.statusLabel(p.status) %></span>
+      </div>
+    </div>
+    <h3><a href="/projects/<%= p.code %>"><%= p.name %></a></h3>
+    <div class="project-meta"><span class="flex"><span class="color-chip" style="background:<%= p.team_color %>"></span><%= p.team_name || 'No team' %></span><span><%= p.open_tasks %> open tasks</span><span><%= p.comment_count %> comments</span></div>
+    <div><div class="progress <%= p.status === 'at_risk' ? 'red' : (p.status === 'completed' ? 'green' : '') %>"><span style="width:<%= Number(p.progress) %>%"></span></div></div>
+    <div class="flex-between small">
+      <span class="flex"><%- avatar({ full_name: p.owner_name, avatar_color: p.avatar_color }, 'avatar-sm') %><a href="/people/<%= p.owner_handle %>"><%= p.owner_name %></a></span>
+      <span class="muted"><%= p.status === 'completed' ? 'Completed' : fmt.dueIn(p.due_date) %></span>
+    </div>
+  </article>
+  <% }) %>
+</div>
+<% } %>
+
+<div class="modal-backdrop" id="quick-view-modal" role="dialog" aria-modal="true" aria-labelledby="qv-title">
+  <div class="modal">
+    <div class="modal-header"><h2 id="qv-title" class="mb-0">Project</h2><button class="btn-icon" type="button" data-action="close-modal" aria-label="Close">✕</button></div>
+    <div class="modal-body" id="qv-body"><p class="muted">Loading…</p></div>
+  </div>
+</div>
+<%- include('../partials/bottom') %>

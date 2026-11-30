@@ -1,0 +1,46 @@
+# Local configuration and secrets (.env holds the random LAB_CONTROL_TOKEN).
+# .env.example stays tracked.
+.env
+.env.*
+!.env.example
+
+# Machine-specific Docker Compose override (local VPN subnet workaround,
+# not part of the lab design). Compose loads it automatically when present.
+docker-compose.override.yml
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Node dependencies
+node_modules/
+
+# Generated build output (rebuilt by scripts/build-client.mjs and the Docker build)
+services/app/dist/
+
+# Test reports and Playwright output (./nexa-lab test, npx playwright test)
+/reports/
+services/validator/reports/
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
+
+# Screenshots and results from main.py --screenshot / --self-test
+/shots/
+
+# Local runtime state: SQLite databases and dashboard progress from runs without Docker
+services/*/data/
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+*.swp
+.idea/
+.vscode/

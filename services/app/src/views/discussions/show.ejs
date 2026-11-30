@@ -1,0 +1,33 @@
+<%- include('../partials/top') %>
+<div class="page-header">
+  <div>
+    <div class="breadcrumbs"><a href="/dashboard">Home</a> / <a href="/discussions">Discussions</a> / <a href="/discussions?category=<%= thread.category %>"><%= thread.category %></a></div>
+    <h1><%= thread.title %></h1>
+    <p>Started by <a href="/people/<%= thread.author_handle %>"><%= thread.author_name %></a> · <%= fmt.relative(thread.created_at) %> · <%= replyCount %> replies</p>
+  </div>
+  <div class="page-actions"><a class="btn btn-secondary" href="#reply"><%- icon('chat') %>Reply</a></div>
+</div>
+
+<% if (highlightHtml) { %>
+<div class="alert alert-info highlight-banner" id="highlight-banner"><%- icon('search') %><span><%- highlightHtml %> · <a href="/discussions/<%= thread.id %>">Show all replies</a></span></div>
+<% } %>
+
+<div class="layout-main-side">
+  <section class="card">
+    <div id="post-list" data-thread="<%= thread.id %>" data-highlight="<%= highlight %>"><div class="empty-state small">Loading replies…</div></div>
+    <div class="card-footer" id="reply">
+      <form method="post" action="/discussions/<%= thread.id %>/replies" class="form-grid" data-editor-form>
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <%- include('../partials/editor', { field: 'body_html', value: '', label: 'Your reply' }) %>
+        <div class="form-actions"><button class="btn btn-primary" type="submit" id="reply-submit"><%- icon('send', 'icon-sm') %>Post reply</button></div>
+      </form>
+    </div>
+  </section>
+  <aside class="card">
+    <div class="card-header"><h2>Participants</h2><span class="badge badge-gray"><%= participants.length %></span></div>
+    <ul class="list">
+      <% participants.forEach(function (p) { %><li><%- avatar(p, 'avatar-sm') %><a class="small" href="/people/<%= p.handle %>"><%= p.full_name %></a></li><% }) %>
+    </ul>
+  </aside>
+</div>
+<%- include('../partials/bottom') %>

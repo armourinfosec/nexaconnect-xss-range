@@ -1,0 +1,88 @@
+id: dom-profile-banner
+order: 15
+title: DOM XSS in profile customisation (nested CSS, attribute and HTML contexts)
+category: dom
+difficulty: advanced
+summary: Your profile banner URL is validated on the server, then placed in a CSS url() inside a style attribute inside an outerHTML string.
+description: |
+  Profiles can show a custom banner image. The server only accepts absolute
+  `https://` URLs. The profile header is drawn by JavaScript after the page loads.
+
+  Make script run when **Priya Shah** looks at your profile. This lab demonstrates
+  why input validation alone is not an XSS defence.
+application:
+  feature: People — profile banner customisation
+  route: /people/[handle]
+  method: POST /account/profile (store) / GET /api/people/:handle (render)
+vulnerable_input:
+  source: Stored profile field (users.banner_url), validated with new URL() and protocol === 'https:'
+  name: banner_url
+output_context: "Nested: CSS string inside url() → double-quoted style attribute → HTML parsed from a JavaScript template literal"
+sink: >-
+  placeholder.outerHTML = `<div class="profile-hero" style="background-image: url('${bannerUrl}')"></div>`
+cwe:
+  primary: CWE-79
+  related:
+    - id: CWE-20
+      name: Improper Input Validation (validation mistaken for encoding)
+    - id: CWE-116
+      name: Improper Encoding or Escaping of Output
+learning_objectives:
+  - Analyse nested output contexts and break out of each layer in turn.
+  - Show that a value can be a "valid URL" and still carry markup.
+  - Use outerHTML as an HTML sink.
+prerequisites:
+  - Completed "Reflected XSS in a project filter attribute".
+accounts:
+  attacker: alex.rivera
+  victim: priya.shah
+completion:
+  condition: An alert() dialog opens while Priya views /people/alex.rivera.
+  marker: dialog
+  delivery: stored
+  victim: priya.shah
+  route_pattern: ^/people/alex\.rivera$
+  victim_steps:
+    - login: victim
+    - goto: /people/alex.rivera
+    - wait: 1500
+reset:
+  procedure: Select "Reset lab" (or ./nexa-lab reset dom-profile-banner).
+  control_api: 'POST /control/activate {"labId": "dom-profile-banner", "profile": "vulnerable"}'
+implementation:
+  files:
+    - services/app/src/client/pages/profile.js
+    - services/app/src/routes/account.js
+  region: lab:dom-profile-banner
+  vulnerable: renderBanner() interpolates the stored URL into an outerHTML string.
+  secure: renderBanner() creates the element and sets element.style.backgroundImage with a normalised, quoted URL.
+  secure_reference: services/app/src/client/pages/profile.js (#region lab:dom-profile-banner)
+  data_flow:
+    - 'Source: POST /account/profile banner_url (passes new URL() + https check)'
+    - 'Storage: users.banner_url (original string, not the normalised href)'
+    - 'Transfer: GET /api/people/alex.rivera → bannerUrl'
+    - 'Sink: placeholder.outerHTML in renderBanner()'
+  root_cause: >-
+    Validation answered "is this a URL?", not "is this safe in this context?". The URL
+    parser accepts quotes, brackets and spaces in the path.
+  remediation: >-
+    Encode for every nested context or avoid string building entirely: DOM APIs plus
+    CSSOM (element.style) with a normalised URL. Validation is a complement, not a
+    replacement.
+hints:
+  - Which characters does new URL('https://x/…') accept in the path?
+  - Inside url('…') you are in a CSS string, inside style="…", inside HTML. Which delimiter do you need first?
+  - You do not need to finish the CSS — ending the attribute is enough.
+solution:
+  payload: "https://images.example/a.png');\"><img src=x onerror=alert(document.domain)>"
+  walkthrough: |
+    1. Set the banner URL to `https://images.example/a.png"x` — the server accepts it.
+    2. The profile header becomes `<div … style="background-image: url('https://images.example/a.png"x')">`: the `"` ends the style attribute.
+    3. Use `https://images.example/a.png');"><img src=x onerror=alert(document.domain)>` and save.
+    4. Run the victim simulation: Priya opens your profile and outerHTML parses the injected image.
+regression:
+  attacker_steps:
+    - login: attacker
+    - goto: /account/profile
+    - fill: { selector: '#banner_url', value: "https://images.example/a.png');\"><img src=x onerror=alert(document.domain)>" }
+    - clickAndWait: '#profile-save'

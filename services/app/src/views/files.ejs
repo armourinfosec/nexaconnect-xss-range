@@ -1,0 +1,44 @@
+<%- include('partials/top') %>
+<div class="page-header">
+  <div>
+    <div class="breadcrumbs"><a href="/dashboard">Home</a> / <span>Files</span></div>
+    <h1>Files</h1>
+    <p><%= total.n %> files · <%= fmt.bytes(total.bytes) %> used of 5 GB</p>
+  </div>
+  <div class="page-actions"><button class="btn btn-primary" type="button" data-action="open-upload"><%- icon('upload') %>Upload file</button></div>
+</div>
+<% if (error) { %><div class="alert alert-error mb-2"><%- icon('alert') %><span><%= error === 'too-large' ? 'That file is larger than the 512 KB workspace limit.' : 'Choose a file to upload.' %></span></div><% } %>
+<% if (uploaded) { %><div class="alert alert-success mb-2"><%- icon('check') %><span>File uploaded and shared with the workspace.</span></div><% } %>
+
+<div class="layout-side-main">
+  <aside class="card">
+    <div class="card-header"><h3>Folders</h3></div>
+    <nav class="folder-list" style="padding:8px" id="folder-nav">
+      <a href="#/" data-folder=""><%- icon('folder', 'icon-sm') %>All files</a>
+      <% folders.forEach(function (f) { %><a href="#/folder/<%= encodeURIComponent(f.name) %>" data-folder="<%= f.name %>"><%- icon('folder', 'icon-sm') %><span class="grow"><%= f.name %></span><span class="small muted"><%= f.n %></span></a><% }) %>
+    </nav>
+  </aside>
+  <section class="card">
+    <div class="card-header"><div class="crumbs" id="file-crumbs">All files</div><span class="small muted" id="file-count"></span></div>
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th>Name</th><th class="hide-sm">Folder</th><th class="hide-sm">Owner</th><th class="hide-sm">Size</th><th>Added</th><th></th></tr></thead>
+      <tbody id="file-rows"><tr><td colspan="6" class="muted">Loading files…</td></tr></tbody>
+    </table></div>
+  </section>
+</div>
+
+<div class="modal-backdrop" id="upload-modal" role="dialog" aria-modal="true" aria-labelledby="upload-title">
+  <form class="modal" method="post" action="/files?_csrf=<%= csrfToken %>" enctype="multipart/form-data" id="upload-form">
+    <div class="modal-header"><h2 id="upload-title" class="mb-0">Upload a file</h2><button class="btn-icon" type="button" data-action="close-modal" aria-label="Close">✕</button></div>
+    <div class="modal-body form-grid">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <div class="field"><label for="upload-file">File</label><input class="input" type="file" id="upload-file" name="file" required><div class="hint">Up to 512 KB. Images, PDFs, SVG, text and Office documents.</div></div>
+      <div class="form-row">
+        <div class="field"><label for="upload-folder">Folder</label><select class="select" id="upload-folder" name="folder"><% folders.forEach(function (f) { %><option><%= f.name %></option><% }) %></select></div>
+        <div class="field"><label for="upload-project">Project <span class="muted">(optional)</span></label><select class="select" id="upload-project" name="project_id"><option value="">None</option><% projects.forEach(function (p) { %><option value="<%= p.id %>"><%= p.name %></option><% }) %></select></div>
+      </div>
+      <div class="form-actions"><button class="btn btn-ghost" type="button" data-action="close-modal">Cancel</button><button class="btn btn-primary" type="submit" id="upload-submit">Upload</button></div>
+    </div>
+  </form>
+</div>
+<%- include('partials/bottom') %>

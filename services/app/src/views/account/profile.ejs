@@ -1,0 +1,52 @@
+<%- include('../partials/top') %>
+<%- include('_tabs', { tab: 'profile' }) %>
+<% if (saved) { %><div class="alert alert-success mb-2"><%- icon('check') %><span>Profile saved.</span></div><% } %>
+<% if (error) { %><div class="alert alert-error mb-2"><%- icon('alert') %><span><%= error %></span></div><% } %>
+<form method="post" action="/account/profile" id="profile-form">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  <div class="layout-main-side">
+    <div class="stack">
+      <section class="card">
+        <div class="card-header"><h2>Public profile</h2></div>
+        <div class="card-body form-grid">
+          <div class="form-row">
+            <div class="field"><label for="full_name">Full name</label><input class="input" id="full_name" name="full_name" value="<%= me.full_name %>" maxlength="80" required></div>
+            <div class="field"><label for="job_title">Job title</label><input class="input" id="job_title" name="job_title" value="<%= me.job_title %>" maxlength="80"></div>
+          </div>
+          <div class="form-row">
+            <div class="field"><label for="department">Department</label><input class="input" id="department" name="department" value="<%= me.department %>" maxlength="80"></div>
+            <div class="field"><label for="location">Location</label><input class="input" id="location" name="location" value="<%= me.location %>" maxlength="80"></div>
+          </div>
+          <div class="field"><label for="bio">About me</label><textarea class="textarea" id="bio" name="bio" maxlength="600" rows="4"><%= me.bio %></textarea><div class="hint">Shown on your profile and on team pages.</div></div>
+          <div class="field"><label for="status_text">Status</label><input class="input" id="status_text" name="status_text" value="<%= me.status_text %>" maxlength="80" placeholder="e.g. Focus time until 2pm"></div>
+        </div>
+      </section>
+      <section class="card">
+        <div class="card-header"><h2>Profile customisation</h2></div>
+        <div class="card-body form-grid">
+          <div class="field"><label for="banner_url">Profile banner image URL</label><input class="input" id="banner_url" name="banner_url" value="<%= me.banner_url %>" maxlength="300" placeholder="https://images.example/banner.jpg"><div class="hint">An https:// image shown behind your name on your profile.</div></div>
+          <div class="field"><label for="website">Website</label><input class="input" id="website" name="website" value="<%= me.website %>" maxlength="300" placeholder="https://"></div>
+        </div>
+      </section>
+      <section class="card">
+        <div class="card-header"><h2>E-mail signature</h2></div>
+        <div class="card-body form-grid">
+          <div class="field"><label for="email_signature">Signature</label><textarea class="textarea mono" id="email_signature" name="email_signature" maxlength="600" rows="3"><%= me.email_signature %></textarea><div class="hint">Added to e-mail notifications you send from NexaConnect. Basic formatting such as &lt;b&gt; and &lt;br&gt; is supported.</div></div>
+          <div><div class="label">Preview</div><div class="signature-preview" id="signature-preview"><%- signatureHtml || '<span class="muted">No signature yet.</span>' %></div></div>
+        </div>
+      </section>
+    </div>
+    <aside class="stack">
+      <section class="card">
+        <div class="card-header"><h2>Contact</h2></div>
+        <div class="card-body form-grid">
+          <div class="field"><label>E-mail</label><input class="input" value="<%= me.email %>" disabled></div>
+          <div class="field"><label for="phone">Phone</label><input class="input" id="phone" name="phone" value="<%= me.phone %>" maxlength="40"></div>
+          <div class="field"><label for="timezone">Time zone</label><select class="select" id="timezone" name="timezone"><% timezones.forEach(function (tz) { %><option <%= me.timezone === tz ? 'selected' : '' %>><%= tz %></option><% }) %></select></div>
+        </div>
+      </section>
+      <section class="card"><div class="card-body"><button class="btn btn-primary" type="submit" id="profile-save" style="width:100%">Save profile</button></div></section>
+    </aside>
+  </div>
+</form>
+<%- include('../partials/bottom') %>

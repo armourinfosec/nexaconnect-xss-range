@@ -1,0 +1,9 @@
+<% if (!locals.user) { %><!doctype html><html lang="en"><head><meta charset="utf-8"><title><%= title %></title><link rel="stylesheet" href="/static/css/app.css"></head><body><div class="error-page"><div class="code">403</div><h1><%= title %></h1><p class="muted"><%= locals.message || 'You do not have access to this page.' %></p><a class="btn btn-primary" href="/login">Sign in</a></div></body></html>
+<% } else { %><%- include('../partials/top') %>
+<div class="card error-page">
+  <div class="code">403</div>
+  <h1><%= title %></h1>
+  <p class="muted"><%= locals.message || 'You do not have permission to view this page. Ask a workspace administrator for access.' %></p>
+  <a class="btn btn-primary" href="/dashboard">Back to home</a>
+</div>
+<%- include('../partials/bottom') %><% } %>

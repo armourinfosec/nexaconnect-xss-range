@@ -1,0 +1,53 @@
+<%- include('partials/top') %>
+<div class="page-header">
+  <div>
+    <div class="breadcrumbs"><a href="/dashboard">Home</a> / <span>Search</span></div>
+    <% if (term) { %>
+    <h1 id="search-heading"><%- headingHtml %></h1>
+    <p>Searching projects, people, discussions, files, tickets and help articles.</p>
+    <% } else { %>
+    <h1>Search NexaConnect</h1>
+    <p>Find projects, people, discussions, files, tickets and help articles.</p>
+    <% } %>
+  </div>
+</div>
+
+<% if (!term) { %>
+<div class="card"><div class="empty-state"><%- icon('search') %><p>Type in the search bar above to get started. Try <a href="/search?q=carrier">carrier</a> or <a href="/search?q=brand">brand</a>.</p></div></div>
+<% } else if (!total) { %>
+<div class="card"><div class="empty-state"><%- icon('search') %><p>No matches. Check the spelling or try a broader term.</p></div></div>
+<% } else { %>
+<div class="grid grid-2">
+  <% if (results.projects.length) { %>
+  <section class="card"><div class="card-header"><h2>Projects</h2><span class="badge badge-gray"><%= results.projects.length %></span></div>
+    <ul class="list"><% results.projects.forEach(function (p) { %><li><%- icon('kanban') %><div class="grow"><a class="list-title" href="/projects/<%= p.code %>"><%= p.name %></a><div class="small muted mono"><%= p.code %></div></div><span class="badge badge-<%= fmt.statusTone(p.status) %>"><%= fmt.statusLabel(p.status) %></span></li><% }) %></ul>
+  </section>
+  <% } %>
+  <% if (results.people.length) { %>
+  <section class="card"><div class="card-header"><h2>People</h2><span class="badge badge-gray"><%= results.people.length %></span></div>
+    <ul class="list"><% results.people.forEach(function (u) { %><li><%- avatar(u, 'avatar-sm') %><div class="grow"><a class="list-title" href="/people/<%= u.handle %>"><%= u.full_name %></a><div class="small muted"><%= u.job_title %></div></div></li><% }) %></ul>
+  </section>
+  <% } %>
+  <% if (results.threads.length) { %>
+  <section class="card"><div class="card-header"><h2>Discussions</h2><span class="badge badge-gray"><%= results.threads.length %></span></div>
+    <ul class="list"><% results.threads.forEach(function (t) { %><li><%- icon('chat') %><div class="grow"><a class="list-title" href="/discussions/<%= t.id %>"><%= t.title %></a><div class="small muted"><%= t.category %></div></div></li><% }) %></ul>
+  </section>
+  <% } %>
+  <% if (results.files.length) { %>
+  <section class="card"><div class="card-header"><h2>Files</h2><span class="badge badge-gray"><%= results.files.length %></span></div>
+    <ul class="list"><% results.files.forEach(function (f) { %><li><%- icon('file') %><div class="grow"><a class="list-title" href="/files#/folder/<%= encodeURIComponent(f.folder) %>"><%= f.name %></a><div class="small muted"><%= f.folder %></div></div></li><% }) %></ul>
+  </section>
+  <% } %>
+  <% if (results.tickets.length) { %>
+  <section class="card"><div class="card-header"><h2>Tickets</h2><span class="badge badge-gray"><%= results.tickets.length %></span></div>
+    <ul class="list"><% results.tickets.forEach(function (t) { %><li><%- icon('lifebuoy') %><div class="grow"><a class="list-title" href="/support/tickets/<%= t.number %>"><%= t.subject %></a><div class="small muted mono"><%= t.number %></div></div><span class="badge badge-<%= fmt.statusTone(t.status) %>"><%= fmt.statusLabel(t.status) %></span></li><% }) %></ul>
+  </section>
+  <% } %>
+  <% if (results.help.length) { %>
+  <section class="card"><div class="card-header"><h2>Help center</h2><span class="badge badge-gray"><%= results.help.length %></span></div>
+    <ul class="list"><% results.help.forEach(function (h) { %><li><%- icon('doc') %><div class="grow"><a class="list-title" href="/support/help/<%= h.slug %>"><%= h.title %></a><div class="small muted"><%= h.summary %></div></div></li><% }) %></ul>
+  </section>
+  <% } %>
+</div>
+<% } %>
+<%- include('partials/bottom') %>

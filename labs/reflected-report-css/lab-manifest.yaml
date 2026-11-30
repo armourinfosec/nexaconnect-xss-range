@@ -1,0 +1,81 @@
+id: reflected-report-css
+order: 6
+title: Reflected XSS from a CSS value in a branded report
+category: reflected
+difficulty: intermediate
+summary: The print view writes an accent colour into a <style> element after stripping ; { and }.
+description: |
+  Reports have a printable, shareable view (`/reports/<id>/print?accent=1f6feb`)
+  that can be branded with an accent colour. The value is written into a CSS rule.
+  To stop people adding their own CSS rules, semicolons and braces are removed.
+
+  Deliver a print link to **Priya Shah** that runs script when she opens it.
+application:
+  feature: Report print view branding
+  route: /reports/[reportId]/print
+  method: GET
+vulnerable_input:
+  source: URL query parameter
+  name: accent
+output_context: CSS declaration value inside an HTML <style> element (a raw-text element)
+sink: '<style><%- accentCss %></style> in views/reports/print.ejs'
+cwe:
+  primary: CWE-79
+  related:
+    - id: CWE-116
+      name: Improper Encoding or Escaping of Output
+learning_objectives:
+  - Understand raw-text elements (<style>, <script>) and how they end.
+  - See why CSS-specific filtering does not stop an HTML-level breakout.
+  - Apply strict allowlist validation for values placed in CSS.
+prerequisites:
+  - Basic CSS syntax.
+accounts:
+  attacker: alex.rivera
+  victim: priya.shah
+completion:
+  condition: An alert() dialog opens while Priya loads the print link you sent.
+  marker: dialog
+  delivery: url
+  victim: priya.shah
+  url_pattern: ^/reports/[^/]+/print$
+  route_pattern: ^/reports/[^/]+/print$
+  victim_steps:
+    - login: victim
+    - goto: '{{deliveredUrl}}'
+    - wait: 1000
+reset:
+  procedure: Select "Reset lab" (or ./nexa-lab reset reflected-report-css).
+  control_api: 'POST /control/activate {"labId": "reflected-report-css", "profile": "vulnerable"}'
+implementation:
+  files:
+    - services/app/src/routes/reports.js
+    - services/app/src/views/reports/print.ejs
+  region: lab:reflected-report-css
+  vulnerable: accent.replace(/[;{}]/g, '') then written inside <style>.
+  secure: The accent must match ^[0-9a-f]{3}([0-9a-f]{3})?$ or the default colour is used.
+  secure_reference: services/app/src/routes/reports.js (#region lab:reflected-report-css)
+  data_flow:
+    - 'Source: req.query.accent'
+    - 'Transfer: accentStyle() removes ; { }'
+    - 'Sink: .report-brand { --accent: #<accent>; } inside <style>'
+    - 'Execution: </style> returns the HTML parser to normal markup'
+  root_cause: >-
+    The filter reasoned about CSS syntax, but the HTML tokenizer runs first: inside a
+    <style> element the sequence </style> ends the element regardless of CSS.
+  remediation: >-
+    Validate values destined for CSS against a strict allowlist (hex colours, known
+    keywords). If arbitrary values are needed, set them through CSSOM
+    (element.style.setProperty) instead of building style sheets as strings.
+hints:
+  - Look at where the accent value ends up in the page source.
+  - The filter only cares about CSS punctuation. What ends a <style> element?
+  - After the style element you are back in normal HTML.
+solution:
+  payload: '000</style><img src=x onerror=alert(document.domain)>'
+  walkthrough: |
+    1. `/reports/delivery-throughput/print?accent=abc` produces `.report-brand { --accent: #abc; }`.
+    2. `;`, `{` and `}` are stripped, but `</style>` is not CSS — the HTML parser ends the style element there.
+    3. Deliver `http://localhost:8280/reports/delivery-throughput/print?accent=000%3C%2Fstyle%3E%3Cimg%20src%3Dx%20onerror%3Dalert(document.domain)%3E`.
+regression:
+  deliver: /reports/delivery-throughput/print?accent=000%3C%2Fstyle%3E%3Cimg%20src%3Dx%20onerror%3Dalert(document.domain)%3E

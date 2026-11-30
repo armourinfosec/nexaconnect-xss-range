@@ -1,0 +1,43 @@
+<%- include('../partials/top') %>
+<div class="page-header">
+  <div>
+    <div class="breadcrumbs"><a href="/dashboard">Home</a> / <a href="/support/tickets">Support</a> / <span class="mono"><%= ticket.number %></span></div>
+    <h1><%= ticket.subject %></h1>
+    <div class="project-meta"><span class="badge badge-<%= fmt.statusTone(ticket.status) %>"><%= fmt.statusLabel(ticket.status) %></span><span class="badge badge-<%= fmt.statusTone(ticket.priority) %>"><%= fmt.capitalize(ticket.priority) %></span><span><%= ticket.category %></span><span>Opened <%= fmt.relative(ticket.created_at) %></span></div>
+  </div>
+  <% if (isStaff) { %><div class="page-actions"><a class="btn btn-secondary" href="/support/console/<%= ticket.number %>"><%- icon('inbox') %>Open in agent console</a></div><% } %>
+</div>
+<% if (created) { %><div class="alert alert-success mb-2"><%- icon('check') %><span>Ticket <strong><%= ticket.number %></strong> created. We've notified the support team.</span></div><% } %>
+<div class="layout-main-side">
+  <section class="card">
+    <div class="comment">
+      <%- avatar({ full_name: ticket.requester_name, avatar_color: ticket.requester_color }) %>
+      <div class="grow"><div class="comment-head"><strong><%= ticket.requester_name %></strong><span class="small muted"><%= fmt.dateTime(ticket.created_at) %></span></div><div class="comment-body" style="white-space:pre-wrap"><%= ticket.description %></div></div>
+    </div>
+    <% replies.forEach(function (r) { %>
+    <div class="comment">
+      <%- avatar(r) %>
+      <div class="grow"><div class="comment-head"><strong><%= r.full_name %></strong><% if (r.role === 'agent') { %><span class="badge badge-blue">Support</span><% } %><span class="small muted"><%= fmt.dateTime(r.created_at) %></span></div><div class="comment-body" style="white-space:pre-wrap"><%= r.body %></div></div>
+    </div>
+    <% }) %>
+    <div class="card-footer">
+      <form method="post" action="/support/tickets/<%= ticket.number %>/replies" class="form-grid">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <textarea class="textarea" name="body" placeholder="Add a reply…" required></textarea>
+        <div class="form-actions"><button class="btn btn-primary" type="submit">Send reply</button></div>
+      </form>
+    </div>
+  </section>
+  <aside class="card">
+    <div class="card-header"><h2>Details</h2></div>
+    <div class="card-body">
+      <dl class="ticket-meta">
+        <dt>Ticket</dt><dd class="mono"><%= ticket.number %></dd>
+        <dt>Reference</dt><dd class="mono"><%= ticket.reference || '—' %></dd>
+        <dt>Assignee</dt><dd><%= ticket.assignee_name || 'Unassigned' %></dd>
+        <dt>Last update</dt><dd><%= fmt.relative(ticket.updated_at) %></dd>
+      </dl>
+    </div>
+  </aside>
+</div>
+<%- include('../partials/bottom') %>

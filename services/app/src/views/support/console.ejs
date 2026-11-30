@@ -1,0 +1,37 @@
+<%- include('../partials/top') %>
+<div class="page-header">
+  <div>
+    <div class="breadcrumbs"><a href="/dashboard">Home</a> / <span>Agent console</span></div>
+    <h1>Support queue</h1>
+    <p>All tickets across the workspace, newest first.</p>
+  </div>
+</div>
+<div class="grid grid-4 mb-2">
+  <div class="card kpi"><div class="label">New</div><div class="value"><%= stats.new %></div></div>
+  <div class="card kpi"><div class="label">Open</div><div class="value"><%= stats.open %></div></div>
+  <div class="card kpi"><div class="label">Pending</div><div class="value"><%= stats.pending %></div></div>
+  <div class="card kpi"><div class="label">Resolved (30 days)</div><div class="value"><%= stats.resolved %></div></div>
+</div>
+<div class="tabs">
+  <a href="/support/console" class="<%= !status ? 'active' : '' %>">Active</a>
+  <% statuses.forEach(function (s) { %><a href="/support/console?status=<%= s %>" class="<%= status === s ? 'active' : '' %>"><%= fmt.statusLabel(s) %></a><% }) %>
+</div>
+<section class="card">
+  <div class="table-wrap"><table class="table" id="queue">
+    <thead><tr><th>Ticket</th><th>Subject</th><th>Requester</th><th class="hide-sm">Priority</th><th>Status</th><th class="hide-sm">Created</th></tr></thead>
+    <tbody>
+    <% if (!tickets.length) { %><tr><td colspan="6" class="muted">Queue is empty.</td></tr><% } %>
+    <% tickets.forEach(function (t) { %>
+      <tr>
+        <td class="mono small"><a data-ticket-link href="/support/console/<%= t.number %>"><%= t.number %></a></td>
+        <td><a href="/support/console/<%= t.number %>"><strong><%= t.subject %></strong></a><div class="small muted"><%= t.category %></div></td>
+        <td><span class="flex small"><%- avatar({ full_name: t.requester_name, avatar_color: t.avatar_color }, 'avatar-sm') %><%= t.requester_name %></span></td>
+        <td class="hide-sm"><span class="badge badge-<%= fmt.statusTone(t.priority) %>"><%= fmt.capitalize(t.priority) %></span></td>
+        <td><span class="badge badge-<%= fmt.statusTone(t.status) %>"><%= fmt.statusLabel(t.status) %></span></td>
+        <td class="hide-sm small muted nowrap"><%= fmt.relative(t.created_at) %></td>
+      </tr>
+    <% }) %>
+    </tbody>
+  </table></div>
+</section>
+<%- include('../partials/bottom') %>

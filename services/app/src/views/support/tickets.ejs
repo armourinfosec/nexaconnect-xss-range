@@ -1,0 +1,41 @@
+<%- include('../partials/top') %>
+<div class="page-header">
+  <div>
+    <div class="breadcrumbs"><a href="/dashboard">Home</a> / <span>Support</span></div>
+    <h1>My support tickets</h1>
+    <p>Track requests you've raised with IT, finance and customer support.</p>
+  </div>
+  <div class="page-actions">
+    <a class="btn btn-secondary" href="/support/help"><%- icon('lifebuoy') %>Help center</a>
+    <a class="btn btn-primary" href="/support/tickets/new"><%- icon('plus') %>New ticket</a>
+  </div>
+</div>
+<form class="card filter-bar mb-2" method="get" action="/support/tickets">
+  <div class="field grow"><label for="ticket-q">Search tickets</label><input class="input" id="ticket-q" name="q" type="search" placeholder="Subject, ticket number or description" value="<%= term %>"></div>
+  <div class="field"><label for="ticket-status">Status</label><select class="select" id="ticket-status" name="status"><option value="">Any status</option><% statuses.forEach(function (s) { %><option value="<%= s %>" <%= status === s ? 'selected' : '' %>><%= fmt.statusLabel(s) %></option><% }) %></select></div>
+  <button class="btn btn-secondary" type="submit">Search</button>
+</form>
+<section class="card" id="ticket-results">
+  <%- diagnostics %>
+  <% if (term) { %><div class="card-header"><span class="small muted"><%= tickets.length %> ticket<%= tickets.length === 1 ? '' : 's' %> matching “<%= term %>”</span><a class="small" href="/support/tickets">Clear search</a></div><% } %>
+  <% if (!tickets.length) { %>
+    <div class="empty-state"><%- icon('lifebuoy') %><p><%= term ? 'No tickets match your search.' : "You haven't raised any tickets yet." %></p></div>
+  <% } else { %>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Ticket</th><th>Subject</th><th class="hide-sm">Category</th><th>Status</th><th class="hide-sm">Assignee</th><th class="hide-sm">Updated</th></tr></thead>
+    <tbody>
+    <% tickets.forEach(function (t) { %>
+      <tr>
+        <td class="mono small"><a href="/support/tickets/<%= t.number %>"><%= t.number %></a></td>
+        <td><a href="/support/tickets/<%= t.number %>"><strong><%= t.subject %></strong></a></td>
+        <td class="hide-sm small"><%= t.category %></td>
+        <td><span class="badge badge-<%= fmt.statusTone(t.status) %>"><%= fmt.statusLabel(t.status) %></span></td>
+        <td class="hide-sm small"><%= t.assignee_name || 'Unassigned' %></td>
+        <td class="hide-sm small muted nowrap"><%= fmt.relative(t.updated_at) %></td>
+      </tr>
+    <% }) %>
+    </tbody>
+  </table></div>
+  <% } %>
+</section>
+<%- include('../partials/bottom') %>

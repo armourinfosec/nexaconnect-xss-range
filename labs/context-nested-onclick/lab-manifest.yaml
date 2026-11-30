@@ -1,0 +1,90 @@
+id: context-nested-onclick
+order: 19
+title: Stored XSS in a JavaScript string inside an event-handler attribute
+category: context
+difficulty: advanced
+summary: Project names are HTML-encoded inside an onclick handler, but the browser decodes the attribute before running the JavaScript.
+description: |
+  On the **Projects** list every card has a *Quick view* button. The template
+  passes the project name to a JavaScript function from an `onclick` attribute,
+  and the name is HTML-encoded (quotes become `&#39;`).
+
+  You own **Brand Refresh 2026**. Rename it so that script runs when
+  **Priya Shah** opens the quick view of your project.
+application:
+  feature: Projects list — quick view button
+  route: /projects
+  method: POST /projects/:code/settings (store) / GET /projects (render)
+vulnerable_input:
+  source: Stored project name (projects.name)
+  name: name
+output_context: "Nested: JavaScript string literal inside an HTML event-handler attribute"
+sink: onclick="NC.quickView('<%= p.code %>', '<%= p.name %>')"
+cwe:
+  primary: CWE-79
+  related:
+    - id: CWE-83
+      name: Improper Neutralization of Script in Attributes in a Web Page
+    - id: CWE-116
+      name: Improper Encoding or Escaping of Output
+learning_objectives:
+  - Understand the order of decoding — HTML attribute decoding happens before JavaScript parsing.
+  - See why HTML encoding is the wrong encoding for a JavaScript context.
+  - Replace inline handlers with data attributes and addEventListener.
+prerequisites:
+  - Completed "Reflected XSS into a JavaScript string in the report builder".
+accounts:
+  attacker: alex.rivera
+  victim: priya.shah
+completion:
+  condition: An alert() dialog opens on /projects when Priya clicks Quick view on your project.
+  marker: dialog
+  delivery: stored
+  victim: priya.shah
+  route_pattern: ^/projects$
+  victim_steps:
+    - login: victim
+    - goto: /projects
+    - click: '[data-project-code="P-1049"] .quick-view'
+    - wait: 1000
+reset:
+  procedure: Select "Reset lab" (or ./nexa-lab reset context-nested-onclick). The project name returns to its seed value.
+  control_api: 'POST /control/activate {"labId": "context-nested-onclick", "profile": "vulnerable"}'
+implementation:
+  files:
+    - services/app/src/views/projects/index.ejs
+    - services/app/src/routes/projects.js
+    - services/app/src/client/pages/projects.js
+  region: lab:context-nested-onclick
+  vulnerable: The inline onclick contains the HTML-encoded name inside a JavaScript string.
+  secure: No inline handler; data-quick-view and data-project-name attributes are read by a delegated click listener.
+  secure_reference: services/app/src/views/projects/index.ejs (#region lab:context-nested-onclick)
+  data_flow:
+    - 'Source: POST /projects/P-1049/settings name'
+    - 'Storage: projects.name'
+    - "Sink: onclick=\"NC.quickView('P-1049', '<name>')\" (EJS <%= %> HTML-encodes ' as &#39;)"
+    - 'Execution: the browser decodes &#39; back to a quote, then compiles the handler'
+  root_cause: >-
+    Two contexts were nested (HTML attribute containing JavaScript) but only the outer
+    one was encoded. The inner JavaScript context received decoded, unescaped data.
+  remediation: >-
+    Avoid inline event handlers. Pass data through data-* attributes (HTML-encoded) and
+    read it from JavaScript; if nesting is unavoidable, JavaScript-encode first and then
+    HTML-encode.
+hints:
+  - Rename your project to Brand'Refresh and inspect the Quick view button.
+  - When is &#39; turned back into a quote?
+  - You are inside a function call's second string argument. Close it, close the call, and add a statement.
+solution:
+  payload: "Brand Refresh 2026');alert(document.domain);//"
+  walkthrough: |
+    1. In **Brand Refresh 2026 → Settings**, rename the project to `Test'Name`. The button shows `onclick="NC.quickView('P-1049', 'Test&#39;Name')"`.
+    2. The attribute value is decoded to `NC.quickView('P-1049', 'Test'Name')` before it runs.
+    3. Rename to `Brand Refresh 2026');alert(document.domain);//` and save.
+    4. Run the victim simulation: Priya clicks *Quick view* on your card.
+regression:
+  attacker_steps:
+    - login: attacker
+    - goto: /projects/P-1049/settings
+    - fill: { selector: '#name', value: "Brand Refresh 2026');alert(document.domain);//" }
+    - clickAndWait: '#settings-save'

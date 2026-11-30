@@ -1,0 +1,79 @@
+id: filter-sanitizer-config
+order: 23
+title: Rich-text editor with a misconfigured HTML sanitizer
+category: filter-bypass
+difficulty: intermediate
+summary: Project descriptions are sanitised with sanitize-html, but the attribute allowlist was switched off.
+description: |
+  Project descriptions use the rich-text editor and are cleaned on the server with
+  **sanitize-html**, a well-maintained library. `<script>` elements disappear. A
+  developer changed the configuration because the editor "kept losing formatting".
+
+  You own **Brand Refresh 2026**. Edit its description so that script runs when
+  **Priya Shah** opens the project.
+application:
+  feature: Projects — rich-text description
+  route: /projects/[projectId]
+  method: POST /projects/:code/settings (store) / GET /projects/:code (render)
+vulnerable_input:
+  source: Stored rich text (projects.description_html)
+  name: description_html
+output_context: HTML element content (#project-description)
+sink: sanitizeProjectDescription() output rendered with <%- project.description_html %>
+cwe:
+  primary: CWE-79
+  related:
+    - id: CWE-1173
+      name: Improper Use of Validation Framework
+learning_objectives:
+  - Learn that a good sanitizer with a bad configuration is a bad sanitizer.
+  - Read and review sanitizer configuration (tags, attributes, schemes).
+prerequisites:
+  - Completed "Bypassing a regex filter on team announcements".
+accounts:
+  attacker: alex.rivera
+  victim: priya.shah
+completion:
+  condition: An alert() dialog opens while Priya views /projects/P-1049.
+  marker: dialog
+  delivery: stored
+  victim: priya.shah
+  route_pattern: ^/projects/P-1049$
+  victim_steps:
+    - login: victim
+    - goto: /projects/P-1049
+    - wait: 1200
+reset:
+  procedure: Select "Reset lab" (or ./nexa-lab reset filter-sanitizer-config).
+  control_api: 'POST /control/activate {"labId": "filter-sanitizer-config", "profile": "vulnerable"}'
+implementation:
+  files:
+    - services/app/src/lib/sanitizers.js
+    - services/app/src/routes/projects.js
+  region: lab:filter-sanitizer-config
+  vulnerable: "sanitizeHtml(html, { allowedTags: […, 'img'], allowedAttributes: false }) — false means every attribute is allowed."
+  secure: sanitizeRichText() with RICH_TEXT_POLICY (explicit attribute allowlist per tag, scheme allowlist).
+  secure_reference: services/app/src/lib/sanitizers.js (#region lab:filter-sanitizer-config) and RICH_TEXT_POLICY
+  data_flow:
+    - 'Source: POST /projects/P-1049/settings description_html (editor HTML mode)'
+    - 'Transfer: sanitize-html with allowedAttributes: false'
+    - 'Storage: projects.description_html'
+    - 'Sink: <div id="project-description"><%- project.description_html %></div>'
+  root_cause: A permissive option meant "keep all attributes", including event handlers.
+  remediation: Configure allowlists for tags, attributes per tag and URL schemes; review sanitizer config like code.
+hints:
+  - Which tags survive? Which attributes survive?
+  - Read the sanitize-html documentation for allowedAttributes.
+solution:
+  payload: '<p>Refresh the Halcyon identity.</p><img src=x onerror=alert(document.domain)>'
+  walkthrough: |
+    1. In **Brand Refresh 2026 → Settings**, switch the description editor to `</> HTML`.
+    2. `<script>` is removed, but `<img src=x onerror=alert(document.domain)>` keeps its handler.
+    3. Save and run the victim simulation.
+regression:
+  attacker_steps:
+    - login: attacker
+    - goto: /projects/P-1049/settings
+    - click: '[data-cmd="source"]'
+    - fill: { selector: '.editor-source', value: '<p>Refresh the Halcyon identity.</p><img src=x onerror=alert(document.domain)>' }
+    - clickAndWait: '#settings-save'

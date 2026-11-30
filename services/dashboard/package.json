@@ -1,0 +1,16 @@
+{
+  "name": "nexaconnect-xss-academy-dashboard",
+  "version": "1.0.0",
+  "description": "Training dashboard for the NexaConnect XSS lab: catalog, progress, lab control and validation.",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node src/server.js"
+  },
+  "dependencies": {
+    "express": "5.1.0",
+    "js-yaml": "4.1.0",
+    "marked": "15.0.12",
+    "sanitize-html": "2.17.0"
+  }
+}

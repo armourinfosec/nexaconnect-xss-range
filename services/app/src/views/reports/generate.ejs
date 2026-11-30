@@ -1,0 +1,24 @@
+<%- include('../partials/top') %>
+<div class="page-header">
+  <div>
+    <div class="breadcrumbs"><a href="/dashboard">Home</a> / <a href="/reports">Reports</a> / <span>Report builder</span></div>
+    <h1 id="report-title">Report builder</h1>
+    <p id="report-subtitle">Configure a report and share the link with your team.</p>
+  </div>
+  <div class="page-actions"><a class="btn btn-secondary" href="/reports/<%= report %>/print?accent=4f46e5"><%- icon('printer') %>Print view</a></div>
+</div>
+<form class="card filter-bar mb-2" method="get" action="/reports/generate">
+  <div class="field"><label for="rb-report">Report</label><select class="select" id="rb-report" name="report"><% Object.keys(reports).forEach(function (id) { %><option value="<%= id %>" <%= report === id ? 'selected' : '' %>><%= reports[id].name %></option><% }) %></select></div>
+  <div class="field grow"><label for="rb-title">Title</label><input class="input" id="rb-title" name="title" value="<%= reportTitle %>" maxlength="160"></div>
+  <div class="field"><label for="rb-range">Range</label><select class="select" id="rb-range" name="range"><% ['4w','8w','12w'].forEach(function (r) { %><option value="<%= r %>" <%= range === r ? 'selected' : '' %>>Last <%= r.replace('w', ' weeks') %></option><% }) %></select></div>
+  <button class="btn btn-primary" type="submit">Generate</button>
+</form>
+<section class="card">
+  <div class="card-header"><h2 id="chart-title">Weekly trend</h2><div class="legend"><span><i style="background:var(--primary)"></i>Opened</span><span><i style="background:#14b8a6"></i>Closed</span></div></div>
+  <div class="card-body"><div class="chart-bars" id="report-chart"></div><div class="chart-labels" id="report-labels"></div></div>
+  <div class="table-wrap"><table class="table"><thead><tr><th>Week</th><th>Opened</th><th>Closed</th><th>Cycle time (h)</th><th>CSAT</th></tr></thead><tbody id="report-rows"></tbody></table></div>
+</section>
+<script>
+<%- configScript %>
+</script>
+<%- include('../partials/bottom') %>

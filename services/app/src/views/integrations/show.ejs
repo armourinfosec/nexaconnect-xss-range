@@ -1,0 +1,5 @@
+<%- include('../partials/top', { headExtra: '<script src="' + asset('integration.js') + '" defer></script>' }) %>
+<div class="breadcrumbs"><a href="/dashboard">Home</a> / <a href="/integrations">Integrations</a> / <span><%= integration.name %></span></div>
+<div id="integration-root"><%- ssrHtml %></div>
+<script><%- stateScript %></script>
+<%- include('../partials/bottom') %>

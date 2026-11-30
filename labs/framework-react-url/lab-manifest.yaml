@@ -1,0 +1,83 @@
+id: framework-react-url
+order: 30
+title: "Unsafe URL handling around React's javascript: protection"
+category: framework
+difficulty: intermediate
+summary: "React 19 blocks javascript: URLs in href, but the link card's Open button navigates with window.location.assign()."
+description: |
+  Links in messages get a preview card with the link text and an **Open** button.
+  React 19 refuses to render `javascript:` URLs in `href` attributes — try it and
+  you'll see React replace the link. The Open button, however, navigates in code.
+
+  Send **Priya Shah** a message whose link card runs script when she clicks *Open*.
+application:
+  feature: Messages — link preview cards (React)
+  route: /messages
+  method: POST /api/conversations/:id/messages (store) / GET (render)
+vulnerable_input:
+  source: Stored message body (Markdown link target)
+  name: body
+output_context: URL passed to window.location.assign()
+sink: window.location.assign(link.url) in <LinkCard>
+cwe:
+  primary: CWE-79
+  related:
+    - id: CWE-84
+      name: Improper Neutralization of Encoded URI Schemes in a Web Page
+learning_objectives:
+  - Verify which framework protections exist (React 19 href sanitisation) and where they end.
+  - Recognise imperative navigation (location.assign, location.href, window.open) as URL sinks.
+  - Percent-encode characters to survive a parser (here the Markdown link regex).
+prerequisites:
+  - Completed "Reflected XSS in the outbound link interstitial".
+accounts:
+  attacker: alex.rivera
+  victim: priya.shah
+completion:
+  condition: An alert() dialog opens on /messages when Priya clicks Open on your link card.
+  marker: dialog
+  delivery: stored
+  victim: priya.shah
+  route_pattern: ^/messages(/\d+)?$
+  victim_steps:
+    - login: victim
+    - goto: /messages
+    - click: '[data-conversation-with="alex.rivera"]'
+    - wait: 1000
+    - click: { selector: '.link-open', last: true }
+    - wait: 1000
+reset:
+  procedure: Select "Reset lab" (or ./nexa-lab reset framework-react-url). New messages are removed.
+  control_api: 'POST /control/activate {"labId": "framework-react-url", "profile": "vulnerable"}'
+implementation:
+  files:
+    - services/app/src/client/messages/index.jsx
+  region: lab:framework-react-url
+  vulnerable: openLink() calls window.location.assign(link.url) for any scheme.
+  secure: safeHttpUrl() parses the URL and only http(s) URLs are navigated to or rendered as href.
+  secure_reference: services/app/src/client/messages/index.jsx (#region lab:framework-react-url)
+  data_flow:
+    - 'Source: Markdown link [text](url) in a message body'
+    - 'Transfer: extractLinks() regex'
+    - 'Protected path: <a href={link.url}> — React 19 replaces javascript: URLs'
+    - 'Unprotected sink: window.location.assign(link.url)'
+  root_cause: The team relied on React's URL sanitisation, which only applies to attributes React renders.
+  remediation: Validate URL schemes in application code wherever URLs are used, not only in JSX attributes.
+hints:
+  - Send [test](javascript:alert(1)) and inspect the link React renders.
+  - The link-card regex stops at the first closing parenthesis. How else can you write ( and ) in a URL?
+solution:
+  payload: '[Q3 carrier spec](javascript:alert%28document.domain%29)'
+  walkthrough: |
+    1. Send `[test](javascript:alert(1))`: React renders `href="javascript:throw new Error('React has blocked a javascript: URL…')"`.
+    2. The card's *Open* button calls `window.location.assign()` with the original URL.
+    3. Encode the parentheses so the link regex keeps them: `[Q3 carrier spec](javascript:alert%28document.domain%29)`. javascript: URLs are percent-decoded before they run.
+    4. Run the victim simulation: Priya clicks *Open*.
+regression:
+  attacker_steps:
+    - login: attacker
+    - goto: /messages/1
+    - waitFor: '#message-input'
+    - fill: { selector: '#message-input', value: 'Updated spec: [Q3 carrier spec](javascript:alert%28document.domain%29)' }
+    - click: '#message-send'
+    - wait: 800

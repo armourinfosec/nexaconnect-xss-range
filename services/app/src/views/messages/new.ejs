@@ -1,0 +1,31 @@
+<%- include('../partials/top') %>
+<div class="page-header">
+  <div>
+    <div class="breadcrumbs"><a href="/dashboard">Home</a> / <a href="/messages">Messages</a> / <span>New</span></div>
+    <h1>New message</h1>
+    <p>Send a direct message to anyone in the workspace.</p>
+  </div>
+</div>
+<% if (error) { %><div class="alert alert-error mb-2"><%- icon('alert') %><span><%= error %></span></div><% } %>
+<form class="card" method="post" action="/messages/new" id="compose-form" style="max-width:760px">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  <div class="card-body form-grid">
+    <div class="field">
+      <label for="compose-to">To</label>
+      <select class="select" id="compose-to" name="to" required>
+        <option value="">Choose a person…</option>
+        <% people.forEach(function (p) { %><option value="<%= p.handle %>" <%= to === p.handle ? 'selected' : '' %>><%= p.full_name %> — <%= p.job_title %></option><% }) %>
+      </select>
+    </div>
+    <div class="field">
+      <label for="compose-body">Message</label>
+      <textarea class="textarea" id="compose-body" name="body" rows="6" required placeholder="Write a message… Markdown is supported."></textarea>
+      <div class="hint">Supports **bold**, _italics_, `code` and [links](https://example.com).</div>
+    </div>
+  </div>
+  <div class="card-footer form-actions"><a class="btn btn-ghost" href="/messages">Cancel</a><button class="btn btn-primary" type="submit" id="compose-send"><%- icon('send', 'icon-sm') %>Send</button></div>
+</form>
+<script>
+<%- draftScript %>
+</script>
+<%- include('../partials/bottom') %>

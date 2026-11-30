@@ -1,0 +1,78 @@
+id: reflected-not-found
+order: 3
+title: Reflected XSS in a "project not found" error
+category: reflected
+difficulty: beginner
+summary: The 404 page for an unknown project echoes the project ID from the URL path.
+description: |
+  Project pages live at `/projects/<projectId>`, for example `/projects/P-1042`.
+  When the ID does not exist, NexaConnect shows a friendly error that repeats the
+  ID. Error pages are often written quickly and reviewed less carefully.
+
+  Deliver a project link to **Priya Shah** that runs script when she opens it.
+application:
+  feature: Project page error message
+  route: /projects/[projectId]
+  method: GET
+vulnerable_input:
+  source: URL path segment
+  name: projectId
+output_context: HTML element content (inside <strong> in the error message)
+sink: Server-built HTML message rendered with <%- messageHtml %>
+cwe:
+  primary: CWE-79
+  related:
+    - id: CWE-80
+      name: Basic XSS
+    - id: CWE-209
+      name: Generation of Error Message Containing Sensitive Information (reflection in error paths)
+learning_objectives:
+  - Treat URL path segments as untrusted input, not only query parameters.
+  - Understand that browsers percent-encode < and > in paths and servers decode them again.
+prerequisites:
+  - Basic HTML.
+accounts:
+  attacker: alex.rivera
+  victim: priya.shah
+completion:
+  condition: An alert() dialog opens while Priya views the /projects/<id> link you sent.
+  marker: dialog
+  delivery: url
+  victim: priya.shah
+  url_pattern: ^/projects/[^/]+$
+  route_pattern: ^/projects/[^/]+$
+  victim_steps:
+    - login: victim
+    - goto: '{{deliveredUrl}}'
+    - wait: 1000
+reset:
+  procedure: >-
+    Select "Reset lab" (or ./nexa-lab reset reflected-not-found) to rebuild the database
+    and re-enable only this lab's vulnerable code path.
+  control_api: 'POST /control/activate {"labId": "reflected-not-found", "profile": "vulnerable"}'
+implementation:
+  files:
+    - services/app/src/routes/projects.js
+    - services/app/src/views/errors/not-found.ejs
+  region: lab:reflected-not-found
+  vulnerable: The decoded route parameter is interpolated into messageHtml.
+  secure: escapeHtml(code) before interpolation.
+  secure_reference: services/app/src/routes/projects.js (#region lab:reflected-not-found)
+  data_flow:
+    - 'Source: req.params.code (URL path, percent-decoded by Express)'
+    - 'Transfer: messageHtml = `No project matches the ID <strong>${code}</strong>…`'
+    - 'Sink: <p><%- messageHtml %></p> in views/errors/not-found.ejs'
+  root_cause: Error handling code concatenated request data into HTML.
+  remediation: Encode all request data in error messages, or avoid echoing it at all.
+hints:
+  - Open /projects/NEXA-TEST and look at the error message.
+  - The browser encodes <, > and spaces in the path, but the server decodes them before rendering.
+  - Avoid a forward slash in your payload — it would start a new path segment.
+solution:
+  payload: '<img src=x onerror=alert(document.domain)>'
+  walkthrough: |
+    1. Visit `/projects/NEXA-TEST`: the ID is repeated in bold.
+    2. Visit `/projects/<img src=x onerror=alert(document.domain)>` — the browser sends `%3Cimg%20…`, the server decodes it and the tag is rendered.
+    3. Deliver `http://localhost:8280/projects/%3Cimg%20src%3Dx%20onerror%3Dalert(document.domain)%3E` to Priya.
+regression:
+  deliver: /projects/%3Cimg%20src%3Dx%20onerror%3Dalert(document.domain)%3E

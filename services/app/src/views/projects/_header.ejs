@@ -1,0 +1,23 @@
+<div class="page-header">
+  <div>
+    <div class="breadcrumbs"><a href="/dashboard">Home</a> / <a href="/projects">Projects</a> / <span class="mono"><%= project.code %></span></div>
+    <h1><%= project.name %></h1>
+    <div class="project-meta">
+      <span class="badge badge-<%= fmt.statusTone(project.status) %>"><%= fmt.statusLabel(project.status) %></span>
+      <span class="badge badge-<%= fmt.statusTone(project.priority) %>"><%= fmt.capitalize(project.priority) %> priority</span>
+      <span class="flex"><span class="color-chip" style="background:<%= project.team_color %>"></span><a href="/teams/<%= project.team_slug %>"><%= project.team_name %></a></span>
+      <span>Owner <a href="/people/<%= project.owner_handle %>"><%= project.owner_name %></a></span>
+      <span><%= project.status === 'completed' ? 'Completed' : fmt.dueIn(project.due_date) %></span>
+    </div>
+  </div>
+  <div class="page-actions">
+    <a class="btn btn-secondary" href="/messages/new?body=<%= encodeURIComponent('Can you take a look at ' + project.name + '? /projects/' + project.code) %>"><%- icon('share') %>Share</a>
+    <% if (canEdit) { %><a class="btn btn-secondary" href="/projects/<%= project.code %>/settings"><%- icon('settings') %>Settings</a><% } %>
+  </div>
+</div>
+<nav class="tabs">
+  <a href="/projects/<%= project.code %>" class="<%= tab === 'overview' ? 'active' : '' %>">Overview</a>
+  <a href="/projects/<%= project.code %>/comments" class="<%= tab === 'comments' ? 'active' : '' %>">Comments <span class="muted">(<%= counts.comments %>)</span></a>
+  <a href="/projects/<%= project.code %>#docs" class="<%= tab === 'docs' ? 'active' : '' %>">Docs <span class="muted">(<%= counts.docs %>)</span></a>
+  <% if (canEdit) { %><a href="/projects/<%= project.code %>/settings" class="<%= tab === 'settings' ? 'active' : '' %>">Settings</a><% } %>
+</nav>

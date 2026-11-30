@@ -1,0 +1,18 @@
+<%- include('../partials/top') %>
+<%- include('_header') %>
+<div class="layout-side-main">
+  <aside class="card">
+    <div class="card-header"><h3>Documents</h3></div>
+    <div class="folder-list" style="padding:8px">
+      <% docs.forEach(function (d) { %><a href="/projects/<%= project.code %>/docs/<%= d.id %>" class="<%= d.id === doc.id ? 'active' : '' %>"><%- icon('doc', 'icon-sm') %><%= d.title %></a><% }) %>
+    </div>
+  </aside>
+  <article class="card">
+    <div class="card-header">
+      <div class="flex"><%- avatar({ full_name: doc.author_name, avatar_color: doc.avatar_color }, 'avatar-sm') %><div><strong><%= doc.title %></strong><div class="small muted"><%= doc.author_name %> · updated <%= fmt.relative(doc.updated_at) %></div></div></div>
+      <% if (canEdit) { %><a class="btn btn-secondary btn-sm" href="/projects/<%= project.code %>/docs/<%= doc.id %>/edit"><%- icon('edit', 'icon-sm') %>Edit</a><% } %>
+    </div>
+    <div class="card-body prose" id="doc-body"><%- doc.body_html %></div>
+  </article>
+</div>
+<%- include('../partials/bottom') %>

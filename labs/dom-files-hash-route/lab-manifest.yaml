@@ -1,0 +1,74 @@
+id: dom-files-hash-route
+order: 11
+title: DOM XSS in client-side folder routing (URL fragment)
+category: dom
+difficulty: intermediate
+summary: The Files page routes folders with the URL fragment and writes the folder name into the breadcrumb with innerHTML.
+description: |
+  The Files area is a client-side router: `/files#/folder/Brand%20Assets` shows a
+  folder without reloading the page. The fragment never reaches the server, so
+  server logs and server-side filters never see it.
+
+  Deliver a Files link to **Priya Shah** that runs script when she opens it.
+application:
+  feature: Files — folder routing
+  route: /files
+  method: GET (client-side routing)
+vulnerable_input:
+  source: location.hash
+  name: '#/folder/<name>'
+output_context: HTML element content (breadcrumb #file-crumbs)
+sink: crumbs.innerHTML
+cwe:
+  primary: CWE-79
+  related:
+    - id: CWE-116
+      name: Improper Encoding or Escaping of Output
+learning_objectives:
+  - Trace a DOM XSS source (location.hash) to its sink (innerHTML).
+  - Understand that fragments are never sent to the server.
+  - Know which payloads innerHTML executes (event handlers) and which it does not (<script>).
+prerequisites:
+  - Browser developer tools (Sources panel, breakpoints).
+accounts:
+  attacker: alex.rivera
+  victim: priya.shah
+completion:
+  condition: An alert() dialog opens while Priya loads the /files link you sent.
+  marker: dialog
+  delivery: url
+  victim: priya.shah
+  url_pattern: ^/files$
+  route_pattern: ^/files$
+  victim_steps:
+    - login: victim
+    - goto: '{{deliveredUrl}}'
+    - wait: 1200
+reset:
+  procedure: Select "Reset lab" (or ./nexa-lab reset dom-files-hash-route).
+  control_api: 'POST /control/activate {"labId": "dom-files-hash-route", "profile": "vulnerable"}'
+implementation:
+  files:
+    - services/app/src/client/pages/files.js
+  region: lab:dom-files-hash-route
+  vulnerable: renderBreadcrumbs() writes the decoded folder name with innerHTML.
+  secure: renderBreadcrumbs() builds the breadcrumb with DOM nodes and text.
+  secure_reference: services/app/src/client/pages/files.js (#region lab:dom-files-hash-route)
+  data_flow:
+    - 'Source: location.hash → currentFolder() → decodeURIComponent()'
+    - 'Sink: document.getElementById("file-crumbs").innerHTML'
+    - 'Trigger: page load and every hashchange event'
+  root_cause: A value from the URL was treated as markup on the client.
+  remediation: Use textContent / replaceChildren for untrusted text; consider Trusted Types to block string-to-HTML sinks.
+hints:
+  - Click a folder and watch the address bar and the breadcrumb.
+  - Search the page's JavaScript for location.hash and follow the value.
+  - Scripts inserted with innerHTML do not run. Images that fail to load do fire onerror.
+solution:
+  payload: '<img src=x onerror=alert(document.domain)>'
+  walkthrough: |
+    1. Open `/files#/folder/Test` — the breadcrumb shows *Test*.
+    2. In DevTools, find `renderBreadcrumbs` in app.js: the decoded fragment goes to `innerHTML`.
+    3. Deliver `http://localhost:8280/files#/folder/%3Cimg%20src%3Dx%20onerror%3Dalert(document.domain)%3E`.
+regression:
+  deliver: /files#/folder/%3Cimg%20src%3Dx%20onerror%3Dalert(document.domain)%3E

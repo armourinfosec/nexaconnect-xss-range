@@ -1,0 +1,91 @@
+id: framework-client-template
+order: 31
+title: Client-side template injection in the team overview
+category: framework
+difficulty: advanced
+summary: The team header is compiled by an in-house template engine that evaluates {{ expressions }}; the server-encoded team description sits inside the compiled region.
+description: |
+  Team pages show live statistics with a small client-side template engine
+  ("NexaView"): `{{ stats.members }}` placeholders are filled in after the page
+  loads. The team description, which team leads can edit, is HTML-encoded by the
+  server and appears in the same header. The engine blocks dangerous globals such as
+  `alert`, `window` and `Function`.
+
+  You lead **Product Design**. Change the team description so that script runs
+  when **Priya Shah** visits the team page.
+application:
+  feature: Team page — header statistics (client-side templates)
+  route: /teams/[teamSlug]
+  method: POST /teams/:slug/details (store) / GET /teams/:slug (render)
+vulnerable_input:
+  source: Stored team description (teams.description)
+  name: description
+output_context: Client-side template expression ({{ … }}) — HTML encoding does not apply
+sink: new Function('scope', `with (scope) { return (${expression}); }`) in NexaView
+cwe:
+  primary: CWE-79
+  related:
+    - id: CWE-1336
+      name: Improper Neutralization of Special Elements Used in a Template Engine
+    - id: CWE-95
+      name: Eval Injection
+learning_objectives:
+  - Understand client-side template injection (CSTI) and why HTML encoding does not prevent it.
+  - Escape a naive expression "sandbox" through the constructor chain.
+  - Fix by binding only opt-in elements and supporting property paths instead of expressions.
+prerequisites:
+  - Completed "DOM XSS via a JavaScript execution sink in custom metrics".
+accounts:
+  attacker: alex.rivera
+  victim: priya.shah
+completion:
+  condition: An alert() dialog opens on /teams/design while Priya views the page.
+  marker: dialog
+  delivery: stored
+  victim: priya.shah
+  route_pattern: ^/teams/design$
+  victim_steps:
+    - login: victim
+    - goto: /teams/design
+    - wait: 1200
+reset:
+  procedure: Select "Reset lab" (or ./nexa-lab reset framework-client-template). The team description is restored.
+  control_api: 'POST /control/activate {"labId": "framework-client-template", "profile": "vulnerable"}'
+implementation:
+  files:
+    - services/app/src/client/pages/team.js
+    - services/app/src/views/teams/show.ejs
+    - services/app/src/routes/teams.js
+  region: lab:framework-client-template
+  vulnerable: The whole [data-nx-template] region is compiled and expressions run through new Function with shadowed globals.
+  secure: Only [data-nx-bind] elements are compiled and only own-property paths such as stats.members are resolved.
+  secure_reference: services/app/src/client/pages/team.js (#region lab:framework-client-template)
+  data_flow:
+    - 'Source: POST /teams/design/details description'
+    - 'Storage: teams.description'
+    - 'Server output: <p id="team-description"><%= team.description %></p> — correctly HTML-encoded'
+    - 'Sink: compileTemplate() → evaluateExpression() → new Function'
+  root_cause: >-
+    User content was placed inside a region that a template engine compiles. The
+    engine evaluated expressions, and a denylist of globals is not a sandbox.
+  remediation: >-
+    Never compile templates over user content: mark user content non-bindable or bind
+    only explicit elements, and support data lookups rather than arbitrary
+    expressions.
+hints:
+  - Put {{ 7*7 }} in the team description.
+  - alert is undefined inside expressions. What can you still reach from any object?
+  - Every object's constructor has a constructor of its own.
+solution:
+  payload: "Product, brand and research. {{constructor.constructor('alert(document.domain)')()}}"
+  walkthrough: |
+    1. Set the Product Design description to `Design team {{ 7*7 }}`. The header shows *Design team 49*.
+    2. `{{ alert(1) }}` does nothing — `alert` is shadowed.
+    3. `constructor` resolves to `Object` through the scope's prototype, and `Object.constructor` is `Function`, which runs code in the global scope.
+    4. Save `{{constructor.constructor('alert(document.domain)')()}}` and run the victim simulation.
+regression:
+  attacker_steps:
+    - login: attacker
+    - goto: /teams/design
+    - fill: { selector: '#team-desc', value: "Product, brand and research. {{constructor.constructor('alert(document.domain)')()}}" }
+    - clickAndWait: '#team-details-save'

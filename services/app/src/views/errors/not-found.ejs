@@ -1,0 +1,12 @@
+<%- include('../partials/top') %>
+<div class="card error-page">
+  <div class="code">404</div>
+  <h1><%= locals.heading || "We couldn't find that page" %></h1>
+  <% if (locals.messageHtml) { %>
+  <p class="muted"><%- messageHtml %></p>
+  <% } else { %>
+  <p class="muted">The page may have been moved, or you might not have access to it.</p>
+  <% } %>
+  <div class="flex" style="justify-content:center"><a class="btn btn-primary" href="<%= locals.backHref || '/dashboard' %>"><%= locals.backLabel || 'Back to home' %></a></div>
+</div>
+<%- include('../partials/bottom') %>

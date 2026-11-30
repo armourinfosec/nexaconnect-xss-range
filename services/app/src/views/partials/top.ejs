@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en" data-instance="<%= instanceId %>">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="<%= csrfToken %>">
+  <title><%= locals.title ? title + ' · ' : '' %>NexaConnect</title>
+  <link rel="icon" href="/static/img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/css/app.css?v=<%= appVersion %>">
+  <script src="<%= asset('app.js') %>" defer></script>
+  <%- locals.headExtra || '' %>
+</head>
+<body data-page="<%= locals.page || '' %>">
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar" aria-label="Main navigation">
+    <a class="brand" href="/dashboard"><%- brandMark %><span>NexaConnect</span></a>
+    <div class="workspace-switch">
+      <span class="ws-logo">HL</span>
+      <div><strong>Halcyon Logistics</strong><small>Enterprise workspace</small></div>
+    </div>
+    <nav class="nav-section">
+      <a class="nav-link <%= nav === 'dashboard' ? 'active' : '' %>" href="/dashboard"><%- icon('home') %>Home</a>
+      <a class="nav-link <%= nav === 'projects' ? 'active' : '' %>" href="/projects"><%- icon('kanban') %>Projects</a>
+      <a class="nav-link <%= nav === 'teams' ? 'active' : '' %>" href="/teams"><%- icon('users') %>Teams</a>
+      <a class="nav-link <%= nav === 'discussions' ? 'active' : '' %>" href="/discussions"><%- icon('chat') %>Discussions</a>
+      <a class="nav-link <%= nav === 'messages' ? 'active' : '' %>" href="/messages"><%- icon('message') %>Messages<% if (navCounts.messages) { %><span class="count"><%= navCounts.messages %></span><% } %></a>
+      <a class="nav-link <%= nav === 'files' ? 'active' : '' %>" href="/files"><%- icon('folder') %>Files</a>
+    </nav>
+    <nav class="nav-section">
+      <div class="nav-label">Service</div>
+      <a class="nav-link <%= nav === 'support' ? 'active' : '' %>" href="/support/tickets"><%- icon('lifebuoy') %>Support</a>
+      <% if (user && (user.role === 'agent' || user.role === 'admin')) { %>
+      <a class="nav-link <%= nav === 'console' ? 'active' : '' %>" href="/support/console"><%- icon('inbox') %>Agent console</a>
+      <% } %>
+      <a class="nav-link <%= nav === 'reports' ? 'active' : '' %>" href="/reports"><%- icon('chart') %>Reports</a>
+      <a class="nav-link <%= nav === 'integrations' ? 'active' : '' %>" href="/integrations"><%- icon('grid') %>Integrations</a>
+      <a class="nav-link <%= nav === 'people' ? 'active' : '' %>" href="/people"><%- icon('user') %>People</a>
+    </nav>
+    <% if (user && user.role === 'admin') { %>
+    <nav class="nav-section">
+      <div class="nav-label">Administration</div>
+      <a class="nav-link <%= nav === 'admin' ? 'active' : '' %>" href="/admin"><%- icon('shield') %>Admin</a>
+      <a class="nav-link <%= nav === 'admin-reports' ? 'active' : '' %>" href="/admin/reports"><%- icon('doc') %>Admin reports</a>
+    </nav>
+    <% } %>
+    <div class="sidebar-footer">NexaConnect <%= appVersion %><br>Fictional app · local training environment</div>
+  </aside>
+  <div class="main">
+    <header class="topbar">
+      <button class="menu-toggle" type="button" data-action="toggle-nav" aria-label="Open navigation"><%- icon('menu') %></button>
+      <form class="global-search" action="/search" method="get" role="search">
+        <%- icon('search') %>
+        <input type="search" name="q" placeholder="Search projects, people, files, tickets…" aria-label="Search NexaConnect" autocomplete="off" value="<%= locals.searchValue || '' %>">
+      </form>
+      <div class="topbar-actions">
+        <a class="icon-button" href="/messages" aria-label="Messages"><%- icon('message') %><% if (navCounts.messages) { %><span class="dot"><%= navCounts.messages %></span><% } %></a>
+        <a class="icon-button" href="/notifications" aria-label="Notifications" id="bell"><%- icon('bell') %><% if (navCounts.notifications) { %><span class="dot"><%= navCounts.notifications %></span><% } %></a>
+        <div class="user-menu">
+          <button type="button" data-action="toggle-menu" aria-haspopup="true">
+            <%- avatar(user, 'avatar-sm') %>
+            <span class="who"><strong><%= user.full_name %></strong><small><%= user.job_title %></small></span>
+          </button>
+          <div class="dropdown" id="user-dropdown">
+            <a href="/people/<%= user.handle %>"><%- icon('user') %>View profile</a>
+            <a href="/account/profile"><%- icon('settings') %>Account settings</a>
+            <a href="/support/help"><%- icon('lifebuoy') %>Help center</a>
+            <hr>
+            <form method="post" action="/logout"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button type="submit"><%- icon('logout') %>Sign out</button></form>
+          </div>
+        </div>
+      </div>
+    </header>
+    <main class="content" id="main">

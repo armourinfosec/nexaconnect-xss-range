@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en" data-instance="<%= instanceId %>">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><%= title %> · NexaConnect</title>
+  <link rel="icon" href="/static/img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/css/app.css?v=<%= appVersion %>">
+</head>
+<body>
+<div class="auth-page">
+  <section class="auth-brand">
+    <a class="brand" href="/login" style="padding:0"><%- brandMark %><span>NexaConnect</span></a>
+    <div>
+      <h2>Join the Halcyon Logistics workspace.</h2>
+      <ul>
+        <li><%- icon('users') %>Find your team and follow projects</li>
+        <li><%- icon('bell') %>Get notified when someone mentions you</li>
+      </ul>
+    </div>
+    <p class="small" style="color:#64748b">Accounts are limited to @halcyon-logistics.test addresses</p>
+  </section>
+  <section class="auth-panel">
+    <form class="auth-form" method="post" action="/register">
+      <h1>Create your account</h1>
+      <% if (error) { %><div class="alert alert-error mb-2"><%- icon('alert') %><span><%= error %></span></div><% } %>
+      <div class="form-grid">
+        <div class="field"><label for="full_name">Full name</label><input class="input" id="full_name" name="full_name" value="<%= values.full_name || '' %>" required></div>
+        <div class="field"><label for="email">Work e-mail</label><input class="input" id="email" name="email" type="email" placeholder="name@halcyon-logistics.test" value="<%= values.email || '' %>" required></div>
+        <div class="field"><label for="job_title">Job title</label><input class="input" id="job_title" name="job_title" value="<%= values.job_title || '' %>"></div>
+        <div class="field"><label for="password">Password</label><input class="input" id="password" name="password" type="password" minlength="10" required><div class="hint">At least 10 characters.</div></div>
+        <button class="btn btn-primary" type="submit">Create account</button>
+      </div>
+      <p class="mt-2 small muted">Already have an account? <a href="/login">Sign in</a></p>
+      <p class="auth-note">Fictional application in a local security training environment. Do not use a real password.</p>
+    </form>
+  </section>
+</div>
+</body>
+</html>

@@ -1,0 +1,21 @@
+{
+  "name": "nexaconnect-lab-validator",
+  "version": "1.0.0",
+  "description": "Playwright/Chromium validator that simulates NexaConnect users and records real script execution for XSS labs.",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "playwright test",
+    "test:vulnerable": "playwright test --grep @vulnerable",
+    "test:secure": "playwright test --grep @secure"
+  },
+  "dependencies": {
+    "express": "5.1.0",
+    "js-yaml": "4.1.0",
+    "playwright": "1.65.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.1"
+  }
+}

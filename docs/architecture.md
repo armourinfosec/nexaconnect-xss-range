@@ -1,0 +1,220 @@
+# Architecture
+
+NexaConnect XSS Range is four Docker Compose services. The vulnerable business application, the training
+dashboard and the browser validator share one **internal** network with no external route. A small nginx
+gateway is the only container that is also on a normal bridge network, and it publishes the app and the
+dashboard on `127.0.0.1` only.
+
+```
+            host (127.0.0.1 only)
+   ┌───────────────┬──────────────────┐
+   │ :8280         │ :8290            │
+   ▼               ▼                  │
+┌─────────────────────────┐           │      network "edge" (bridge, ports published)
+│ gateway  (nginx 1.27)   │───────────┘
+└──────────┬──────────────┘
+           │ network "labnet" (internal: true — no internet, no host access)
+   ┌───────┴──────────────┬─────────────────────────────┐
+   ▼                      ▼                             ▼
+┌───────────────┐   ┌──────────────────┐       ┌────────────────────────┐
+│ app :3000     │◀──│ dashboard :4000  │──────▶│ validator :7000        │
+│ NexaConnect   │   │ XSS Academy      │       │ Playwright + Chromium  │
+│ control :9100 │◀──┴──────────────────┘       └──────────┬─────────────┘
+└───────▲───────┘   (control API, token)                  │ browses http://nexaconnect:3000
+        └─────────────────────────────────────────────────┘ only (all other requests aborted)
+```
+
+| Service | Image / stack | Ports (internal) | Published | Purpose |
+|---|---|---|---|---|
+| `app` | Node.js 24, Express 5, EJS, React 19, SQLite (`node:sqlite`) | 3000 (business), 9100 (control) | 3000 via gateway as `127.0.0.1:8280` | NexaConnect |
+| `dashboard` | Node.js 24, Express 5, vanilla JS | 4000 | via gateway as `127.0.0.1:8290` | XSS Academy |
+| `validator` | `mcr.microsoft.com/playwright:v1.65.1-noble` | 7000 | never | Victim simulation and regression tests |
+| `gateway` | `nginx:1.27-alpine` | 8080, 8090 | `127.0.0.1:8280`, `127.0.0.1:8290` | Reverse proxy |
+
+The app's lab-control port (9100) and the validator are never proxied. All containers drop all Linux
+capabilities (the gateway adds back only `CHOWN`, `SETUID` and `SETGID` for nginx), run with
+`no-new-privileges`, and the app, dashboard and gateway have read-only root filesystems.
+
+## NexaConnect (services/app)
+
+A conventional server-rendered Express application with React where it is useful:
+
+| Area | Routes | Rendering |
+|---|---|---|
+| Auth | `/login`, `/register`, `/logout` | EJS |
+| Home | `/dashboard` (+ `/api/activity`) | EJS + client-rendered activity feed |
+| Search | `/search` | EJS |
+| Projects | `/projects`, `/projects/new`, `/projects/[projectId]`, `/projects/[projectId]/comments`, `/projects/[projectId]/settings`, `/projects/[projectId]/docs/[docId]` | EJS, rich-text editor |
+| Teams | `/teams`, `/teams/[slug]` (+ `/api/teams/[slug]/members`) | EJS + client template engine + client-rendered people grid |
+| Discussions | `/discussions`, `/discussions/[id]` (+ `/api/discussions/[id]/posts`) | EJS + client-sanitised posts |
+| Support | `/support/tickets`, `/support/tickets/new`, `/support/tickets/[number]`, `/support/console`, `/support/console/[number]`, `/support/help` | EJS + client-side help search |
+| Messages | `/messages`, `/messages/[id]`, `/messages/new` | React single-page view |
+| Notifications | `/notifications` (+ `/api/notifications`) | client-rendered |
+| Files | `/files`, `/files/[id]/raw`, `/files/[id]/download` | client-side hash router |
+| People | `/people`, `/people/[handle]`, `/account/profile`, `/account/security` | EJS + client-rendered profile header |
+| Integrations | `/integrations`, `/integrations/[slug]` | **React SSR + hydration** |
+| Reports | `/reports`, `/reports/generate`, `/reports/[id]/print`, `/reports/custom` | EJS + client charts/calculator |
+| Admin | `/admin`, `/admin/users`, `/admin/reports`, `/admin/reports/[id]`, `/admin/audit` | EJS |
+| Links | `/go?next=` | EJS interstitial |
+
+Cross-cutting behaviour: scrypt password hashes, `HttpOnly; SameSite=Lax` session cookies, synchroniser-token
+CSRF protection on every state-changing request, role checks (`member`, `agent`, `admin`), and ordinary
+security headers (`nosniff`, `Referrer-Policy`, `X-Frame-Options`). No Content-Security-Policy is sent by
+NexaConnect, so that each secure implementation demonstrates its own fix. See
+[remediation.md](remediation.md#content-security-policy-and-trusted-types) for CSP as defence in depth.
+
+### Lab switching
+
+`src/lib/labs.js` holds the runtime lab state `{ activeLab, profile, instanceId }`. Server code calls
+`isVulnerable('<lab-id>')`, which is true only when the profile is `vulnerable` and the active lab is that lab.
+Every lab's code is marked with region comments:
+
+```js
+// #region lab:reflected-search
+if (isVulnerable('reflected-search')) { /* vulnerable */ } else { /* secure */ }
+// #endregion lab:reflected-search
+```
+
+The dashboard extracts these regions to show the vulnerable and secure implementations side by side.
+
+**Client-side labs** cannot use a runtime flag without leaking hints into the browser. `scripts/build-client.mjs`
+builds one bundle variant per client-side lab (plus `secure` and `sandbox`) with esbuild, replacing `LAB.<flag>`
+with `true` or `false` and removing the dead branch. The server serves the variant for the active lab under the
+stable URL `/assets/app.js`, so page source never reveals which lab is running and contains only the active
+code path. Bundles are minified for syntax only, so they stay readable for DOM XSS analysis, and no source
+maps are shipped.
+
+Launching or resetting a lab (`POST /control/activate`) always:
+
+1. sets the active lab and profile;
+2. deletes and recreates the SQLite database from `db/schema.sql` and `db/seed.sql`, which revokes every session;
+3. rotates the `instanceId`, which the page script compares with `localStorage` to clear stale `nc.*` keys
+   (for example the help center's search history).
+
+### Database schema
+
+SQLite, rebuilt per lab from `services/app/db/schema.sql` and `services/app/db/seed.sql` (synthetic data:
+14 people, 5 teams, 9 projects, tickets, threads, messages, files, integrations, reviews and 12 weeks of
+metrics). Main tables:
+
+| Table | Key columns | Notes |
+|---|---|---|
+| `users` | handle, email, password_hash, full_name, job_title, department, role, bio, website, banner_url, email_signature, status_text | roles: member, agent, admin |
+| `sessions` | id, user_id, csrf_token, expires_at | cookie `nc_session` (HttpOnly) |
+| `teams`, `team_members` | slug, name, description, color / role (lead, member) | |
+| `announcements` | team_id, author_id, title, body_html, pinned | filtered rich text |
+| `projects`, `project_members`, `tasks` | code (P-1042), name, status, priority, progress, description_html | |
+| `comments` | project_id, author_id, body | plain text |
+| `project_docs` | project_id, title, body_html | sanitised rich text |
+| `threads`, `posts` | category, title / body_html | posts sanitised in the browser |
+| `tickets`, `ticket_replies` | number (NC-4815), subject, description, reference, status / internal | |
+| `conversations`, `conversation_members`, `messages` | kind (direct, group) / body (Markdown) | |
+| `notifications` | user_id, actor_id, kind, title, excerpt, link | excerpt is plain text |
+| `files` | public_id, folder, name, mime_type, content (BLOB) | 512 KB upload limit |
+| `activity` | actor_id, verb, target_type, summary_html | pre-rendered summaries |
+| `integrations`, `reviews` | slug, name / rating, headline, body | |
+| `generated_reports` | kind, title, html, generated_by | stored admin reports |
+| `help_articles`, `metrics_weekly`, `audit_log` | | |
+
+## XSS Academy (services/dashboard)
+
+A small Express server and a framework-free single-page interface. It reads `labs/*/lab-manifest.yaml`,
+stores progress in `/data/progress.json` (a named Docker volume), calls the app's control API to launch, reset
+and stop labs, and calls the validator to run victim simulations. Hints and walkthroughs are revealed
+progressively and tracked. Markdown from manifests is rendered with *marked* and sanitised with
+*sanitize-html*. Every dynamic value (including console output captured from the victim's browser) is
+inserted with `textContent`, and the dashboard sends a strict CSP. See [security-model.md](security-model.md).
+
+The dashboard uses the shared academy layout: `public/styles.css` is the shared `academy.css` (all colours are
+tokens, with a light and a dark set) and `public/theme.js` is loaded in `<head>` before the stylesheet as a plain
+same-origin script. The theme toggle is the last item in the topbar's `div.env`, outside the `#env-status`
+element that `app.js` re-renders. The page follows the OS colour scheme until the learner clicks the toggle;
+the choice is kept in `localStorage` (`academy-theme`). Markup and scripts carry no raw colours (the progress
+ring uses the `ring-track` and `ring-fill` classes).
+
+## Validator (services/validator)
+
+`src/runner.js` drives Chromium through Playwright.
+
+* **Isolation:** one browser process, a brand-new `BrowserContext` per run (fresh cookies, storage, cache;
+  service workers blocked; downloads disabled).
+* **Network policy:** `context.route('**/*')` lets requests to the app origin (`http://nexaconnect:3000`, a network alias of the `app` service — see below) through and
+  aborts everything else: external hosts, the dashboard, the control API, the validator itself.
+* **Delivered links:** a trainee's URL must use a NexaConnect public origin (`http://localhost:8280` or
+  `http://127.0.0.1:8280`) and match the lab's `url_pattern`. It is then mapped to the internal origin,
+  keeping path, query and fragment.
+* **Victim behaviour:** `completion.victim_steps` in the manifest, a small step language — `login`, `goto`,
+  `click`, `clickAndWait`, `hover`, `fill`, `select`, `waitFor`, `wait`, `upload`, `post` (raw form
+  submission with the page's CSRF token) and `api` (JSON request).
+* **Execution marker:** a `dialog` event (`alert`, `confirm`, `prompt`). The page URL at that moment must be
+  on the app origin and match `completion.route_pattern`. Dialogs are dismissed immediately.
+* **Evidence:** dialogs, console messages, uncaught page errors, blocked requests and a step log are returned to
+  the dashboard.
+
+`POST /runs { labId, deliveredUrl }` runs a lab's victim simulation; runs are serialised.
+
+### Regression tests
+
+`services/validator/tests/labs.spec.js` generates two tests per manifest:
+
+* `@vulnerable` — activate the lab, run `regression.attacker_steps` as the attacker (or use `regression.deliver`),
+  run the victim simulation, and expect a dialog on the lab route.
+* `@secure` — activate the lab with the secure profile, run the same exploit (server-side rejection is
+  accepted), and expect **no** dialog at all.
+
+`tests/dashboard.spec.js` (`@dashboard`) checks that the dashboard loads `theme.js` before the stylesheet, that the
+theme toggle survives route changes, status refreshes and reloads without CSP errors, and that the Labs, lab and
+Progress pages have no light patches or horizontal scroll in the dark theme.
+
+`tests/app.spec.js` checks that every main page loads for each role without script errors or dialogs and
+without training wording, and exercises the ticket and messaging workflows. Run everything with
+`./nexa-lab test`.
+
+## Lab manifest format
+
+```yaml
+id: reflected-search                 # lab identifier (matches the directory)
+order: 1
+title: Reflected XSS in global search
+category: reflected                  # reflected | stored | dom | context | filter-bypass | mutation | second-order | framework
+difficulty: beginner                 # beginner | intermediate | advanced
+summary: …
+description: |                       # scenario (Markdown)
+application: { feature, route, method }
+vulnerable_input: { source, name }   # vulnerable parameter or data source
+output_context: …
+sink: …
+cwe: { primary: CWE-79, related: [{ id, name }] }
+learning_objectives: […]
+prerequisites: […]
+accounts: { attacker, victim }
+completion:
+  condition: …                       # human-readable completion condition
+  marker: dialog
+  delivery: url | stored
+  victim: priya.shah
+  url_pattern: ^/search$             # url delivery only
+  route_pattern: ^/search$           # where the dialog must fire
+  victim_steps: [ … ]
+reset: { procedure, control_api }
+implementation:                      # vulnerable + secure implementation references
+  files: […]
+  region: lab:reflected-search
+  vulnerable: …
+  secure: …
+  secure_reference: …
+  data_flow: […]                     # source-to-sink
+  root_cause: …
+  remediation: …
+hints: […]
+solution: { payload, walkthrough }
+regression: { deliver: …, attacker_steps: […] }
+```
+
+### Why the browser uses `http://nexaconnect:3000`
+
+Inside the lab network the app service is also reachable by its Compose service name, `app`. Chromium must not
+use that name: `.app` is a top-level domain on Chromium's **HSTS preload list**, so `http://app:3000` is
+upgraded to `https://` and fails with `ERR_SSL_PROTOCOL_ERROR`. The app container therefore has the network
+alias `nexaconnect`, which the gateway and the validator use. This is also why `document.domain` reads
+`nexaconnect` in validator runs and `localhost` in your own browser — both are the same application.

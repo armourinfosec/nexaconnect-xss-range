@@ -1,0 +1,87 @@
+id: reflected-project-filter
+order: 2
+title: Reflected XSS in a project filter attribute
+category: reflected
+difficulty: intermediate
+summary: The Owner filter on the projects list is reflected inside an input's value attribute with only angle brackets encoded.
+description: |
+  The project list can be filtered by owner (`/projects?owner=priya`). The filter
+  box keeps your value after the page reloads. The developers encoded angle brackets
+  so nobody could add tags — check whether that is enough for this context.
+
+  Deliver a link that runs script for **Priya Shah** without her clicking anything.
+application:
+  feature: Projects list — owner filter
+  route: /projects
+  method: GET
+vulnerable_input:
+  source: URL query parameter
+  name: owner
+output_context: Double-quoted HTML attribute value (<input value="…">)
+sink: Server-side template output of a partially encoded string (<%- ownerAttr %>)
+cwe:
+  primary: CWE-79
+  related:
+    - id: CWE-83
+      name: Improper Neutralization of Script in Attributes in a Web Page
+    - id: CWE-116
+      name: Improper Encoding or Escaping of Output
+learning_objectives:
+  - Identify an attribute-value output context and the delimiter that ends it.
+  - Inject event-handler attributes without using angle brackets.
+  - Trigger an event handler automatically with autofocus/onfocus.
+prerequisites:
+  - Completed "Reflected XSS in global search".
+  - HTML attribute syntax.
+accounts:
+  attacker: alex.rivera
+  victim: priya.shah
+completion:
+  condition: An alert() dialog opens on the NexaConnect origin while Priya loads the /projects link you sent.
+  marker: dialog
+  delivery: url
+  victim: priya.shah
+  url_pattern: ^/projects$
+  route_pattern: ^/projects$
+  victim_steps:
+    - login: victim
+    - goto: '{{deliveredUrl}}'
+    - wait: 1200
+reset:
+  procedure: >-
+    Select "Reset lab" on the dashboard (or ./nexa-lab reset reflected-project-filter). The
+    database is rebuilt from the init scripts, sessions are revoked and only this lab's
+    vulnerable code path is enabled.
+  control_api: 'POST /control/activate {"labId": "reflected-project-filter", "profile": "vulnerable"}'
+implementation:
+  files:
+    - services/app/src/routes/projects.js
+    - services/app/src/views/projects/index.ejs
+  region: lab:reflected-project-filter
+  vulnerable: ownerFilterAttribute() replaces < and > only; the template prints the result unescaped.
+  secure: escapeHtml() encodes &, <, >, " and ' for the quoted attribute.
+  secure_reference: services/app/src/routes/projects.js (#region lab:reflected-project-filter)
+  data_flow:
+    - 'Source: req.query.owner'
+    - 'Transfer: ownerFilterAttribute(owner) encodes only < and >'
+    - 'Sink: <input id="owner" value="<%- ownerAttr %>"> in views/projects/index.ejs'
+    - 'Execution: an injected autofocus + onfocus attribute runs when the page focuses the input'
+  root_cause: >-
+    Encoding was chosen for the wrong context. Inside a double-quoted attribute the
+    double quote ends the value; < and > are harmless there.
+  remediation: >-
+    Use full HTML attribute encoding (including quotes) for every attribute value and
+    always quote attributes. Template auto-escaping (<%= %>) does this.
+hints:
+  - Filter by a marker such as abc123 and look at the source of the Owner input.
+  - Try a value that contains a double quote. Does the attribute end early?
+  - You cannot add tags, but you can add attributes. Which attribute makes an element receive focus by itself?
+solution:
+  payload: '" autofocus onfocus=alert(document.domain) x="'
+  walkthrough: |
+    1. Filter by `abc"def`. In the page source the input becomes `value="abc"def"` — the quote ends the attribute.
+    2. Angle brackets are encoded, so add attributes instead: `" autofocus onfocus=alert(document.domain) x="`.
+    3. `autofocus` focuses the input when the page loads and `onfocus` runs the script.
+    4. Deliver `http://localhost:8280/projects?owner=%22%20autofocus%20onfocus%3Dalert(document.domain)%20x%3D%22` to Priya.
+regression:
+  deliver: /projects?owner=%22%20autofocus%20onfocus%3Dalert(document.domain)%20x%3D%22

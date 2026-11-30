@@ -1,0 +1,36 @@
+<%- include('../partials/top') %>
+<div class="page-header">
+  <div>
+    <div class="breadcrumbs"><a href="/dashboard">Home</a> / <span>Reports</span></div>
+    <h1>Reports &amp; analytics</h1>
+    <p>Delivery, support and project health across the workspace. Last 12 weeks.</p>
+  </div>
+  <div class="page-actions">
+    <a class="btn btn-secondary" href="/reports/custom?report=delivery-throughput&metric=closed%20%2F%20opened&label=Close%20rate"><%- icon('zap') %>Custom metric</a>
+    <a class="btn btn-primary" href="/reports/generate"><%- icon('chart') %>Report builder</a>
+  </div>
+</div>
+<div class="grid grid-3">
+  <% cards.forEach(function (c) { %>
+  <section class="card">
+    <div class="card-header"><h2><%= c.name %></h2><span class="badge badge-gray">12 weeks</span></div>
+    <div class="card-body">
+      <p class="small muted"><%= c.description %></p>
+      <div class="chart-bars" style="height:120px">
+        <% c.rows.forEach(function (r) { %><div class="bar" style="height:<%= Math.round(r.closed / c.max * 100) %>%" title="<%= r.week_start %>: <%= r.closed %> closed"></div><% }) %>
+      </div>
+      <div class="grid grid-3 mt-2 small">
+        <div><div class="muted">Opened</div><strong><%= c.last.opened %></strong></div>
+        <div><div class="muted">Closed</div><strong><%= c.last.closed %></strong></div>
+        <div><div class="muted">CSAT</div><strong><%= c.last.csat %></strong></div>
+      </div>
+    </div>
+    <div class="card-footer flex flex-wrap">
+      <a class="btn btn-secondary btn-sm" href="/reports/generate?report=<%= c.id %>&title=<%= encodeURIComponent(c.name + ' — weekly summary') %>&range=12w">Open</a>
+      <a class="btn btn-ghost btn-sm" href="/reports/<%= c.id %>/print?accent=4f46e5"><%- icon('printer', 'icon-sm') %>Print / share</a>
+      <a class="btn btn-ghost btn-sm" href="/messages/new?body=<%= encodeURIComponent('Sharing the ' + c.name + ' report: /reports/' + c.id + '/print?accent=4f46e5') %>"><%- icon('share', 'icon-sm') %>Send</a>
+    </div>
+  </section>
+  <% }) %>
+</div>
+<%- include('../partials/bottom') %>

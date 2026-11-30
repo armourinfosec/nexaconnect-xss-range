@@ -1,0 +1,22 @@
+<%- include('../partials/top') %>
+<div class="page-header">
+  <div>
+    <div class="breadcrumbs"><a href="/dashboard">Home</a> / <span>Teams</span></div>
+    <h1>Teams</h1>
+    <p>Workspaces for every team at Halcyon Logistics.</p>
+  </div>
+</div>
+<div class="grid grid-3">
+  <% teams.forEach(function (t) { %>
+  <article class="card project-card">
+    <div class="flex-between"><span class="integration-logo" style="background:<%= t.color %>;width:38px;height:38px;font-size:14px"><%= fmt.initials(t.name) %></span><% if (t.mine) { %><span class="badge badge-blue">Your team</span><% } %></div>
+    <h3><a href="/teams/<%= t.slug %>"><%= t.name %></a></h3>
+    <p class="small muted mb-0"><%= t.description.length > 140 ? t.description.slice(0, 139) + '…' : t.description %></p>
+    <div class="flex-between small">
+      <div class="avatar-stack"><% t.preview.forEach(function (u) { %><%- avatar(u, 'avatar-sm') %><% }) %></div>
+      <span class="muted"><%= t.member_count %> members · <%= t.active_projects %> active projects</span>
+    </div>
+  </article>
+  <% }) %>
+</div>
+<%- include('../partials/bottom') %>

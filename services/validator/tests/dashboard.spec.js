@@ -1,0 +1,190 @@
+// XSS Academy (training dashboard) theme checks.
+//
+// The dashboard is reached inside the lab network as http://dashboard:4000
+// (set DASHBOARD_URL when running the suite outside Docker).
+import { test, expect } from '@playwright/test';
+
+const DASHBOARD = (process.env.DASHBOARD_URL || 'http://dashboard:4000').replace(/\/$/, '');
+
+// Inside the lab network the dashboard is http://dashboard:4000, which Chromium does not treat as a
+// potentially trustworthy origin, so it logs that the (unchanged) Cross-Origin-Opener-Policy header is
+// ignored. Learners use http://localhost:8290, where this message does not occur. Only that exact message
+// is tolerated, and only on such an origin; every other console error and every CSP violation fails.
+const UNTRUSTWORTHY_ORIGIN = !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(DASHBOARD);
+const isExpectedCoopNotice = (text) => UNTRUSTWORTHY_ORIGIN &&
+  text.startsWith("The Cross-Origin-Opener-Policy header has been ignored, because the URL's origin was untrustworthy.");
+
+// Pages a learner moves between: the hash route and an element that proves it rendered.
+const ROUTES = [
+  { hash: '#/', ready: '.lab-card' },
+  { hash: '#/labs/reflected-search', ready: '#launch-lab' },
+  { hash: '#/progress', ready: '.tbl' },
+  { hash: '#/accounts', ready: '.tbl' }
+];
+
+async function openDashboard(browser) {
+  const context = await browser.newContext({ colorScheme: 'light', viewport: { width: 1280, height: 800 } });
+  const page = await context.newPage();
+  const problems = [];
+  page.on('console', (m) => { if (m.type() === 'error' && !isExpectedCoopNotice(m.text())) problems.push(`console: ${m.text()}`); });
+  page.on('pageerror', (e) => problems.push(`pageerror: ${e.message}`));
+  await page.addInitScript(() => {
+    window.__cspViolations = [];
+    document.addEventListener('securitypolicyviolation', (e) => window.__cspViolations.push(`${e.violatedDirective} ${e.blockedURI}`));
+  });
+  return { context, page, problems };
+}
+
+async function showRoute(page, route) {
+  await page.evaluate((hash) => { location.hash = hash; }, route.hash);
+  await page.waitForSelector(route.ready);
+  // The environment pills are re-rendered on every route; wait until that refresh happened.
+  await page.waitForFunction(() => document.querySelectorAll('#env-status .pill').length >= 2);
+}
+
+test('dashboard loads theme.js before the stylesheet and shows the theme toggle @dashboard', async ({ browser }) => {
+  const { context, page, problems } = await openDashboard(browser);
+  const themeScript = page.waitForResponse((r) => new URL(r.url()).pathname === '/theme.js');
+  await page.goto(`${DASHBOARD}/`);
+  const response = await themeScript;
+  expect(response.status()).toBe(200);
+  expect(response.headers()['content-type']).toMatch(/javascript/);
+
+  // Plain blocking same-origin script, placed before the stylesheet.
+  const head = await page.evaluate(() => [...document.head.children].map((el) => ({
+    tag: el.tagName, src: el.getAttribute('src'), href: el.getAttribute('href'), rel: el.getAttribute('rel'),
+    defer: el.hasAttribute('defer'), async: el.hasAttribute('async')
+  })));
+  const themeIndex = head.findIndex((e) => e.tag === 'SCRIPT' && e.src === '/theme.js');
+  const cssIndex = head.findIndex((e) => e.tag === 'LINK' && e.rel === 'stylesheet');
+  expect(themeIndex, 'theme.js script tag').toBeGreaterThanOrEqual(0);
+  expect(themeIndex, 'theme.js must load before the stylesheet').toBeLessThan(cssIndex);
+  expect(head[themeIndex].defer || head[themeIndex].async).toBe(false);
+  expect(await page.locator('head script:not([src])').count(), 'no inline scripts').toBe(0);
+
+  // The toggle is the last item in div.env and starts in the light state.
+  await page.waitForSelector('.lab-card');
+  await page.waitForFunction(() => document.querySelectorAll('#env-status .pill').length >= 2);
+  const toggle = page.locator('div.env > [data-theme-toggle]');
+  await expect(toggle).toBeVisible();
+  expect(await page.evaluate(() => document.querySelector('div.env').lastElementChild.matches('[data-theme-toggle]'))).toBe(true);
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+
+  // Switch to dark: tokens apply, the ring uses the dark track colour.
+  await toggle.click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+  const dark = await page.evaluate(() => ({
+    body: getComputedStyle(document.body).backgroundColor,
+    track: getComputedStyle(document.querySelector('.ring .ring-track')).stroke,
+    ringText: getComputedStyle(document.querySelector('.ring text')).fill
+  }));
+  expect(dark.body).toBe('rgb(11, 18, 17)');
+  expect(dark.track).toBe('rgb(34, 48, 45)');
+  expect(dark.ringText).toBe('rgb(227, 236, 233)');
+
+  // The toggle survives hash-route changes and every status refresh.
+  for (const route of ROUTES) {
+    await showRoute(page, route);
+    const env = page.locator('div.env > [data-theme-toggle]');
+    await expect(env, `toggle on ${route.hash}`).toHaveCount(1);
+    await expect(env).toHaveAttribute('aria-pressed', 'true');
+  }
+
+  // The choice survives a reload, and the toggle switches back to light.
+  await showRoute(page, ROUTES[0]);
+  await page.reload();
+  await page.waitForSelector('.lab-card');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await page.locator('div.env > [data-theme-toggle]').click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe('rgb(243, 245, 244)');
+
+  expect(await page.evaluate(() => window.__cspViolations), 'Content-Security-Policy violations').toEqual([]);
+  expect(problems).toEqual([]);
+  await context.close();
+});
+
+test('dark theme has no light patches on the Labs, lab and Progress pages @dashboard', async ({ browser }) => {
+  const { context, page, problems } = await openDashboard(browser);
+  await page.goto(`${DASHBOARD}/`);
+  await page.waitForSelector('.lab-card');
+  await page.locator('div.env > [data-theme-toggle]').click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+
+  for (const route of ROUTES.slice(0, 3)) {
+    await showRoute(page, route);
+    // Open every accordion so hints, code and tables are checked too.
+    await page.evaluate(() => document.querySelectorAll('details').forEach((d) => { d.open = true; }));
+    const patches = await page.evaluate(() => {
+      const luminance = (rgb) => {
+        const m = rgb.match(/rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?\)/);
+        if (!m || (m[4] !== undefined && Number(m[4]) === 0)) return null;
+        const [r, g, b] = [m[1], m[2], m[3]].map((v) => { const c = Number(v) / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      };
+      const found = [];
+      for (const el of document.querySelectorAll('main *, header *')) {
+        const style = getComputedStyle(el);
+        if (style.display === 'none' || style.visibility === 'hidden') continue;
+        const l = luminance(style.backgroundColor);
+        if (l !== null && l > 0.8) found.push(`${el.tagName.toLowerCase()}.${el.className}: ${style.backgroundColor}`);
+      }
+      return found;
+    });
+    expect(patches, `light backgrounds on ${route.hash} in the dark theme`).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), `horizontal scroll on ${route.hash}`).toBe(true);
+  }
+  expect(await page.evaluate(() => window.__cspViolations)).toEqual([]);
+  expect(problems).toEqual([]);
+  await context.close();
+});
+
+test('dashboard shows the Armour Infosec logo and shield favicon on every page in both themes @dashboard', async ({ browser }) => {
+  const { context, page, problems } = await openDashboard(browser);
+  await page.goto(`${DASHBOARD}/`);
+  await page.waitForSelector('.lab-card');
+
+  // Favicon: the Armour Infosec shield in two sizes, and nothing else.
+  const icons = await page.locator('link[rel~="icon"]').evaluateAll((links) => links.map((l) => ({ href: l.getAttribute('href'), sizes: l.getAttribute('sizes'), type: l.getAttribute('type') })));
+  expect(icons).toEqual([
+    { href: '/armour-infosec-shield-32.png', sizes: '32x32', type: 'image/png' },
+    { href: '/armour-infosec-shield-192.png', sizes: '192x192', type: 'image/png' }
+  ]);
+  for (const icon of icons) {
+    const response = await page.request.get(`${DASHBOARD}${icon.href}`);
+    expect(response.status(), icon.href).toBe(200);
+    expect(response.headers()['content-type']).toBe('image/png');
+  }
+
+  const expectBrand = async (where) => {
+    const logo = page.locator('header.topbar a.brand > img.brand-logo');
+    await expect(logo, `${where}: logo`).toHaveAttribute('alt', 'Armour Infosec');
+    await expect(logo).toHaveAttribute('src', '/armour-infosec-on-dark-320.png');
+    await expect(logo).toBeVisible();
+    const box = await logo.evaluate((img) => ({ loaded: img.complete && img.naturalWidth === 320, height: img.getBoundingClientRect().height }));
+    expect(box.loaded, `${where}: logo image loaded`).toBe(true);
+    expect(box.height, `${where}: logo height`).toBe(24);
+    await expect(page.locator('header.topbar a.brand > span.brand-sep')).toHaveCount(1);
+    await expect(page.locator('header.topbar a.brand')).toContainText('XSS Academy');
+    await expect(page.locator('header.topbar a.brand svg'), `${where}: old glyph`).toHaveCount(0);
+  };
+
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: 800 });
+    for (const theme of ['light', 'dark']) {
+      if ((await page.locator('html').getAttribute('data-theme') || 'light') !== theme) {
+        await page.locator('div.env > [data-theme-toggle]').click();
+        await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+      }
+      for (const route of ROUTES) {
+        await showRoute(page, route);
+        await expectBrand(`${theme} ${width}px ${route.hash}`);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), `horizontal scroll on ${route.hash} at ${width}px (${theme})`).toBe(true);
+      }
+    }
+  }
+  expect(await page.evaluate(() => window.__cspViolations), 'Content-Security-Policy violations').toEqual([]);
+  expect(problems).toEqual([]);
+  await context.close();
+});

@@ -1,0 +1,79 @@
+<%- include('partials/top') %>
+<div class="page-header">
+  <div>
+    <h1>Good to see you, <%= user.full_name.split(' ')[0] %></h1>
+    <p>Here's what's happening across Halcyon Logistics today.</p>
+  </div>
+  <div class="page-actions">
+    <a class="btn btn-secondary" href="/support/tickets/new"><%- icon('lifebuoy') %>New ticket</a>
+    <a class="btn btn-primary" href="/projects/new"><%- icon('plus') %>New project</a>
+  </div>
+</div>
+
+<div class="grid grid-4 mb-2">
+  <div class="card kpi"><div class="label"><%- icon('check', 'icon-sm') %>My open tasks</div><div class="value"><%= kpis.openTasks %></div><div class="delta up">2 completed this week</div></div>
+  <div class="card kpi"><div class="label"><%- icon('lifebuoy', 'icon-sm') %>My open tickets</div><div class="value"><%= kpis.myTickets %></div><div class="delta muted">Median response 3h 12m</div></div>
+  <div class="card kpi"><div class="label"><%- icon('kanban', 'icon-sm') %>Active projects</div><div class="value"><%= kpis.activeProjects %></div><div class="delta up">+1 vs last month</div></div>
+  <div class="card kpi"><div class="label"><%- icon('alert', 'icon-sm') %>Projects at risk</div><div class="value"><%= kpis.atRisk %></div><div class="delta down">Needs attention</div></div>
+</div>
+
+<div class="layout-main-side">
+  <div class="stack">
+    <section class="card">
+      <div class="card-header"><h2>My projects</h2><a class="small" href="/projects">View all</a></div>
+      <% if (!myProjects.length) { %>
+        <div class="empty-state"><%- icon('kanban') %><p>You're not on any active projects yet.</p></div>
+      <% } else { %>
+      <div class="table-wrap"><table class="table">
+        <thead><tr><th>Project</th><th class="hide-sm">Team</th><th>Status</th><th>Progress</th><th class="hide-sm">Due</th></tr></thead>
+        <tbody>
+        <% myProjects.forEach(function (p) { %>
+          <tr>
+            <td><a href="/projects/<%= p.code %>"><strong><%= p.name %></strong></a><div class="small muted mono"><%= p.code %> · <%= p.open_tasks %> open tasks</div></td>
+            <td class="hide-sm"><span class="flex"><span class="color-chip" style="background:<%= p.team_color %>"></span><%= p.team_name %></span></td>
+            <td><span class="badge badge-<%= fmt.statusTone(p.status) %>"><%= fmt.statusLabel(p.status) %></span></td>
+            <td style="min-width:120px"><div class="progress <%= p.status === 'at_risk' ? 'red' : '' %>"><span style="width:<%= Number(p.progress) %>%"></span></div><div class="small muted"><%= p.progress %>%</div></td>
+            <td class="hide-sm nowrap small"><%= fmt.dueIn(p.due_date) %></td>
+          </tr>
+        <% }) %>
+        </tbody>
+      </table></div>
+      <% } %>
+    </section>
+
+    <section class="card">
+      <div class="card-header"><h2>Workspace activity</h2><span class="small muted">Live</span></div>
+      <div id="activity-feed" data-source="/api/activity">
+        <div class="empty-state small">Loading activity…</div>
+      </div>
+    </section>
+  </div>
+
+  <aside class="stack">
+    <section class="card">
+      <div class="card-header"><h2>Announcements</h2><%- icon('megaphone') %></div>
+      <% if (!announcements.length) { %><div class="empty-state small">No announcements.</div><% } %>
+      <% announcements.forEach(function (a) { %>
+        <article class="announcement <%= a.pinned ? 'pinned' : '' %>">
+          <div class="flex-between"><strong><%= a.title %></strong><% if (a.pinned) { %><span class="badge badge-amber">Pinned</span><% } %></div>
+          <div class="prose small mt-1"><%- a.body_html %></div>
+          <div class="small muted"><a href="/teams/<%= a.team_slug %>"><%= a.team_name %></a> · <%= a.author_name %> · <%= fmt.relative(a.created_at) %></div>
+        </article>
+      <% }) %>
+    </section>
+
+    <section class="card">
+      <div class="card-header"><h2>My tasks</h2></div>
+      <% if (!myTasks.length) { %><div class="empty-state small">Nothing assigned to you. Enjoy the calm.</div><% } %>
+      <ul class="list">
+        <% myTasks.forEach(function (t) { %>
+        <li>
+          <span class="badge badge-<%= fmt.statusTone(t.status) %>"><%= fmt.statusLabel(t.status) %></span>
+          <div class="grow"><div class="list-title small"><%= t.title %></div><div class="small muted"><a href="/projects/<%= t.code %>"><%= t.project_name %></a> · <%= fmt.dueIn(t.due_date) %></div></div>
+        </li>
+        <% }) %>
+      </ul>
+    </section>
+  </aside>
+</div>
+<%- include('partials/bottom') %>

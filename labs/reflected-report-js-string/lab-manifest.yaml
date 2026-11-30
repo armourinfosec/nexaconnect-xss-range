@@ -1,0 +1,82 @@
+id: reflected-report-js-string
+order: 4
+title: Reflected XSS into a JavaScript string in the report builder
+category: reflected
+difficulty: intermediate
+summary: The report title is written into an inline script as a single-quoted string; quotes are escaped, backslashes are not.
+description: |
+  The report builder (`/reports/generate`) lets people share links to configured
+  reports. Its settings, including the title, are handed to the page script in an
+  inline `<script>` block. The developers escaped single quotes and encoded angle
+  brackets, so neither closing the string nor closing the script seems possible.
+
+  Deliver a report link that runs script for **Priya Shah**.
+application:
+  feature: Report builder — shared report links
+  route: /reports/generate
+  method: GET
+vulnerable_input:
+  source: URL query parameter
+  name: title
+output_context: JavaScript single-quoted string literal inside an inline <script> element
+sink: Inline script built by reportConfigScript() with a hand-written escaper
+cwe:
+  primary: CWE-79
+  related:
+    - id: CWE-116
+      name: Improper Encoding or Escaping of Output
+learning_objectives:
+  - Recognise a JavaScript string context and the characters that matter there.
+  - Defeat an escaper that escapes quotes but not the escape character itself.
+  - Produce syntactically valid JavaScript after breaking out of a string.
+prerequisites:
+  - JavaScript string literals and escape sequences.
+accounts:
+  attacker: alex.rivera
+  victim: priya.shah
+completion:
+  condition: An alert() dialog opens while Priya loads the /reports/generate link you sent.
+  marker: dialog
+  delivery: url
+  victim: priya.shah
+  url_pattern: ^/reports/generate$
+  route_pattern: ^/reports/generate$
+  victim_steps:
+    - login: victim
+    - goto: '{{deliveredUrl}}'
+    - wait: 1000
+reset:
+  procedure: Select "Reset lab" (or ./nexa-lab reset reflected-report-js-string).
+  control_api: 'POST /control/activate {"labId": "reflected-report-js-string", "profile": "vulnerable"}'
+implementation:
+  files:
+    - services/app/src/routes/reports.js
+    - services/app/src/views/reports/generate.ejs
+  region: lab:reflected-report-js-string
+  vulnerable: "jsString() replaces ' with \\' and encodes < >, but leaves \\ untouched."
+  secure: The whole configuration object is serialised with jsonForScript().
+  secure_reference: services/app/src/routes/reports.js (#region lab:reflected-report-js-string)
+  data_flow:
+    - 'Source: req.query.title'
+    - "Transfer: jsString(title) → '…' with ' escaped as \\'"
+    - "Sink: var reportRequest = { …, title: '<title>', … }; inside <script>"
+  root_cause: >-
+    A custom escaper did not escape the escape character. Input ending in a backslash
+    turns the inserted \' into \\' — an escaped backslash followed by a real quote.
+  remediation: >-
+    Never build JavaScript source from user input. Serialise data as JSON (escaping <,
+    >, & and U+2028/2029 for the HTML parser) or pass it in a data-* attribute / a
+    <script type="application/json"> block and read it with JSON.parse.
+hints:
+  - Find the title inside the page source. Which characters are changed?
+  - "Try a title of a'b. What does the script contain? Now try a\\'b."
+  - After you leave the string you are inside an object literal that is still open. Close it before calling a function.
+solution:
+  payload: "\\'};alert(document.domain);//"
+  walkthrough: |
+    1. Open `/reports/generate?title=abc'def`. The script contains `title: 'abc\'def'` — the quote is escaped.
+    2. Add a backslash before the quote: `abc\'def` becomes `'abc\\'def'`. The escaper's backslash is now escaped by yours and the quote ends the string.
+    3. You are inside `{ report: …, title: '…` — close the object and the statement: `\'};alert(document.domain);//`.
+    4. Deliver `http://localhost:8280/reports/generate?report=delivery-throughput&range=12w&title=%5C'%7D%3Balert(document.domain)%3B%2F%2F`.
+regression:
+  deliver: /reports/generate?report=delivery-throughput&range=12w&title=%5C'%7D%3Balert(document.domain)%3B%2F%2F

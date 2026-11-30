@@ -1,0 +1,22 @@
+<%- include('../partials/top') %>
+<div class="page-header">
+  <div>
+    <div class="breadcrumbs"><a href="/dashboard">Home</a> / <a href="/projects">Projects</a> / <span>New</span></div>
+    <h1>Create a project</h1>
+    <p>Projects group tasks, documents, files and discussion for a piece of work.</p>
+  </div>
+</div>
+<% if (error) { %><div class="alert alert-error mb-2"><%- icon('alert') %><span><%= error %></span></div><% } %>
+<form class="card" method="post" action="/projects" data-editor-form>
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  <div class="card-body form-grid">
+    <div class="field"><label for="name">Project name</label><input class="input" id="name" name="name" maxlength="120" required placeholder="e.g. Warehouse scanner rollout"></div>
+    <div class="form-row">
+      <div class="field"><label for="team_id">Team</label><select class="select" id="team_id" name="team_id"><% teams.forEach(function (t) { %><option value="<%= t.id %>"><%= t.name %></option><% }) %></select></div>
+      <div class="field"><label for="due_date">Target date</label><input class="input" id="due_date" name="due_date" type="date"></div>
+    </div>
+    <div class="field"><label>Description</label><%- include('../partials/editor', { field: 'description_html', value: '', label: 'Project description' }) %></div>
+  </div>
+  <div class="card-footer form-actions"><a class="btn btn-ghost" href="/projects">Cancel</a><button class="btn btn-primary" type="submit">Create project</button></div>
+</form>
+<%- include('../partials/bottom') %>

@@ -1,0 +1,108 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/brand/armour-infosec-on-dark-1200.png">
+    <img src=".github/brand/armour-infosec-on-light-1200.png" alt="Armour Infosec" width="360">
+  </picture>
+</p>
+
+<p align="center">
+  <img src=".github/banner.png" alt="NexaConnect XSS Range — a realistic collaboration platform with 31 hands-on cross-site scripting labs (reflected, stored, DOM-based, mutation and more), each verified by real script execution in a victim's browser" width="100%">
+</p>
+
+# NexaConnect XSS Range
+
+> **⚠️ Intentionally vulnerable security training environment.**
+> NexaConnect contains deliberate cross-site scripting (XSS) vulnerabilities. Run it only on your own
+> machine, keep it bound to `127.0.0.1`, use the synthetic accounts, and never expose it to a network
+> or the internet.
+
+NexaConnect XSS Range is a hands-on environment for learning to **find, exploit, understand and fix** XSS.
+It has two parts:
+
+| Part | URL | What it is |
+|---|---|---|
+| **NexaConnect** | <http://localhost:8280> | A realistic enterprise collaboration platform for the fictional *Halcyon Logistics* workspace: projects, teams, discussions, support desk, messaging, files, integrations, reports and an admin area. The weaknesses are part of normal workflows. The app shows no lab labels or hints. |
+| **XSS Academy** | <http://localhost:8290> | The separate training dashboard (light and dark theme): lab catalog, descriptions, objectives, hints, walkthroughs, progress, launch/reset, and verification with a real headless Chromium. |
+
+There are **31 labs** across 8 categories: reflected, stored, DOM-based, context-specific, filter and sanitizer
+bypass, mutation XSS, second-order and framework-specific (React SSR/hydration, `dangerouslySetInnerHTML`,
+URL handling, client-side templates). Each lab has a vulnerable implementation, a secure implementation, a
+documented source-to-sink data flow, a `lab-manifest.yaml`, and an automated Playwright regression test.
+
+## Quick start
+
+Requirements: Docker Engine 24+ with Docker Compose v2, about 3 GB of free disk space, and ports 8280/8290 free. The lab deliberately avoids 8080, where Burp Suite's proxy listens by default.
+
+```bash
+./nexa-lab up        # build and start (first run downloads base images)
+# open http://localhost:8290 and pick a lab
+./nexa-lab down      # stop and remove containers, networks, volumes and lab images
+```
+
+Sign in to NexaConnect as **`alex.rivera`** with password **`nexa-lab-2026`**. Every synthetic account uses the
+same password; see the dashboard's *Accounts* page.
+
+## How a lab works
+
+1. In the dashboard, open a lab and select **Launch lab**. NexaConnect rebuilds its database from the init
+   scripts, signs everyone out, and enables **only that lab's vulnerable code path**. Every other feature runs its
+   secure implementation, so you cannot solve one lab through another lab's bug.
+2. Use NexaConnect like a normal user (with your browser's developer tools) to find and exploit the weakness.
+   Make your payload call `alert()` — that is the harmless execution marker.
+3. Select **Deliver link to victim** (reflected and DOM labs) or **Run victim simulation** (stored labs). The
+   validator signs in as the victim — a colleague, a support agent or an administrator — in a fresh, isolated
+   Chromium context, browses the feature and clicks where a real user would. The lab is solved only if Chromium
+   actually opens a dialog on the NexaConnect origin, on the lab's route. Submitted payload strings are never
+   matched.
+4. Read the data flow, root cause, remediation and the **vulnerable vs secure source code** shown in the
+   dashboard, then select **Run against the patched build** to confirm that the same exploit is neutralised.
+
+## Commands
+
+| Command | Purpose |
+|---|---|
+| `./nexa-lab up` | Build images and start all services on 127.0.0.1 |
+| `./nexa-lab down` | **Stop and remove** containers, networks, the progress volume and the lab's images |
+| `./nexa-lab reset <lab-id> [vulnerable\|secure]` | Activate a lab on a fresh database from the command line |
+| `./nexa-lab reset` | Stop all labs (everything secure, fresh database) |
+| `./nexa-lab test` | Run the Playwright regression suite: every exploit must work on the vulnerable build and fail on the secure build |
+| `./nexa-lab test --grep reflected-search` | Run the tests for one lab |
+| `./nexa-lab status` / `logs` | Container status / follow logs |
+
+`python3 main.py` also starts the environment and opens the dashboard. `python3 main.py --self-test out.json`
+runs a quick local self-check (sign in, browse, solve one lab in Chromium, confirm the patched build blocks it).
+
+## Repository layout
+
+```
+docker-compose.yml          four services on an internal network; only the gateway publishes ports
+nexa-lab                    helper script (up / down / reset / test)
+labs/<lab-id>/lab-manifest.yaml   one manifest per lab (31)
+services/app/               NexaConnect — Node.js 24, Express 5, EJS SSR, React 19 islands, SQLite
+  db/schema.sql, db/seed.sql      database initialisation scripts (synthetic data)
+  src/routes, src/views           server-side features (vulnerable + secure branches per lab)
+  src/client                      browser code, bundled per lab by scripts/build-client.mjs
+  lab-registry.json               lab ids known to the app
+services/dashboard/         XSS Academy training dashboard
+services/validator/         Playwright + Chromium validator API and regression tests
+services/gateway/           nginx configuration (127.0.0.1:8280 → app, 127.0.0.1:8290 → dashboard)
+docs/                       documentation
+```
+
+## Documentation
+
+- [Installation](docs/installation.md)
+- [Architecture](docs/architecture.md): services, database schema, lab switching, validation
+- [Lab catalog](docs/lab-catalog.md): all 31 labs with routes, contexts, sinks, CWE and walkthroughs
+- [XSS fundamentals](docs/xss-fundamentals.md)
+- [Browser security](docs/browser-security.md): parsing, contexts and what Chromium does and does not protect
+- [Remediation](docs/remediation.md): encoding, safe DOM APIs, sanitizer configuration, CSP and Trusted Types
+- [Security model](docs/security-model.md): isolation, safe validation and limitations
+- [Troubleshooting](docs/troubleshooting.md)
+
+## Scope and limitations
+
+- Training only. The application is deliberately insecure and the synthetic data is fictional.
+- Validation uses Chromium (the version pinned by the Playwright image). Some techniques, notably mutation XSS,
+  depend on browser parser behaviour and may differ in other browsers.
+- The environment is designed for one trainee at a time: a single lab is active in NexaConnect at once.

@@ -1,0 +1,88 @@
+id: filter-announcement-regex
+order: 20
+title: Bypassing a regex filter on team announcements
+category: filter-bypass
+difficulty: intermediate
+summary: Announcements accept HTML but pass through regexes that remove <script> blocks, event handlers and javascript:.
+description: |
+  Team members can post announcements with formatting. A filter removes
+  `<script>` blocks, `on…=` attributes and `javascript:` before the HTML is saved.
+  It has blocked every textbook payload the team tried.
+
+  You are the lead of **Product Design**. Post an announcement that runs script
+  when **Priya Shah** visits the team page.
+application:
+  feature: Team announcements
+  route: /teams/[teamSlug]
+  method: POST /teams/:slug/announcements (store) / GET /teams/:slug (render)
+vulnerable_input:
+  source: Stored announcement HTML (announcements.body_html)
+  name: body_html
+output_context: HTML element content (.announcement .prose)
+sink: filterAnnouncementHtml() output stored and rendered with <%- a.body_html %>
+cwe:
+  primary: CWE-79
+  related:
+    - id: CWE-184
+      name: Incomplete List of Disallowed Inputs
+    - id: CWE-185
+      name: Incorrect Regular Expression
+learning_objectives:
+  - Probe a filter systematically (tags, attributes, separators, case).
+  - Learn how the HTML tokenizer treats "/" between a tag name and attributes.
+  - Replace denylist regexes with a parser-based allowlist sanitizer.
+prerequisites:
+  - Completed "Stored XSS in project comments".
+accounts:
+  attacker: alex.rivera
+  victim: priya.shah
+completion:
+  condition: An alert() dialog opens while Priya views /teams/design.
+  marker: dialog
+  delivery: stored
+  victim: priya.shah
+  route_pattern: ^/teams/design$
+  victim_steps:
+    - login: victim
+    - goto: /teams/design
+    - wait: 1200
+reset:
+  procedure: Select "Reset lab" (or ./nexa-lab reset filter-announcement-regex). New announcements are removed.
+  control_api: 'POST /control/activate {"labId": "filter-announcement-regex", "profile": "vulnerable"}'
+implementation:
+  files:
+    - services/app/src/lib/sanitizers.js
+    - services/app/src/routes/teams.js
+  region: lab:filter-announcement-regex
+  vulnerable: "Regexes: <script…</script>, \\s+on[a-z]+\\s*=…, javascript\\s*:"
+  secure: sanitizeRichText() — sanitize-html with the documented RICH_TEXT_POLICY.
+  secure_reference: services/app/src/lib/sanitizers.js (#region lab:filter-announcement-regex)
+  data_flow:
+    - 'Source: POST /teams/design/announcements body_html'
+    - 'Transfer: filterAnnouncementHtml() regex replacements'
+    - 'Storage: announcements.body_html'
+    - 'Sink: <div class="prose"><%- a.body_html %></div>'
+  root_cause: >-
+    The regex expected whitespace before an attribute name. Browsers also accept "/"
+    as a separator, so <svg/onload=…> contains an event handler the regex never matches.
+  remediation: Sanitize with a real HTML parser and an allowlist (sanitize-html, DOMPurify); never with regexes.
+hints:
+  - Post <b>bold</b>, then <img src=x onerror=alert(1)>. What is left of the second one?
+  - The handler regex needs whitespace before "on". What else can separate a tag name from an attribute?
+  - Use the editor's HTML mode to enter raw markup.
+solution:
+  payload: '<p>Kickoff moved to 11:00.</p><svg/onload=alert(document.domain)>'
+  walkthrough: |
+    1. Open **Teams → Product Design → New announcement** and switch the editor to `</> HTML`.
+    2. `<img src=x onerror=…>` loses its handler; `<script>` disappears entirely.
+    3. Post `<p>Kickoff moved to 11:00.</p><svg/onload=alert(document.domain)>` — there is no whitespace before `onload`, so the regex does not match.
+    4. Run the victim simulation.
+regression:
+  attacker_steps:
+    - login: attacker
+    - goto: /teams/design
+    - post:
+        path: /teams/design/announcements
+        form:
+          title: Kickoff moved
+          body_html: '<p>Kickoff moved to 11:00.</p><svg/onload=alert(document.domain)>'

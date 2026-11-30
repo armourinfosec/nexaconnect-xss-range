@@ -1,0 +1,36 @@
+<%- include('../partials/top') %>
+<div class="page-header">
+  <div>
+    <div class="breadcrumbs"><a href="/dashboard">Home</a> / <a href="/support/tickets">Support</a> / <span>New ticket</span></div>
+    <h1>Raise a support ticket</h1>
+    <p>Our support team replies within one business day — urgent tickets within an hour.</p>
+  </div>
+</div>
+<% if (error) { %><div class="alert alert-error mb-2"><%- icon('alert') %><span><%= error %></span></div><% } %>
+<div class="layout-main-side">
+  <form class="card" method="post" action="/support/tickets" id="ticket-form" data-validate>
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <div class="card-body form-grid">
+      <div class="field"><label for="subject">Subject</label><input class="input" id="subject" name="subject" maxlength="160" required value="<%= values.subject || '' %>" placeholder="Short summary of the problem"></div>
+      <div class="form-row">
+        <div class="field"><label for="category">Category</label><select class="select" id="category" name="category"><% categories.forEach(function (c) { %><option <%= values.category === c ? 'selected' : '' %>><%= c %></option><% }) %></select></div>
+        <div class="field"><label for="priority">Priority</label><select class="select" id="priority" name="priority"><% priorities.forEach(function (p) { %><option value="<%= p %>" <%= (values.priority || 'normal') === p ? 'selected' : '' %>><%= fmt.capitalize(p) %></option><% }) %></select></div>
+      </div>
+      <div class="field">
+        <label for="reference">Order, invoice or asset reference <span class="muted">(optional)</span></label>
+        <input class="input mono" id="reference" name="reference" maxlength="16" pattern="[A-Z]{2,4}-[0-9]{3,8}" placeholder="e.g. INV-88213" value="<%= values.reference || '' %>">
+        <div class="hint" id="reference-hint">Format: 2–4 capital letters, a dash and 3–8 digits.</div>
+      </div>
+      <div class="field"><label for="description">Description</label><textarea class="textarea" id="description" name="description" rows="7" required placeholder="What happened? What did you expect? Steps to reproduce help a lot."><%= values.description || '' %></textarea></div>
+    </div>
+    <div class="card-footer form-actions"><a class="btn btn-ghost" href="/support/tickets">Cancel</a><button class="btn btn-primary" type="submit" id="ticket-submit">Submit ticket</button></div>
+  </form>
+  <aside class="card">
+    <div class="card-header"><h2>Before you submit</h2></div>
+    <div class="card-body small">
+      <p>Many questions are answered in the <a href="/support/help">help center</a>.</p>
+      <p class="mb-0">Include the order or invoice number so the agent can look it up straight away.</p>
+    </div>
+  </aside>
+</div>
+<%- include('../partials/bottom') %>

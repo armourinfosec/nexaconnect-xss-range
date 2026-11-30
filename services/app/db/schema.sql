@@ -1,0 +1,284 @@
+-- NexaConnect application schema (SQLite).
+-- Applied on every lab launch/reset by src/db/index.js, followed by seed.sql.
+-- All data is synthetic. No production data belongs in this database.
+
+PRAGMA foreign_keys = ON;
+
+CREATE TABLE users (
+  id               INTEGER PRIMARY KEY,
+  handle           TEXT NOT NULL UNIQUE,
+  email            TEXT NOT NULL UNIQUE,
+  password_hash    TEXT NOT NULL DEFAULT '',
+  full_name        TEXT NOT NULL,
+  job_title        TEXT NOT NULL DEFAULT '',
+  department       TEXT NOT NULL DEFAULT '',
+  role             TEXT NOT NULL DEFAULT 'member' CHECK (role IN ('member', 'agent', 'admin')),
+  bio              TEXT NOT NULL DEFAULT '',
+  website          TEXT NOT NULL DEFAULT '',
+  location         TEXT NOT NULL DEFAULT '',
+  timezone         TEXT NOT NULL DEFAULT 'UTC',
+  phone            TEXT NOT NULL DEFAULT '',
+  avatar_color     TEXT NOT NULL DEFAULT '#4f46e5',
+  banner_url       TEXT NOT NULL DEFAULT '',
+  email_signature  TEXT NOT NULL DEFAULT '',
+  status_text      TEXT NOT NULL DEFAULT '',
+  created_at       TEXT NOT NULL DEFAULT (datetime('now')),
+  last_seen_at     TEXT
+);
+
+CREATE TABLE sessions (
+  id          TEXT PRIMARY KEY,
+  user_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  csrf_token  TEXT NOT NULL,
+  user_agent  TEXT NOT NULL DEFAULT '',
+  created_at  TEXT NOT NULL DEFAULT (datetime('now')),
+  expires_at  TEXT NOT NULL
+);
+
+CREATE TABLE teams (
+  id           INTEGER PRIMARY KEY,
+  slug         TEXT NOT NULL UNIQUE,
+  name         TEXT NOT NULL,
+  description  TEXT NOT NULL DEFAULT '',
+  color        TEXT NOT NULL DEFAULT '#4f46e5',
+  created_at   TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE team_members (
+  team_id  INTEGER NOT NULL REFERENCES teams(id) ON DELETE CASCADE,
+  user_id  INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  role     TEXT NOT NULL DEFAULT 'member' CHECK (role IN ('lead', 'member')),
+  PRIMARY KEY (team_id, user_id)
+);
+
+CREATE TABLE announcements (
+  id          INTEGER PRIMARY KEY,
+  team_id     INTEGER NOT NULL REFERENCES teams(id) ON DELETE CASCADE,
+  author_id   INTEGER NOT NULL REFERENCES users(id),
+  title       TEXT NOT NULL,
+  body_html   TEXT NOT NULL,
+  pinned      INTEGER NOT NULL DEFAULT 0,
+  created_at  TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE projects (
+  id                INTEGER PRIMARY KEY,
+  code              TEXT NOT NULL UNIQUE,
+  name              TEXT NOT NULL,
+  team_id           INTEGER REFERENCES teams(id),
+  owner_id          INTEGER NOT NULL REFERENCES users(id),
+  status            TEXT NOT NULL DEFAULT 'planning'
+                    CHECK (status IN ('planning', 'active', 'at_risk', 'on_hold', 'completed')),
+  priority          TEXT NOT NULL DEFAULT 'medium'
+                    CHECK (priority IN ('low', 'medium', 'high', 'critical')),
+  progress          INTEGER NOT NULL DEFAULT 0,
+  description_html  TEXT NOT NULL DEFAULT '',
+  start_date        TEXT,
+  due_date          TEXT,
+  created_at        TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at        TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE project_members (
+  project_id  INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+  user_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  role        TEXT NOT NULL DEFAULT 'contributor',
+  PRIMARY KEY (project_id, user_id)
+);
+
+CREATE TABLE tasks (
+  id           INTEGER PRIMARY KEY,
+  project_id   INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+  title        TEXT NOT NULL,
+  status       TEXT NOT NULL DEFAULT 'todo' CHECK (status IN ('todo', 'in_progress', 'review', 'done')),
+  assignee_id  INTEGER REFERENCES users(id),
+  due_date     TEXT,
+  created_at   TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE comments (
+  id          INTEGER PRIMARY KEY,
+  project_id  INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+  author_id   INTEGER NOT NULL REFERENCES users(id),
+  body        TEXT NOT NULL,
+  created_at  TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE project_docs (
+  id          INTEGER PRIMARY KEY,
+  project_id  INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+  title       TEXT NOT NULL,
+  body_html   TEXT NOT NULL DEFAULT '',
+  author_id   INTEGER NOT NULL REFERENCES users(id),
+  created_at  TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at  TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE threads (
+  id                INTEGER PRIMARY KEY,
+  category          TEXT NOT NULL,
+  title             TEXT NOT NULL,
+  author_id         INTEGER NOT NULL REFERENCES users(id),
+  pinned            INTEGER NOT NULL DEFAULT 0,
+  created_at        TEXT NOT NULL DEFAULT (datetime('now')),
+  last_activity_at  TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE posts (
+  id          INTEGER PRIMARY KEY,
+  thread_id   INTEGER NOT NULL REFERENCES threads(id) ON DELETE CASCADE,
+  author_id   INTEGER NOT NULL REFERENCES users(id),
+  body_html   TEXT NOT NULL,
+  created_at  TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE tickets (
+  id            INTEGER PRIMARY KEY,
+  number        TEXT NOT NULL UNIQUE,
+  requester_id  INTEGER NOT NULL REFERENCES users(id),
+  assignee_id   INTEGER REFERENCES users(id),
+  subject       TEXT NOT NULL,
+  description   TEXT NOT NULL,
+  reference     TEXT NOT NULL DEFAULT '',
+  category      TEXT NOT NULL DEFAULT 'General',
+  priority      TEXT NOT NULL DEFAULT 'normal' CHECK (priority IN ('low', 'normal', 'high', 'urgent')),
+  status        TEXT NOT NULL DEFAULT 'new' CHECK (status IN ('new', 'open', 'pending', 'resolved', 'closed')),
+  created_at    TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at    TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE ticket_replies (
+  id          INTEGER PRIMARY KEY,
+  ticket_id   INTEGER NOT NULL REFERENCES tickets(id) ON DELETE CASCADE,
+  author_id   INTEGER NOT NULL REFERENCES users(id),
+  body        TEXT NOT NULL,
+  internal    INTEGER NOT NULL DEFAULT 0,
+  created_at  TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE conversations (
+  id          INTEGER PRIMARY KEY,
+  title       TEXT NOT NULL DEFAULT '',
+  kind        TEXT NOT NULL DEFAULT 'direct' CHECK (kind IN ('direct', 'group')),
+  created_at  TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE conversation_members (
+  conversation_id  INTEGER NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,
+  user_id          INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  last_read_at     TEXT,
+  PRIMARY KEY (conversation_id, user_id)
+);
+
+CREATE TABLE messages (
+  id               INTEGER PRIMARY KEY,
+  conversation_id  INTEGER NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,
+  sender_id        INTEGER NOT NULL REFERENCES users(id),
+  body             TEXT NOT NULL,
+  created_at       TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE notifications (
+  id          INTEGER PRIMARY KEY,
+  user_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  actor_id    INTEGER REFERENCES users(id),
+  kind        TEXT NOT NULL,
+  title       TEXT NOT NULL,
+  excerpt     TEXT NOT NULL DEFAULT '',
+  link        TEXT NOT NULL DEFAULT '/',
+  read_at     TEXT,
+  created_at  TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE files (
+  id          INTEGER PRIMARY KEY,
+  public_id   TEXT NOT NULL UNIQUE,
+  owner_id    INTEGER NOT NULL REFERENCES users(id),
+  project_id  INTEGER REFERENCES projects(id) ON DELETE SET NULL,
+  folder      TEXT NOT NULL DEFAULT 'General',
+  name        TEXT NOT NULL,
+  mime_type   TEXT NOT NULL,
+  size_bytes  INTEGER NOT NULL DEFAULT 0,
+  content     BLOB,
+  created_at  TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at  TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE activity (
+  id            INTEGER PRIMARY KEY,
+  actor_id      INTEGER NOT NULL REFERENCES users(id),
+  verb          TEXT NOT NULL,
+  target_type   TEXT NOT NULL,
+  target_ref    TEXT NOT NULL DEFAULT '',
+  summary_html  TEXT NOT NULL,
+  created_at    TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE integrations (
+  id           INTEGER PRIMARY KEY,
+  slug         TEXT NOT NULL UNIQUE,
+  name         TEXT NOT NULL,
+  vendor       TEXT NOT NULL,
+  category     TEXT NOT NULL,
+  tagline      TEXT NOT NULL,
+  description  TEXT NOT NULL,
+  installs     INTEGER NOT NULL DEFAULT 0,
+  color        TEXT NOT NULL DEFAULT '#4f46e5',
+  installed    INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE reviews (
+  id              INTEGER PRIMARY KEY,
+  integration_id  INTEGER NOT NULL REFERENCES integrations(id) ON DELETE CASCADE,
+  author_id       INTEGER NOT NULL REFERENCES users(id),
+  rating          INTEGER NOT NULL CHECK (rating BETWEEN 1 AND 5),
+  headline        TEXT NOT NULL,
+  body            TEXT NOT NULL,
+  created_at      TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE generated_reports (
+  id            INTEGER PRIMARY KEY,
+  kind          TEXT NOT NULL,
+  title         TEXT NOT NULL,
+  generated_by  INTEGER NOT NULL REFERENCES users(id),
+  html          TEXT NOT NULL,
+  row_count     INTEGER NOT NULL DEFAULT 0,
+  created_at    TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE help_articles (
+  id          INTEGER PRIMARY KEY,
+  slug        TEXT NOT NULL UNIQUE,
+  title       TEXT NOT NULL,
+  category    TEXT NOT NULL,
+  summary     TEXT NOT NULL,
+  body_html   TEXT NOT NULL,
+  updated_at  TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE metrics_weekly (
+  week_start        TEXT NOT NULL,
+  team_slug         TEXT NOT NULL,
+  opened            INTEGER NOT NULL,
+  closed            INTEGER NOT NULL,
+  cycle_time_hours  REAL NOT NULL,
+  csat              REAL NOT NULL,
+  PRIMARY KEY (week_start, team_slug)
+);
+
+CREATE TABLE audit_log (
+  id          INTEGER PRIMARY KEY,
+  actor_id    INTEGER REFERENCES users(id),
+  action      TEXT NOT NULL,
+  detail      TEXT NOT NULL DEFAULT '',
+  created_at  TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE INDEX idx_comments_project ON comments(project_id, created_at);
+CREATE INDEX idx_posts_thread ON posts(thread_id, created_at);
+CREATE INDEX idx_messages_conversation ON messages(conversation_id, created_at);
+CREATE INDEX idx_notifications_user ON notifications(user_id, created_at);
+CREATE INDEX idx_activity_created ON activity(created_at);
+CREATE INDEX idx_files_folder ON files(folder);
+CREATE INDEX idx_tickets_requester ON tickets(requester_id);

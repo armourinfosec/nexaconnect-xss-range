@@ -1,0 +1,8 @@
+<%- include('../partials/top') %>
+<div class="page-header"><div><div class="breadcrumbs"><a href="/admin">Administration</a> / <span>Audit log</span></div><h1>Audit log</h1></div></div>
+<%- include('_nav', { tab: 'audit' }) %>
+<section class="card"><div class="table-wrap"><table class="table">
+  <thead><tr><th>When</th><th>Actor</th><th>Action</th><th>Detail</th></tr></thead>
+  <tbody><% audit.forEach(function (a) { %><tr><td class="small nowrap muted"><%= fmt.dateTime(a.created_at) %></td><td class="small"><%= a.full_name || 'System' %></td><td><code><%= a.action %></code></td><td class="small"><%= a.detail %></td></tr><% }) %></tbody>
+</table></div></section>
+<%- include('../partials/bottom') %>

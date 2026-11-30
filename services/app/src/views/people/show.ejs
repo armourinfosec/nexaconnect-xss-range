@@ -1,0 +1,55 @@
+<%- include('../partials/top') %>
+<div class="breadcrumbs"><a href="/dashboard">Home</a> / <a href="/people">People</a> / <span><%= person.full_name %></span></div>
+<section class="card profile-card">
+  <div id="profile-hero" data-handle="<%= person.handle %>"><div class="profile-hero"></div></div>
+  <div class="profile-head">
+    <span id="profile-avatar"><%- avatar(person, 'avatar-xl') %></span>
+    <div class="info grow">
+      <h1><%= person.full_name %></h1>
+      <div class="muted"><%= person.job_title %> · <%= person.department %></div>
+    </div>
+    <div class="page-actions" style="padding-bottom:6px">
+      <% if (isMe) { %><a class="btn btn-secondary" href="/account/profile"><%- icon('edit') %>Edit profile</a><% } else { %><a class="btn btn-primary" href="/messages/new?to=<%= person.handle %>"><%- icon('message') %>Message</a><% } %>
+    </div>
+  </div>
+</section>
+<div class="layout-main-side">
+  <div class="stack">
+    <section class="card">
+      <div class="card-header"><h2>About</h2></div>
+      <div class="card-body"><p class="mb-0" style="white-space:pre-wrap" id="profile-bio"><%= person.bio || 'No bio yet.' %></p></div>
+    </section>
+    <section class="card">
+      <div class="card-header"><h2>Projects</h2></div>
+      <ul class="list">
+        <% if (!projects.length) { %><li class="small muted">Not on any projects.</li><% } %>
+        <% projects.forEach(function (p) { %><li><%- icon('kanban') %><div class="grow"><a class="list-title small" href="/projects/<%= p.code %>"><%= p.name %></a><div class="small muted"><%= p.role %></div></div><span class="badge badge-<%= fmt.statusTone(p.status) %>"><%= fmt.statusLabel(p.status) %></span></li><% }) %>
+      </ul>
+    </section>
+    <section class="card">
+      <div class="card-header"><h2>Recent activity</h2></div>
+      <% if (!activity.length) { %><div class="empty-state small">No recent activity.</div><% } %>
+      <% activity.forEach(function (a) { %><div class="feed-item"><div><div class="small"><%= person.full_name.split(' ')[0] %> <%- a.summary_html %></div><div class="meta"><%= fmt.relative(a.created_at) %></div></div></div><% }) %>
+    </section>
+  </div>
+  <aside class="stack">
+    <section class="card">
+      <div class="card-header"><h2>Contact</h2></div>
+      <div class="card-body profile-facts">
+        <div><%- icon('mail') %><a href="mailto:<%= person.email %>"><%= person.email %></a></div>
+        <% if (person.phone) { %><div><%- icon('message') %><%= person.phone %></div><% } %>
+        <% if (person.location) { %><div><%- icon('pin') %><%= person.location %></div><% } %>
+        <div><%- icon('clock') %><%= person.timezone %></div>
+        <% if (websiteHtml) { %><div><%- icon('globe') %><%- websiteHtml %></div><% } %>
+      </div>
+    </section>
+    <section class="card">
+      <div class="card-header"><h2>Teams</h2></div>
+      <ul class="list">
+        <% if (!teams.length) { %><li class="small muted">No teams yet.</li><% } %>
+        <% teams.forEach(function (t) { %><li><span class="color-chip" style="background:<%= t.color %>;margin-top:5px"></span><a class="grow small" href="/teams/<%= t.slug %>"><%= t.name %></a><span class="badge badge-outline"><%= t.role %></span></li><% }) %>
+      </ul>
+    </section>
+  </aside>
+</div>
+<%- include('../partials/bottom') %>

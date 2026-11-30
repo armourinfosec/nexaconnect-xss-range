@@ -1,0 +1,79 @@
+id: dom-help-search-history
+order: 12
+title: DOM XSS in help center search history
+category: dom
+difficulty: intermediate
+summary: Help searches are saved to localStorage and rendered in a "Recent searches" list with insertAdjacentHTML.
+description: |
+  The help center searches articles in the browser. Each search term is remembered
+  in *Recent searches* so people can repeat it. Results headings use safe text — but
+  is the history list built the same way?
+
+  Deliver a help center link to **Priya Shah**. Bonus: what happens the next time
+  she opens the help center, even without your link?
+application:
+  feature: Help center — recent searches
+  route: /support/help
+  method: GET (client-side search)
+vulnerable_input:
+  source: location.search (q) persisted to localStorage['nc.help.recent']
+  name: q
+output_context: HTML element content inside a generated <a>
+sink: ul.insertAdjacentHTML('beforeend', …)
+cwe:
+  primary: CWE-79
+  related:
+    - id: CWE-922
+      name: Insecure Storage of Sensitive Information (client-side storage as a persistence vector)
+learning_objectives:
+  - Follow a source through client-side storage to a sink.
+  - Understand persistent DOM XSS via localStorage.
+  - Identify insertAdjacentHTML as an HTML sink.
+prerequisites:
+  - Completed "DOM XSS in client-side folder routing".
+accounts:
+  attacker: alex.rivera
+  victim: priya.shah
+completion:
+  condition: An alert() dialog opens while Priya loads the /support/help link you sent.
+  marker: dialog
+  delivery: url
+  victim: priya.shah
+  url_pattern: ^/support/help$
+  route_pattern: ^/support/help$
+  victim_steps:
+    - login: victim
+    - goto: '{{deliveredUrl}}'
+    - wait: 1200
+reset:
+  procedure: >-
+    Select "Reset lab" (or ./nexa-lab reset dom-help-search-history). The instance id
+    changes, so NexaConnect clears nc.* localStorage keys on the next page load.
+  control_api: 'POST /control/activate {"labId": "dom-help-search-history", "profile": "vulnerable"}'
+implementation:
+  files:
+    - services/app/src/client/pages/help.js
+    - services/app/src/client/lib/common.js
+  region: lab:dom-help-search-history
+  vulnerable: renderRecent() interpolates each stored term into an HTML string.
+  secure: renderRecent() creates <li>/<a> elements and assigns the term as text.
+  secure_reference: services/app/src/client/pages/help.js (#region lab:dom-help-search-history)
+  data_flow:
+    - 'Source: new URLSearchParams(location.search).get("q")'
+    - 'Storage: localStorage["nc.help.recent"] (JSON array)'
+    - 'Sink: insertAdjacentHTML in renderRecent()'
+    - 'Persistence: the payload re-executes on every later visit until storage is cleared'
+  root_cause: Data read back from storage was trusted as markup.
+  remediation: Treat storage as untrusted input; render with DOM APIs.
+hints:
+  - Search for something and reload — where does the term appear?
+  - Look at localStorage in DevTools → Application.
+  - The results heading is safe. The recent-searches list is built differently.
+solution:
+  payload: '<img src=x onerror=alert(document.domain)>'
+  walkthrough: |
+    1. Search the help center for `<b>x</b>`: the results heading shows the tags as text, but *Recent searches* shows bold text.
+    2. Deliver `http://localhost:8280/support/help?q=%3Cimg%20src%3Dx%20onerror%3Dalert(document.domain)%3E`.
+    3. The term is saved to Priya's localStorage, so the alert also fires on her later visits to the help center.
+regression:
+  deliver: /support/help?q=%3Cimg%20src%3Dx%20onerror%3Dalert(document.domain)%3E

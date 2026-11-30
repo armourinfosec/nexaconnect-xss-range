@@ -1,0 +1,8 @@
+<%- include('../partials/top') %>
+<div class="card error-page">
+  <div class="code">!</div>
+  <h1>Something went wrong</h1>
+  <p class="muted"><%= locals.message || 'An unexpected error occurred. Please try again in a moment.' %></p>
+  <a class="btn btn-primary" href="/dashboard">Back to home</a>
+</div>
+<%- include('../partials/bottom') %>

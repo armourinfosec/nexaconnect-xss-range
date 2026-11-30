@@ -1,0 +1,78 @@
+id: stored-project-comments
+order: 7
+title: Stored XSS in project comments
+category: stored
+difficulty: beginner
+summary: Project comments support @mentions and line breaks; the formatting is applied to raw text and output as HTML.
+description: |
+  Every project has a comment thread (`/projects/P-1042/comments`). Comments
+  support `@first.last` mentions and keep line breaks. Comments are visible to
+  everyone who opens the project.
+
+  Post a comment on **Carrier Portal v3** that runs script when **Priya Shah**
+  (the project owner) reads the thread.
+application:
+  feature: Project comments
+  route: /projects/[projectId]/comments
+  method: POST (store) / GET (render)
+vulnerable_input:
+  source: Stored comment body (comments.body)
+  name: body
+output_context: HTML element content (inside .comment-body)
+sink: formatCommentBody() result rendered with <%- c.bodyHtml %>
+cwe:
+  primary: CWE-79
+  related:
+    - id: CWE-80
+      name: Basic XSS
+learning_objectives:
+  - Distinguish stored from reflected XSS and understand who the victim is.
+  - See how "formatting" helpers can turn plain text into trusted HTML by accident.
+prerequisites:
+  - Completed a reflected XSS lab.
+accounts:
+  attacker: alex.rivera
+  victim: priya.shah
+completion:
+  condition: An alert() dialog opens while Priya reads the comments on /projects/P-1042/comments.
+  marker: dialog
+  delivery: stored
+  victim: priya.shah
+  route_pattern: ^/projects/P-1042/comments$
+  victim_steps:
+    - login: victim
+    - goto: /projects/P-1042/comments
+    - wait: 1000
+reset:
+  procedure: Select "Reset lab" (or ./nexa-lab reset stored-project-comments). Stored comments are removed with the database rebuild.
+  control_api: 'POST /control/activate {"labId": "stored-project-comments", "profile": "vulnerable"}'
+implementation:
+  files:
+    - services/app/src/routes/projects.js
+    - services/app/src/views/projects/comments.ejs
+  region: lab:stored-project-comments
+  vulnerable: Mentions and <br> are added to the raw body, then the string is output unescaped.
+  secure: escapeHtml(body) first, then add the markup the application generates.
+  secure_reference: services/app/src/routes/projects.js (#region lab:stored-project-comments)
+  data_flow:
+    - 'Source: POST /projects/:code/comments body (stored in comments.body)'
+    - 'Transfer: formatCommentBody(body) — regex replacements on raw text'
+    - 'Sink: <div class="comment-body"><%- c.bodyHtml %></div>'
+    - 'Execution: every reader of the thread parses the stored markup'
+  root_cause: Transformations meant for plain text were applied before encoding, and the result was trusted as HTML.
+  remediation: Encode first, then add only application-generated markup; or render mentions with a template that escapes by default.
+hints:
+  - Post a comment containing <i>hello</i>. How is it displayed?
+  - The thread is visible to the project owner, who checks it every day.
+solution:
+  payload: 'Looks great! <img src=x onerror=alert(document.domain)>'
+  walkthrough: |
+    1. Open **Projects → Carrier Portal v3 → Comments** as `alex.rivera`.
+    2. Post `Looks great! <img src=x onerror=alert(document.domain)>`. The alert fires for you immediately.
+    3. Click **Run victim simulation** on the lab page: Priya opens the thread and the stored payload runs in her session.
+regression:
+  attacker_steps:
+    - login: attacker
+    - goto: /projects/P-1042/comments
+    - fill: { selector: '#comment-body', value: 'Looks great! <img src=x onerror=alert(document.domain)>' }
+    - clickAndWait: '#comment-submit'

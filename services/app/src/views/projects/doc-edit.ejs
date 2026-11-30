@@ -1,0 +1,12 @@
+<%- include('../partials/top') %>
+<%- include('_header') %>
+<form class="card" method="post" action="/projects/<%= project.code %>/docs<%= doc ? '/' + doc.id : '' %>" data-editor-form>
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  <div class="card-header"><h2><%= doc ? 'Edit document' : 'New document' %></h2></div>
+  <div class="card-body form-grid">
+    <div class="field"><label for="doc-title">Title</label><input class="input" id="doc-title" name="title" maxlength="140" value="<%= doc ? doc.title : '' %>" required></div>
+    <div class="field"><label>Content</label><%- include('../partials/editor', { field: 'body_html', value: doc ? doc.body_html : '', label: 'Document content' }) %></div>
+  </div>
+  <div class="card-footer form-actions"><a class="btn btn-ghost" href="/projects/<%= project.code %><%= doc ? '/docs/' + doc.id : '' %>">Cancel</a><button class="btn btn-primary" type="submit" id="doc-save">Publish</button></div>
+</form>
+<%- include('../partials/bottom') %>

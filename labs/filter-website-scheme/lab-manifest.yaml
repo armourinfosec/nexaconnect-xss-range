@@ -1,0 +1,79 @@
+id: filter-website-scheme
+order: 21
+title: Case-sensitive URL scheme filter on the profile website
+category: filter-bypass
+difficulty: intermediate
+summary: The profile website field rejects values starting with "javascript:", but only in lower case.
+description: |
+  Your profile can link to a personal website. After a security review, the
+  developers block websites that start with `javascript:`.
+
+  Make script run when **Priya Shah** clicks the website link on your profile.
+application:
+  feature: Profile — website link
+  route: /people/[handle]
+  method: POST /account/profile (store) / GET /people/:handle (render)
+vulnerable_input:
+  source: Stored profile field (users.website)
+  name: website
+output_context: URL attribute (href of #profile-website)
+sink: <a href="${escapeHtml(website)}" id="profile-website"> — attribute-encoded but scheme unchecked
+cwe:
+  primary: CWE-79
+  related:
+    - id: CWE-178
+      name: Improper Handling of Case Sensitivity
+    - id: CWE-184
+      name: Incomplete List of Disallowed Inputs
+learning_objectives:
+  - Know that URL schemes are case-insensitive and that browsers strip leading whitespace and tabs/newlines inside URLs.
+  - Prefer parsing + scheme allowlists over prefix blocklists.
+prerequisites:
+  - Completed "Reflected XSS in the outbound link interstitial".
+accounts:
+  attacker: alex.rivera
+  victim: priya.shah
+completion:
+  condition: An alert() dialog opens on /people/alex.rivera when Priya clicks your website link.
+  marker: dialog
+  delivery: stored
+  victim: priya.shah
+  route_pattern: ^/people/alex\.rivera$
+  victim_steps:
+    - login: victim
+    - goto: /people/alex.rivera
+    - click: '#profile-website'
+    - wait: 1000
+reset:
+  procedure: Select "Reset lab" (or ./nexa-lab reset filter-website-scheme).
+  control_api: 'POST /control/activate {"labId": "filter-website-scheme", "profile": "vulnerable"}'
+implementation:
+  files:
+    - services/app/src/routes/account.js
+    - services/app/src/routes/people.js
+  region: lab:filter-website-scheme
+  vulnerable: "validateWebsite() checks website.startsWith('javascript:'); websiteLinkHtml() outputs any scheme."
+  secure: 'safeUrl() parses the URL and allows only http:/https: — at save time and again at render time.'
+  secure_reference: services/app/src/routes/account.js and services/app/src/routes/people.js (#region lab:filter-website-scheme)
+  data_flow:
+    - 'Source: POST /account/profile website'
+    - "Validation: startsWith('javascript:') (case-sensitive)"
+    - 'Storage: users.website'
+    - 'Sink: href of #profile-website on /people/alex.rivera'
+  root_cause: A single, case-sensitive prefix blocklist for a case-insensitive grammar.
+  remediation: Parse URLs and allowlist schemes; re-validate at output.
+hints:
+  - The error message appears only for one exact spelling.
+  - Are URL schemes case-sensitive?
+solution:
+  payload: 'JavaScript:alert(document.domain)'
+  walkthrough: |
+    1. Set your website to `javascript:alert(1)` — rejected.
+    2. Set it to `JavaScript:alert(document.domain)` — accepted. Schemes are case-insensitive, so the browser still runs it. (A leading space or a tab inside the scheme also works.)
+    3. Run the victim simulation: Priya clicks the link on your profile.
+regression:
+  attacker_steps:
+    - login: attacker
+    - goto: /account/profile
+    - fill: { selector: '#website', value: 'JavaScript:alert(document.domain)' }
+    - clickAndWait: '#profile-save'

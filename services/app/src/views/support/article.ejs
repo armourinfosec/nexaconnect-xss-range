@@ -1,0 +1,13 @@
+<%- include('../partials/top') %>
+<div class="page-header">
+  <div>
+    <div class="breadcrumbs"><a href="/support/help">Help center</a> / <span><%= article.category %></span></div>
+    <h1><%= article.title %></h1>
+    <p>Updated <%= fmt.relative(article.updated_at) %></p>
+  </div>
+</div>
+<div class="layout-main-side">
+  <article class="card"><div class="card-body prose"><p><strong><%= article.summary %></strong></p><%- article.body_html %></div></article>
+  <aside class="card"><div class="card-header"><h2>Related</h2></div><ul class="list"><% if (!related.length) { %><li class="small muted">No related articles.</li><% } %><% related.forEach(function (r) { %><li><a class="small" href="/support/help/<%= r.slug %>"><%= r.title %></a></li><% }) %></ul></aside>
+</div>
+<%- include('../partials/bottom') %>

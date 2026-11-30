@@ -1,0 +1,55 @@
+<%- include('../partials/top') %>
+<div class="page-header">
+  <div>
+    <div class="breadcrumbs"><a href="/dashboard">Home</a> / <a href="/support/console">Agent console</a> / <span class="mono"><%= ticket.number %></span></div>
+    <h1><%= ticket.subject %></h1>
+    <div class="project-meta"><span class="badge badge-<%= fmt.statusTone(ticket.status) %>"><%= fmt.statusLabel(ticket.status) %></span><span class="badge badge-<%= fmt.statusTone(ticket.priority) %>"><%= fmt.capitalize(ticket.priority) %></span><span><%= ticket.category %></span><span>Opened <%= fmt.relative(ticket.created_at) %></span></div>
+  </div>
+</div>
+<div class="layout-main-side">
+  <section class="card">
+    <div class="comment">
+      <%- avatar({ full_name: ticket.requester_name, avatar_color: ticket.requester_color }) %>
+      <div class="grow"><div class="comment-head"><strong><%= ticket.requester_name %></strong><span class="small muted"><%= fmt.dateTime(ticket.created_at) %></span></div><div class="comment-body" style="white-space:pre-wrap"><%= ticket.description %></div></div>
+    </div>
+    <% replies.forEach(function (r) { %>
+    <div class="reply <%= r.internal ? 'internal' : '' %>">
+      <div class="comment-head"><strong><%= r.full_name %></strong><% if (r.internal) { %><span class="badge badge-amber">Internal note</span><% } %><span class="small muted"><%= fmt.dateTime(r.created_at) %></span></div>
+      <div class="comment-body" style="white-space:pre-wrap"><%= r.body %></div>
+    </div>
+    <% }) %>
+    <div class="card-footer">
+      <form method="post" action="/support/console/<%= ticket.number %>" class="form-grid">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <textarea class="textarea" name="body" placeholder="Reply to the requester or add an internal note…"></textarea>
+        <div class="flex-between flex-wrap">
+          <label class="check"><input type="checkbox" name="internal"> Internal note</label>
+          <div class="flex"><select class="select" name="status" style="width:auto"><% statuses.forEach(function (s) { %><option value="<%= s %>" <%= ticket.status === s ? 'selected' : '' %>><%= fmt.statusLabel(s) %></option><% }) %></select><button class="btn btn-primary" type="submit">Update ticket</button></div>
+        </div>
+      </form>
+    </div>
+  </section>
+  <aside class="stack">
+    <section class="card">
+      <div class="card-header"><h2>Customer</h2></div>
+      <div class="card-body">
+        <div class="flex mb-1"><%- avatar({ full_name: ticket.requester_name, avatar_color: ticket.requester_color }) %><div><a href="/people/<%= ticket.requester_handle %>"><strong><%= ticket.requester_name %></strong></a><div class="small muted"><%= ticket.requester_email %></div></div></div>
+        <dl class="ticket-meta mt-2">
+          <dt>Department</dt><dd><%= ticket.requester_department || '—' %></dd>
+          <dt>Ticket</dt><dd class="mono"><%= ticket.number %></dd>
+          <dt>Reference</dt><dd class="mono" id="ticket-reference"><%- referenceHtml %></dd>
+          <dt>Assignee</dt><dd><%= ticket.assignee_name || 'Unassigned' %></dd>
+          <dt>Updated</dt><dd><%= fmt.relative(ticket.updated_at) %></dd>
+        </dl>
+      </div>
+    </section>
+    <section class="card">
+      <div class="card-header"><h2>Previous tickets</h2></div>
+      <ul class="list">
+        <% if (!history.length) { %><li class="small muted">No previous tickets.</li><% } %>
+        <% history.forEach(function (h) { %><li><div class="grow"><a class="small" href="/support/console/<%= h.number %>"><%= h.subject %></a><div class="small muted mono"><%= h.number %> · <%= fmt.relative(h.created_at) %></div></div><span class="badge badge-<%= fmt.statusTone(h.status) %>"><%= fmt.statusLabel(h.status) %></span></li><% }) %>
+      </ul>
+    </section>
+  </aside>
+</div>
+<%- include('../partials/bottom') %>

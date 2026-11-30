@@ -1,0 +1,100 @@
+#!/usr/bin/env bash
+# NexaConnect XSS lab — helper commands.
+#   ./nexa-lab up                 build and start the environment (127.0.0.1 only)
+#   ./nexa-lab down               stop and REMOVE containers, networks, volumes and lab images
+#   ./nexa-lab stop               stop containers but keep them
+#   ./nexa-lab status             show container status
+#   ./nexa-lab reset [lab] [vulnerable|secure]
+#                                 activate a lab on a fresh database (no lab = all secure)
+#   ./nexa-lab test [args]        run the Playwright regression suite inside the lab network
+#   ./nexa-lab logs [service]     follow logs
+set -euo pipefail
+cd "$(dirname "$0")"
+
+compose() { docker compose "$@"; }
+
+ensure_env() {
+  if [ ! -f .env ]; then
+    local token
+    token="$(head -c 24 /dev/urandom | od -An -tx1 | tr -d ' \n')"
+    sed "s/^LAB_CONTROL_TOKEN=.*/LAB_CONTROL_TOKEN=${token}/" .env.example > .env
+    echo "Created .env with a random lab control token."
+  fi
+  # shellcheck disable=SC1091
+  set -a; . ./.env; set +a
+  if [ "${BIND_ADDRESS:-127.0.0.1}" != "127.0.0.1" ] && [ "${BIND_ADDRESS:-127.0.0.1}" != "localhost" ]; then
+    echo "WARNING: BIND_ADDRESS=${BIND_ADDRESS} exposes an intentionally vulnerable application beyond this machine." >&2
+  fi
+}
+
+wait_healthy() {
+  echo -n "Waiting for services"
+  for _ in $(seq 1 90); do
+    if curl -fsS "http://127.0.0.1:${DASHBOARD_PORT:-8290}/healthz" >/dev/null 2>&1 && \
+       curl -fsS -o /dev/null "http://127.0.0.1:${APP_PORT:-8280}/login" 2>/dev/null; then
+      echo " ready."
+      return 0
+    fi
+    echo -n "."
+    sleep 2
+  done
+  echo
+  echo "Services did not become ready. Check: ./nexa-lab logs" >&2
+  return 1
+}
+
+control() {
+  local lab="${1:-}" profile="${2:-vulnerable}"
+  compose exec -T dashboard node -e '
+    const [lab, profile] = process.argv.slice(1);
+    fetch(process.env.CONTROL_URL + "/control/activate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Lab-Control-Token": process.env.LAB_CONTROL_TOKEN },
+      body: JSON.stringify({ labId: lab || null, profile: lab ? profile : "secure" })
+    }).then(async (r) => { console.log(r.status, await r.text()); process.exit(r.ok ? 0 : 1); })
+      .catch((e) => { console.error(e.message); process.exit(1); });
+  ' "$lab" "$profile"
+}
+
+cmd="${1:-help}"
+shift || true
+case "$cmd" in
+  up)
+    ensure_env
+    compose up -d --build
+    wait_healthy
+    echo
+    echo "  NexaConnect (vulnerable app):  http://localhost:${APP_PORT:-8280}"
+    echo "  XSS Academy (dashboard):       http://localhost:${DASHBOARD_PORT:-8290}"
+    echo "  Accounts: alex.rivera / ${LAB_ACCOUNT_PASSWORD:-nexa-lab-2026}"
+    echo "  Stop and remove everything:    ./nexa-lab down"
+    ;;
+  down)
+    compose down --volumes --remove-orphans --rmi local
+    ;;
+  stop)
+    compose stop
+    ;;
+  status)
+    compose ps
+    ;;
+  reset)
+    ensure_env
+    control "${1:-}" "${2:-vulnerable}"
+    ;;
+  test)
+    ensure_env
+    mkdir -p reports
+    compose up -d app dashboard
+    compose run --rm --no-deps --user "$(id -u):$(id -g)" \
+      -e HOME=/tmp -e REPORT_DIR=/reports -v "$PWD/reports:/reports" \
+      validator npx playwright test "$@"
+    echo "Reports: reports/results.json and reports/html/index.html"
+    ;;
+  logs)
+    compose logs -f "$@"
+    ;;
+  *)
+    sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'
+    ;;
+esac

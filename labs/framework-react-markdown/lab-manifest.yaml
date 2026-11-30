@@ -1,0 +1,80 @@
+id: framework-react-markdown
+order: 28
+title: React dangerouslySetInnerHTML with Markdown messages
+category: framework
+difficulty: intermediate
+summary: The React messenger escapes text by default, but Markdown is rendered with marked and inserted with dangerouslySetInnerHTML.
+description: |
+  **Messages** is a React application. React escapes every value it renders as
+  text, which is why names and previews are safe. Message bodies support Markdown,
+  and Markdown is converted to HTML with the *marked* library.
+
+  Send **Priya Shah** a direct message that runs script when she opens the
+  conversation.
+application:
+  feature: Messages (React)
+  route: /messages
+  method: POST /api/conversations/:id/messages (store) / GET /api/conversations/:id/messages (render)
+vulnerable_input:
+  source: Stored message body (messages.body)
+  name: body
+output_context: HTML produced by marked.parse() and inserted through React's dangerouslySetInnerHTML
+sink: >-
+  <div dangerouslySetInnerHTML={{ __html: marked.parse(body) }} />
+cwe:
+  primary: CWE-79
+  related:
+    - id: CWE-1336
+      name: Improper Neutralization of Special Elements Used in a Template Engine
+learning_objectives:
+  - Distinguish React's default escaping (framework protection) from explicit opt-outs (application responsibility).
+  - Know that Markdown allows raw HTML and marked does not sanitise.
+prerequisites:
+  - Basic React concepts (JSX).
+accounts:
+  attacker: alex.rivera
+  victim: priya.shah
+completion:
+  condition: An alert() dialog opens on /messages while Priya reads your conversation.
+  marker: dialog
+  delivery: stored
+  victim: priya.shah
+  route_pattern: ^/messages(/\d+)?$
+  victim_steps:
+    - login: victim
+    - goto: /messages
+    - click: '[data-conversation-with="alex.rivera"]'
+    - wait: 1500
+reset:
+  procedure: Select "Reset lab" (or ./nexa-lab reset framework-react-markdown). New messages are removed.
+  control_api: 'POST /control/activate {"labId": "framework-react-markdown", "profile": "vulnerable"}'
+implementation:
+  files:
+    - services/app/src/client/messages/index.jsx
+  region: lab:framework-react-markdown
+  vulnerable: marked.parse(body) is passed straight to dangerouslySetInnerHTML.
+  secure: DOMPurify.sanitize(marked.parse(body), MESSAGE_POLICY) before dangerouslySetInnerHTML.
+  secure_reference: services/app/src/client/messages/index.jsx (#region lab:framework-react-markdown)
+  data_flow:
+    - 'Source: message body (POST /api/conversations/1/messages)'
+    - 'Transfer: marked.parse() — raw HTML passes through'
+    - 'Sink: dangerouslySetInnerHTML in <MessageText>'
+  root_cause: The application opted out of React's escaping without sanitising the HTML it supplied.
+  remediation: Sanitise HTML before dangerouslySetInnerHTML, or render Markdown to React elements (no raw HTML).
+hints:
+  - Names and previews in the conversation list are rendered by React as text. Is the message body?
+  - Try sending a message containing <b>html</b> rather than **markdown**.
+solution:
+  payload: 'Here are the notes <img src=x onerror=alert(document.domain)>'
+  walkthrough: |
+    1. Open your conversation with Priya and send `Here are the notes <img src=x onerror=alert(document.domain)>`.
+    2. The conversation list preview shows the text safely (React escaping); the message body runs it (dangerouslySetInnerHTML).
+    3. Run the victim simulation.
+regression:
+  attacker_steps:
+    - login: attacker
+    - goto: /messages/1
+    - waitFor: '#message-input'
+    - fill: { selector: '#message-input', value: 'Here are the notes <img src=x onerror=alert(document.domain)>' }
+    - click: '#message-send'
+    - wait: 800

@@ -1,0 +1,20 @@
+<%- include('../partials/top') %>
+<div class="page-header">
+  <div>
+    <div class="breadcrumbs"><a href="/dashboard">Home</a> / <a href="/discussions">Discussions</a> / <span>New</span></div>
+    <h1>Start a discussion</h1>
+  </div>
+</div>
+<% if (error) { %><div class="alert alert-error mb-2"><%- icon('alert') %><span><%= error %></span></div><% } %>
+<form class="card" method="post" action="/discussions" data-editor-form>
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  <div class="card-body form-grid">
+    <div class="form-row">
+      <div class="field"><label for="title">Title</label><input class="input" id="title" name="title" maxlength="160" required></div>
+      <div class="field"><label for="category">Category</label><select class="select" id="category" name="category"><% categories.forEach(function (c) { %><option><%= c %></option><% }) %></select></div>
+    </div>
+    <div class="field"><label>Message</label><%- include('../partials/editor', { field: 'body_html', value: '', label: 'Message' }) %></div>
+  </div>
+  <div class="card-footer form-actions"><a class="btn btn-ghost" href="/discussions">Cancel</a><button class="btn btn-primary" type="submit">Post discussion</button></div>
+</form>
+<%- include('../partials/bottom') %>

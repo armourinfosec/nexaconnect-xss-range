@@ -1,0 +1,89 @@
+id: reflected-search
+order: 1
+title: Reflected XSS in global search
+category: reflected
+difficulty: beginner
+summary: The search results heading repeats your search term without encoding it.
+description: |
+  Every page in NexaConnect has a global search bar. The results page repeats the
+  term you searched for in its heading ("3 results for “carrier”"). Find out how
+  the term is placed into the page and craft a link that runs script in the
+  browser of any colleague who opens it.
+
+  Send your link to **Priya Shah** using *Deliver link to victim* on the lab page.
+application:
+  feature: Global search
+  route: /search
+  method: GET
+vulnerable_input:
+  source: URL query parameter
+  name: q
+output_context: HTML element content (text inside the <h1> results heading)
+sink: Server-side template output without HTML encoding (EJS <%- %> of a pre-built string)
+cwe:
+  primary: CWE-79
+  related:
+    - id: CWE-80
+      name: Improper Neutralization of Script-Related HTML Tags in a Web Page (Basic XSS)
+learning_objectives:
+  - Recognise reflected input in an HTML element-content context.
+  - Confirm reflection by searching for a unique, harmless marker string before testing markup.
+  - Understand why HTML-encoding &, <, >, " and ' neutralises element-content injection.
+prerequisites:
+  - Basic HTML (elements and attributes).
+  - Using the browser's developer tools to view page source.
+accounts:
+  attacker: alex.rivera
+  victim: priya.shah
+completion:
+  condition: An alert() dialog opens on the NexaConnect origin while Priya views the /search page you sent her.
+  marker: dialog
+  delivery: url
+  victim: priya.shah
+  url_pattern: ^/search$
+  route_pattern: ^/search$
+  victim_steps:
+    - login: victim
+    - goto: '{{deliveredUrl}}'
+    - wait: 1000
+reset:
+  procedure: >-
+    Select "Reset lab" on the dashboard (or run ./nexa-lab reset reflected-search). The
+    application database is rebuilt from db/schema.sql and db/seed.sql, all sessions are
+    revoked, the workspace instance id changes (clearing cached browser storage) and only
+    this lab's vulnerable code path is re-enabled.
+  control_api: 'POST /control/activate {"labId": "reflected-search", "profile": "vulnerable"}'
+implementation:
+  files:
+    - services/app/src/routes/search.js
+    - services/app/src/views/search.ejs
+  region: lab:reflected-search
+  vulnerable: The heading string is built with the raw term and output with <%- %>.
+  secure: The term is passed through escapeHtml() before it is placed in the heading.
+  secure_reference: services/app/src/routes/search.js (#region lab:reflected-search, secure branch)
+  data_flow:
+    - 'Source: req.query.q (URL query string, attacker controlled via a link)'
+    - 'Transfer: headingHtml = `${total} results for “${term}”` in routes/search.js'
+    - 'Sink: <h1 id="search-heading"><%- headingHtml %></h1> in views/search.ejs'
+    - 'Execution: the browser parses injected markup while loading the page'
+  root_cause: >-
+    Untrusted data was concatenated into an HTML string and the template's unescaped
+    output tag was used because the heading "contains HTML" (the curly quotes).
+  remediation: >-
+    Encode untrusted data for the context it lands in. For element content, HTML-encode
+    &, <, >, " and '. Prefer templates' auto-escaping (<%= %>) and keep markup in the
+    template rather than in strings built in code.
+hints:
+  - Search for a unique word such as nexa1234 and use View Source to find every place it appears.
+  - The term appears inside the <h1>. What happens if you search for <b>test</b>?
+  - Script tags work when they are part of the initial HTML response, and so do event handlers such as onerror.
+solution:
+  payload: '<img src=x onerror=alert(document.domain)>'
+  walkthrough: |
+    1. Sign in as `alex.rivera` and search for `<b>test</b>`. The word *test* appears in bold, so markup is interpreted.
+    2. Search for `<img src=x onerror=alert(document.domain)>`. The image fails to load and its `onerror` handler runs.
+    3. Copy the URL from the address bar, for example
+       `http://localhost:8280/search?q=%3Cimg%20src%3Dx%20onerror%3Dalert(document.domain)%3E`.
+    4. On the lab page, paste it into **Deliver link to victim**. Priya's browser opens the link and the alert fires.
+regression:
+  deliver: /search?q=%3Cimg%20src%3Dx%20onerror%3Dalert(document.domain)%3E
