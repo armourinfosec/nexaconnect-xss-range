@@ -75,13 +75,29 @@ After changing `.env`, run `./nexaconnect up` again.
 ./nexaconnect test
 ```
 
-This first runs 11 launcher tests on the host (the `up [address]` switch: loopback by default, bad addresses
-refused without starting anything, `.env` never changed, and the compose bindings), then 72 Playwright tests in
+This first runs 31 launcher tests on the host (the `up [address]` switch: loopback by default, bad addresses
+refused without starting anything, `.env` never changed, and the compose bindings; plus the test summary
+itself and a check that every test file is part of the run), then 72 Playwright tests in
 the lab network (about 3 minutes): for each of the 31 labs the reference exploit must execute on the vulnerable
 build and must not execute on the secure build, plus five business workflow and branding tests (NexaConnect
 never shows the Armour Infosec brand), three dashboard theme and branding tests (`--grep @dashboard`) and two
 address tests (`--grep @address`). Reports are written to `reports/results.json` and `reports/html/index.html`. To run one lab:
 `./nexaconnect test --grep dom-files-hash-route`.
+
+The run ends with a summary of both suites and one total line:
+
+```
+Test summary
+  Suite                         Passed  Failed  Skipped
+  Launcher (unittest)               31       0        0
+  Playwright (lab network)          72       0        0
+TOTAL: 103 passed, 0 failed, 0 skipped
+ALL TEST SUITES PASSED: every test ran and passed, nothing was skipped.
+```
+
+It exits 0 and says all suites passed only when nothing failed and nothing was skipped. Flaky tests count as
+failed, and so does a suite that crashed, exited non-zero, ran no tests or whose counts cannot be read (for
+example when `--reporter` replaces the JSON reporter). Without a filter, every test file on disk must have run.
 
 For a quicker check without Docker (Node.js 24 required): `python3 main.py --self-test self-test.json`.
 

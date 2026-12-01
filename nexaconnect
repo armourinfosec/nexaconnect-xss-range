@@ -163,19 +163,36 @@ case "$cmd" in
     ;;
   test)
     ensure_env
+    if ! command -v python3 >/dev/null 2>&1; then
+      echo "python3 is required for the launcher tests and the test summary." >&2
+      exit 1
+    fi
+    # With no filter the whole suite is requested, and the summary checks every test file ran.
+    full=""
+    if [ "$#" -eq 0 ]; then full="--full"; fi
+    mkdir -p reports
+    rm -f reports/launcher-results.json reports/results.json   # never summarise a previous run
     echo "Launcher tests:"
-    python3 -m unittest discover -s tests -p 'test_*.py'
+    set +e
+    python3 tools/run_unittests.py reports/launcher-results.json
+    launcher_rc=$?
+    set -e
     # The suite runs inside the lab network and publishes nothing. Keep the running range on the address it
     # is bound to (so the dashboard is not recreated with other origins); BIND_ADDRESS from the caller's
     # environment is ignored.
     addr="$(running_address)"
     export BIND_ADDRESS="${addr:-127.0.0.1}"
-    mkdir -p reports
-    compose up -d app dashboard
-    compose run --rm --no-deps --user "$(id -u):$(id -g)" \
-      -e HOME=/tmp -e REPORT_DIR=/reports -v "$PWD/reports:/reports" \
-      validator npx playwright test "$@"
+    set +e
+    compose up -d app dashboard && \
+      compose run --rm --no-deps --user "$(id -u):$(id -g)" \
+        -e HOME=/tmp -e REPORT_DIR=/reports -v "$PWD/reports:/reports" \
+        validator npx playwright test "$@"
+    playwright_rc=$?
+    set -e
     echo "Reports: reports/results.json and reports/html/index.html"
+    # Exit code 0 only when nothing failed or was skipped in either suite.
+    python3 tools/test_summary.py --unittest reports/launcher-results.json --unittest-exit "$launcher_rc" \
+      --playwright reports/results.json --playwright-exit "$playwright_rc" $full
     ;;
   logs)
     compose logs -f "$@"

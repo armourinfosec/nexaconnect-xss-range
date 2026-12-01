@@ -23,7 +23,7 @@
     { "name": "app port", "group": "environment", "value": 8280, "unit": "port", "source": "docker-compose.yml (APP_PORT)" },
     { "name": "dashboard port", "group": "environment", "value": 8290, "unit": "port", "source": "docker-compose.yml (DASHBOARD_PORT)" },
     { "name": "bind address", "group": "environment", "value": "127.0.0.1", "source": "docker-compose.yml (BIND_ADDRESS default; ./nexaconnect up <address> overrides it for one run)" },
-    { "name": "launcher tests", "group": "validation", "value": 11, "unit": "tests", "source": "tests/test_launcher.py" },
+    { "name": "launcher tests", "group": "validation", "value": 31, "unit": "tests", "source": "tests/test_launcher.py, tests/test_test_summary.py" },
     { "name": "lab network internet access", "group": "environment", "value": false, "source": "docker-compose.yml (labnet internal: true)" },
     { "name": "client bundle variants", "group": "environment", "value": 12, "unit": "variants", "source": "services/app/scripts/build-client.mjs" },
     { "name": "session lifetime", "group": "application", "value": 12, "unit": "hours", "source": "services/app/src/config.js (sessionTtlHours)" },

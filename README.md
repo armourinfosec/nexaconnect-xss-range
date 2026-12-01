@@ -77,7 +77,7 @@ same password; see the dashboard's *Accounts* page.
 | `./nexaconnect down` | **Stop and remove** containers, networks, the progress volume and the lab's images |
 | `./nexaconnect reset <lab-id> [vulnerable\|secure]` | Activate a lab on a fresh database from the command line |
 | `./nexaconnect reset` | Stop all labs (everything secure, fresh database) |
-| `./nexaconnect test` | Run the launcher tests and the Playwright regression suite: every exploit must work on the vulnerable build and fail on the secure build |
+| `./nexaconnect test` | Run the launcher tests and the Playwright regression suite (every exploit must work on the vulnerable build and fail on the secure build), then print per-suite counts and a TOTAL line; exits 0 only with 0 failed and 0 skipped |
 | `./nexaconnect test --grep reflected-search` | Run the tests for one lab |
 | `./nexaconnect status` / `logs` | Container status and the URLs in use / follow logs |
 

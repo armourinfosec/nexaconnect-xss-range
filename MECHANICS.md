@@ -21,7 +21,7 @@ behaves. `mechanics.json` holds the same values, and each one gives the file it 
 | Victim run timeout | 45 000 ms | `services/validator/src/config.js` |
 | Step timeout | 10 000 ms | `services/validator/src/config.js` |
 | Browser context | new isolated context per run, 1366×900, service workers blocked | `services/validator/src/runner.js` |
-| Regression tests | 72 (vulnerable + secure per lab, 5 workflow and branding tests, 3 dashboard theme and branding tests, 2 address tests) plus 11 launcher tests | `services/validator/tests`, `tests/test_launcher.py` |
+| Regression tests | 72 (vulnerable + secure per lab, 5 workflow and branding tests, 3 dashboard theme and branding tests, 2 address tests) plus 31 launcher tests | `services/validator/tests`, `tests/test_*.py` |
 
 ## Environment and application
 
