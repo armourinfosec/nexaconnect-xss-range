@@ -1,7 +1,9 @@
 # Installation
 
 > NexaConnect is **intentionally vulnerable**. Install it only on a machine you control, keep the default
-> `127.0.0.1` binding, and remove it with `./nexaconnect down` when you are finished.
+> `127.0.0.1` binding unless you need another machine on a trusted lab network to reach it (see
+> [Reaching the range from another machine](#reaching-the-range-from-another-machine)), and remove it with
+> `./nexaconnect down` when you are finished.
 
 ## Requirements
 
@@ -36,11 +38,30 @@ The script:
 
 `python3 main.py` does the same and then opens the dashboard in your browser.
 
+## Reaching the range from another machine
+
+The range runs on `127.0.0.1` by default. To reach the range from another machine on a **trusted, isolated lab network**, start it on this machine's
+LAN address instead (for this run only; nothing is written to `.env`):
+
+```bash
+./nexaconnect up 192.168.1.7   # NexaConnect on http://192.168.1.7:8280, XSS Academy on http://192.168.1.7:8290
+./nexaconnect up               # back to 127.0.0.1
+```
+
+> **⚠️ Warning:** on a LAN address the intentionally vulnerable range is reachable by every machine that can
+> reach that address. Use it only on a trusted, isolated network, never on a shared or public one. The address
+> must belong to this machine; `0.0.0.0`, hostnames and other addresses are refused.
+
+`./nexaconnect status`, `reset` and `test` read the address from the running containers and keep the range
+on it. The dashboard links to NexaConnect on the host you opened it with, and the victim simulation accepts
+delivered links on `localhost`, `127.0.0.1` and the bound address, so every lab is solvable from the other
+machine. Allow ports 8280 and 8290 through this machine's firewall if it filters them.
+
 ## Configuration (`.env`)
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `BIND_ADDRESS` | `127.0.0.1` | Host address the gateway publishes on. Changing it exposes the vulnerable app; the script warns. |
+| `BIND_ADDRESS` | `127.0.0.1` | Keep `127.0.0.1`. To publish on a LAN address use `./nexaconnect up <address>`, which sets it for that run only and never writes it here. |
 | `APP_PORT` | `8280` | NexaConnect port on the host |
 | `DASHBOARD_PORT` | `8290` | Dashboard port on the host |
 | `LAB_CONTROL_TOKEN` | random | Shared secret for the app's internal lab-control API |
@@ -54,10 +75,12 @@ After changing `.env`, run `./nexaconnect up` again.
 ./nexaconnect test
 ```
 
-This runs 70 Playwright tests in the lab network (about 3 minutes): for each of the 31 labs the reference
-exploit must execute on the vulnerable build and must not execute on the secure build, plus five business
-workflow and branding tests (NexaConnect never shows the Armour Infosec brand) and three dashboard theme and
-branding tests (`--grep @dashboard`). Reports are written to `reports/results.json` and `reports/html/index.html`. To run one lab:
+This first runs 11 launcher tests on the host (the `up [address]` switch: loopback by default, bad addresses
+refused without starting anything, `.env` never changed, and the compose bindings), then 72 Playwright tests in
+the lab network (about 3 minutes): for each of the 31 labs the reference exploit must execute on the vulnerable
+build and must not execute on the secure build, plus five business workflow and branding tests (NexaConnect
+never shows the Armour Infosec brand), three dashboard theme and branding tests (`--grep @dashboard`) and two
+address tests (`--grep @address`). Reports are written to `reports/results.json` and `reports/html/index.html`. To run one lab:
 `./nexaconnect test --grep dom-files-hash-route`.
 
 For a quicker check without Docker (Node.js 24 required): `python3 main.py --self-test self-test.json`.

@@ -20,10 +20,23 @@ function h(tag, props, ...children) {
   return el;
 }
 
+// NexaConnect is published on the same address as this dashboard (127.0.0.1 by default, or the address given
+// to `./nexaconnect up <address>`), so links to it use the host this page was opened on and the app's port.
+function appOriginForThisHost(serverOrigin) {
+  try {
+    const url = new URL(serverOrigin);
+    url.hostname = location.hostname;
+    return url.origin;
+  } catch {
+    return serverOrigin;
+  }
+}
+
 async function api(path, body) {
   const res = await fetch(path, body === undefined ? {} : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error || `Request failed (${res.status})`);
+  if (data && typeof data.appOrigin === 'string') data.appOrigin = appOriginForThisHost(data.appOrigin);
   return data;
 }
 

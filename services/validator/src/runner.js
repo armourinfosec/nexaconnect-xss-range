@@ -64,7 +64,7 @@ export function resolveDeliveredUrl(input, lab) {
   }
   const okOrigins = new Set([...config.publicAppOrigins, new URL(config.appOrigin).origin]);
   if (!okOrigins.has(url.origin)) {
-    throw new Error(`Links must point at NexaConnect (${config.publicAppOrigins[0]}). External destinations are never visited.`);
+    throw new Error(`Links must point at NexaConnect (${[...new Set(config.publicAppOrigins)].join(' or ')}). External destinations are never visited.`);
   }
   const pattern = lab.completion?.url_pattern;
   if (pattern && !new RegExp(pattern).test(url.pathname)) {

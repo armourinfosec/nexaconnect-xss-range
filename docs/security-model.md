@@ -7,7 +7,7 @@ validation stays safe, and what the limits are.
 
 | Asset at risk | Protection |
 |---|---|
-| Your machine and network | Nothing listens beyond `127.0.0.1`; app, dashboard and validator have no network route out |
+| Your machine and network | Nothing listens beyond `127.0.0.1` unless you start the range on a LAN address for a trusted lab network (`./nexaconnect up <address>`); app, dashboard and validator have no network route out |
 | Your real accounts and data | Only synthetic accounts and data; the app never contacts external services |
 | The training dashboard and your progress | Separate origin, strict CSP, Origin + JSON checks, never renders untrusted HTML |
 | Lab integrity (solving labs without exploiting them) | Completion requires real execution observed in Chromium for the victim, on the lab route |
@@ -21,8 +21,10 @@ untrusted users. The lab is single-trainee and local.
   gateway and cannot reach the internet, the host or the local LAN. Verified: outbound requests fail with
   `EAI_AGAIN` (app) and `ENETUNREACH` (validator).
 * Only `gateway` (nginx) is also on the `edge` bridge network, and Docker publishes its ports on
-  `${BIND_ADDRESS:-127.0.0.1}`. The helper script warns if you change that.
-* The gateway proxies only NexaConnect (`127.0.0.1:8280` → `app:3000`) and the dashboard (`127.0.0.1:8290` → `dashboard:4000`). The
+  `${BIND_ADDRESS:-127.0.0.1}`. `./nexaconnect up <address>` sets `BIND_ADDRESS` for that run only (never in
+  `.env`), accepts only an IPv4 address of this machine (`0.0.0.0` and hostnames are refused) and warns that
+  every machine that can reach the address can then reach the vulnerable range.
+* The gateway proxies only NexaConnect (`<bound address>:8280` → `app:3000`) and the dashboard (`<bound address>:8290` → `dashboard:4000`). The
   app's lab-control port (9100) and the validator (7000) are reachable only inside `labnet`.
 * All containers drop every Linux capability (nginx adds back `CHOWN`, `SETUID`, `SETGID`), run with
   `no-new-privileges`, run as non-root users (except the nginx master process), and app, dashboard and gateway use
@@ -40,7 +42,7 @@ origin.
 
 | Requirement | How it is met |
 |---|---|
-| Local training origin | The victim browser only loads `http://nexaconnect:3000` (the app inside `labnet`). Trainee links must use the published origin (`http://localhost:8280` / `http://127.0.0.1:8280`) and are mapped to it. |
+| Local training origin | The victim browser only loads `http://nexaconnect:3000` (the app inside `labnet`). Trainee links must use a published origin (`http://localhost:8280`, `http://127.0.0.1:8280` or the address the range is bound to) and are mapped to it. |
 | No cookies, credentials or tokens transmitted | Validation never reads or exports cookies; the session cookie is `HttpOnly`; the only signal used is the dialog event. Network access outside the app origin is aborted, so even a payload that tries to send data out cannot. |
 | No external callbacks | No exploit server or callback host exists. `context.route('**/*')` aborts all other origins, and `labnet` has no egress anyway. |
 | No host files or local services | `file:`, `data:`-navigations, other ports and hosts are blocked by the route filter. The browser runs inside the validator container, not on your host. |
@@ -82,4 +84,7 @@ not create a site boundary, and cookies are not isolated by port). Therefore:
 * **Sandbox mode.** `profile: vulnerable` with `labId: "sandbox"` (control API only) enables every vulnerable path
   at once for free exploration. Labs cannot be solved in sandbox mode.
 * **Not for deployment.** Do not run NexaConnect on shared hosts, behind a public reverse proxy, or with
-  `BIND_ADDRESS=0.0.0.0`.
+  `BIND_ADDRESS=0.0.0.0`. A LAN address (`./nexaconnect up <address>`) is for a trusted, isolated lab network only.
+* **Dashboard origins on a LAN address.** The dashboard's same-origin check allows exactly `localhost`,
+  `127.0.0.1` and the bound address on the dashboard port; it never trusts the request's `Host` header, so
+  DNS rebinding cannot pass it.

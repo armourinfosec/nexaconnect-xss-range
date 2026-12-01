@@ -34,10 +34,22 @@ documented source-to-sink data flow, a `lab-manifest.yaml`, and an automated Pla
 Requirements: Docker Engine 24+ with Docker Compose v2, about 3 GB of free disk space, and ports 8280/8290 free. The lab deliberately avoids 8080, where Burp Suite's proxy listens by default.
 
 ```bash
-./nexaconnect up     # build and start (first run downloads base images)
+./nexaconnect up     # build and start on 127.0.0.1 (first run downloads base images)
 # open http://localhost:8290 and pick a lab
 ./nexaconnect down   # stop and remove containers, networks, volumes and lab images
 ```
+
+The range runs on `127.0.0.1` by default. To reach the range from another machine on a **trusted, isolated lab network**, start it on this machine's
+LAN address instead (for this run only; nothing is written to `.env`):
+
+```bash
+./nexaconnect up 192.168.1.7   # NexaConnect on http://192.168.1.7:8280, XSS Academy on http://192.168.1.7:8290
+./nexaconnect up               # back to 127.0.0.1
+```
+
+> **⚠️ Warning:** on a LAN address the intentionally vulnerable range is reachable by every machine that can
+> reach that address. Use it only on a trusted, isolated network, never on a shared or public one. The address
+> must belong to this machine; `0.0.0.0`, hostnames and other addresses are refused.
 
 Sign in to NexaConnect as **`alex.rivera`** with password **`nexa-lab-2026`**. Every synthetic account uses the
 same password; see the dashboard's *Accounts* page.
@@ -61,13 +73,13 @@ same password; see the dashboard's *Accounts* page.
 
 | Command | Purpose |
 |---|---|
-| `./nexaconnect up` | Build images and start all services on 127.0.0.1 |
+| `./nexaconnect up [address]` | Build images and start all services on 127.0.0.1, or on this machine's LAN address for a trusted lab network |
 | `./nexaconnect down` | **Stop and remove** containers, networks, the progress volume and the lab's images |
 | `./nexaconnect reset <lab-id> [vulnerable\|secure]` | Activate a lab on a fresh database from the command line |
 | `./nexaconnect reset` | Stop all labs (everything secure, fresh database) |
-| `./nexaconnect test` | Run the Playwright regression suite: every exploit must work on the vulnerable build and fail on the secure build |
+| `./nexaconnect test` | Run the launcher tests and the Playwright regression suite: every exploit must work on the vulnerable build and fail on the secure build |
 | `./nexaconnect test --grep reflected-search` | Run the tests for one lab |
-| `./nexaconnect status` / `logs` | Container status / follow logs |
+| `./nexaconnect status` / `logs` | Container status and the URLs in use / follow logs |
 
 `python3 main.py` also starts the environment and opens the dashboard. `python3 main.py --self-test out.json`
 runs a quick local self-check (sign in, browse, solve one lab in Chromium, confirm the patched build blocks it).

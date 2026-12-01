@@ -3,10 +3,11 @@
 NexaConnect XSS Range is four Docker Compose services. The vulnerable business application, the training
 dashboard and the browser validator share one **internal** network with no external route. A small nginx
 gateway is the only container that is also on a normal bridge network, and it publishes the app and the
-dashboard on `127.0.0.1` only.
+dashboard on `127.0.0.1` by default, or on the LAN address given to `./nexaconnect up <address>` for a trusted
+lab network.
 
 ```
-            host (127.0.0.1 only)
+            host (127.0.0.1 by default)
    ┌───────────────┬──────────────────┐
    │ :8280         │ :8290            │
    ▼               ▼                  │
@@ -140,8 +141,9 @@ ring uses the `ring-track` and `ring-fill` classes).
   service workers blocked; downloads disabled).
 * **Network policy:** `context.route('**/*')` lets requests to the app origin (`http://nexaconnect:3000`, a network alias of the `app` service — see below) through and
   aborts everything else: external hosts, the dashboard, the control API, the validator itself.
-* **Delivered links:** a trainee's URL must use a NexaConnect public origin (`http://localhost:8280` or
-  `http://127.0.0.1:8280`) and match the lab's `url_pattern`. It is then mapped to the internal origin,
+* **Delivered links:** a trainee's URL must use a NexaConnect public origin (`http://localhost:8280`,
+  `http://127.0.0.1:8280`, or the bound address when the range runs on a LAN address; compose passes all of
+  them in `PUBLIC_APP_ORIGINS`) and match the lab's `url_pattern`. It is then mapped to the internal origin,
   keeping path, query and fragment.
 * **Victim behaviour:** `completion.victim_steps` in the manifest, a small step language — `login`, `goto`,
   `click`, `clickAndWait`, `hover`, `fill`, `select`, `waitFor`, `wait`, `upload`, `post` (raw form

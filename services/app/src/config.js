@@ -7,7 +7,7 @@ export const ROOT_DIR = path.resolve(here, '..');
 
 export const config = {
   // Business application (NexaConnect). Inside Docker this is only reachable
-  // through the gateway, which publishes it on 127.0.0.1.
+  // through the gateway, which publishes it on 127.0.0.1 (or the address given to `./nexaconnect up`).
   host: process.env.BIND_HOST || '127.0.0.1',
   port: Number(process.env.PORT || 3000),
 

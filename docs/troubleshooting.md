@@ -16,7 +16,9 @@
 |---|---|
 | Header shows *NexaConnect unreachable* or *Validator unreachable* | A container is unhealthy: `./nexaconnect status`, then `./nexaconnect logs <service>`. |
 | *This lab is not running. Launch it first* | Another lab (or none) is active in NexaConnect. Select **Launch lab**; this also resets the database. |
-| *Links must point at NexaConnect* | Delivered links must start with `http://localhost:8280` or `http://127.0.0.1:8280` (or your configured `APP_PORT`). External URLs are never visited. |
+| *Links must point at NexaConnect* | Delivered links must start with one of the origins the message lists: `http://localhost:8280`, `http://127.0.0.1:8280` or, on a LAN address, `http://<address>:8280` (or your configured `APP_PORT`). External URLs are never visited. |
+| Another machine cannot reach the range | It runs on `127.0.0.1` by default. Start it with `./nexaconnect up <this machine's LAN address>` (trusted, isolated networks only) and allow ports 8280 and 8290 through the firewall. `./nexaconnect status` shows the URLs in use. |
+| *Refusing '…'* from `./nexaconnect up` | The address must be an IPv4 address of this machine (`ip -4 -o addr show`); `0.0.0.0`, hostnames and other addresses are refused. Nothing was started or changed. |
 | *For this lab the victim only follows links to …* | The link targets a different feature from the lab's route. |
 | *No script execution observed* | The payload did not run in the victim's session, or ran on another page. Open the result's *Console* and *Page errors* sections: syntax errors from broken-out JavaScript appear there. |
 | *Script ran, but not where the lab expects* | A dialog fired on a different route (for example on your own page before the victim's step). Make the payload execute on the lab's route. |

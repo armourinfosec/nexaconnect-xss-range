@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # NexaConnect XSS lab — helper commands.
-#   ./nexaconnect up              build and start the environment (127.0.0.1 only)
+#   ./nexaconnect up [address]    build and start on 127.0.0.1 (default) or on this machine's LAN address
 #   ./nexaconnect down            stop and REMOVE containers, networks, volumes and lab images
 #   ./nexaconnect stop            stop containers but keep them
-#   ./nexaconnect status          show container status
+#   ./nexaconnect status          show container status and the URLs in use
 #   ./nexaconnect reset [lab] [vulnerable|secure]
 #                                 activate a lab on a fresh database (no lab = all secure)
-#   ./nexaconnect test [args]     run the Playwright regression suite inside the lab network
+#   ./nexaconnect test [args]     run the launcher tests and the Playwright regression suite
 #   ./nexaconnect logs [service]  follow logs
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -22,16 +22,77 @@ ensure_env() {
   fi
   # shellcheck disable=SC1091
   set -a; . ./.env; set +a
-  if [ "${BIND_ADDRESS:-127.0.0.1}" != "127.0.0.1" ] && [ "${BIND_ADDRESS:-127.0.0.1}" != "localhost" ]; then
-    echo "WARNING: BIND_ADDRESS=${BIND_ADDRESS} exposes an intentionally vulnerable application beyond this machine." >&2
+}
+
+# IPv4 addresses configured on this machine's interfaces.
+local_ipv4s() {
+  if command -v ip >/dev/null 2>&1; then
+    ip -4 -o addr show | awk '{ split($4, a, "/"); print a[1] }'
+  else
+    ifconfig 2>/dev/null | awk '/inet / { sub("addr:", "", $2); print $2 }'
+  fi
+}
+
+# Prints the address to bind for `up [address]`, or a one-line reason on stderr and returns 2.
+# Nothing is built, started or written before this check.
+resolve_bind_address() {
+  local addr="${1:-}" octet
+  case "$addr" in
+    ""|127.0.0.1|localhost) echo 127.0.0.1; return 0 ;;
+    0.0.0.0) echo "Refusing 0.0.0.0: it would publish the range on every interface. Give this machine's LAN address instead (ip -4 -o addr show)." >&2; return 2 ;;
+  esac
+  if ! [[ "$addr" =~ ^([0-9]{1,3})\.([0-9]{1,3})\.([0-9]{1,3})\.([0-9]{1,3})$ ]]; then
+    echo "Refusing '$addr': not an IPv4 address (hostnames are not accepted)." >&2
+    return 2
+  fi
+  for octet in "${BASH_REMATCH[@]:1}"; do
+    if (( 10#$octet > 255 )); then
+      echo "Refusing '$addr': not a valid IPv4 address." >&2
+      return 2
+    fi
+  done
+  if ! local_ipv4s | grep -qxF "$addr"; then
+    echo "Refusing '$addr': it is not an address of this machine (ip -4 -o addr show)." >&2
+    return 2
+  fi
+  echo "$addr"
+}
+
+# host:port the running gateway publishes for one of its container ports (8080 app, 8090 dashboard),
+# read from the running containers; empty when the range is not running.
+published() { compose port gateway "$1" 2>/dev/null | head -n 1 || true; }
+
+# Address the running range is bound to (empty when it is not running).
+running_address() {
+  local hostport
+  hostport="$(published 8080)"
+  if [ -n "$hostport" ]; then echo "${hostport%:*}"; fi
+}
+
+url_host() { if [ "$1" = 127.0.0.1 ]; then echo localhost; else echo "$1"; fi; }
+
+# URLs of the running range, from the addresses and ports actually published.
+print_urls() {
+  local app dash
+  app="$(published 8080)"
+  dash="$(published 8090)"
+  echo "  NexaConnect (vulnerable app):  http://$(url_host "${app%:*}"):${app##*:}"
+  echo "  XSS Academy (dashboard):       http://$(url_host "${dash%:*}"):${dash##*:}"
+}
+
+warn_exposed() {
+  if [ "$1" != 127.0.0.1 ]; then
+    echo "WARNING: the intentionally vulnerable range is reachable by every machine that can reach $1." >&2
+    echo "         Use it only on a trusted, isolated lab network. './nexaconnect up' (no address) returns it to 127.0.0.1." >&2
   fi
 }
 
 wait_healthy() {
+  local addr="$1"
   echo -n "Waiting for services"
   for _ in $(seq 1 90); do
-    if curl -fsS "http://127.0.0.1:${DASHBOARD_PORT:-8290}/healthz" >/dev/null 2>&1 && \
-       curl -fsS -o /dev/null "http://127.0.0.1:${APP_PORT:-8280}/login" 2>/dev/null; then
+    if curl -fsS "http://${addr}:${DASHBOARD_PORT:-8290}/healthz" >/dev/null 2>&1 && \
+       curl -fsS -o /dev/null "http://${addr}:${APP_PORT:-8280}/login" 2>/dev/null; then
       echo " ready."
       return 0
     fi
@@ -60,14 +121,22 @@ cmd="${1:-help}"
 shift || true
 case "$cmd" in
   up)
+    if [ "$#" -gt 1 ]; then
+      echo "Refusing: 'up' takes at most one address (for example: ./nexaconnect up 192.168.1.7)." >&2
+      exit 2
+    fi
+    addr="$(resolve_bind_address "${1:-}")" || exit 2
     ensure_env
+    # For this run only, after .env so it wins; never written to any file.
+    export BIND_ADDRESS="$addr"
+    warn_exposed "$addr"
     compose up -d --build
-    wait_healthy
+    wait_healthy "$addr"
     echo
-    echo "  NexaConnect (vulnerable app):  http://localhost:${APP_PORT:-8280}"
-    echo "  XSS Academy (dashboard):       http://localhost:${DASHBOARD_PORT:-8290}"
+    print_urls
     echo "  Accounts: alex.rivera / ${LAB_ACCOUNT_PASSWORD:-nexa-lab-2026}"
     echo "  Stop and remove everything:    ./nexaconnect down"
+    warn_exposed "$addr"
     ;;
   down)
     compose down --volumes --remove-orphans --rmi local
@@ -77,13 +146,30 @@ case "$cmd" in
     ;;
   status)
     compose ps
+    addr="$(running_address)"
+    echo
+    if [ -n "$addr" ]; then
+      print_urls
+      warn_exposed "$addr"
+    else
+      echo "  The range is not running. Start it with: ./nexaconnect up"
+    fi
     ;;
   reset)
     ensure_env
+    addr="$(running_address)"
+    export BIND_ADDRESS="${addr:-127.0.0.1}"
     control "${1:-}" "${2:-vulnerable}"
     ;;
   test)
     ensure_env
+    echo "Launcher tests:"
+    python3 -m unittest discover -s tests -p 'test_*.py'
+    # The suite runs inside the lab network and publishes nothing. Keep the running range on the address it
+    # is bound to (so the dashboard is not recreated with other origins); BIND_ADDRESS from the caller's
+    # environment is ignored.
+    addr="$(running_address)"
+    export BIND_ADDRESS="${addr:-127.0.0.1}"
     mkdir -p reports
     compose up -d app dashboard
     compose run --rm --no-deps --user "$(id -u):$(id -g)" \
@@ -95,6 +181,6 @@ case "$cmd" in
     compose logs -f "$@"
     ;;
   *)
-    sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'
+    awk 'NR > 1 && /^#/ { sub(/^# ?/, ""); print; next } NR > 1 { exit }' "$0"
     ;;
 esac
