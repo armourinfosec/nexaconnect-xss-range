@@ -21,7 +21,7 @@ behaves. `mechanics.json` holds the same values, and each one gives the file it 
 | Victim run timeout | 45 000 ms | `services/validator/src/config.js` |
 | Step timeout | 10 000 ms | `services/validator/src/config.js` |
 | Browser context | new isolated context per run, 1366×900, service workers blocked | `services/validator/src/runner.js` |
-| Regression tests | 79 (vulnerable + secure per lab, 5 workflow and branding tests, 3 dashboard theme and branding tests, 2 address tests, 7 solve-notification tests) plus 39 launcher tests | `services/validator/tests`, `tests/test_*.py` |
+| Regression tests | 81 (vulnerable + secure per lab, 5 workflow and branding tests, 3 dashboard theme and branding tests, 2 address tests, 9 solve-notification tests) plus 39 launcher tests | `services/validator/tests`, `tests/test_*.py` |
 
 ## Environment and application
 
@@ -39,6 +39,7 @@ behaves. `mechanics.json` holds the same values, and each one gives the file it 
 | Value | Amount | Source |
 |---|---|---|
 | Solve messages in NexaConnect | On at start (and after `down`) | `services/dashboard/src/solve.js` |
+| Solve messages pill in NexaConnect | first launch only: every page of the browser tab that first opens the app | `services/dashboard/solve/notify.js` |
 | Replay window | 10 minutes, each lab's latest solve in NexaConnect's current instance only | `services/dashboard/src/solve.js` |
 | Store look per open stream | every 1 s | `services/dashboard/src/solve.js` |
 | Keepalive | every 15 s | `services/dashboard/src/solve.js` |

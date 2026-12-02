@@ -140,8 +140,11 @@ solve-notification script on it carries `data-lab`. Labs, Progress and Accounts 
 
 When the victim run solves a lab, the learner is told at once: in the academy always (toast, a banner on that
 lab's page, the tab title, desktop alerts once allowed), and inside NexaConnect behind an **On | Off** switch that
-starts On. The shared files `services/dashboard/solve/notify.js`, `notify-worker.js` and `notify.css` are copied
-unchanged from the range template and served as `/__solve/…` with `Cache-Control: max-age=3600`.
+starts On. NexaConnect shows a **Solve messages On | Off** pill only on its first launch in a browser, on every
+page of the tab that first opens it (`notify.js` remembers the launch in `localStorage` and marks that tab in
+`sessionStorage`); after that the switch is the academy's. The shared files `services/dashboard/solve/notify.js`,
+`notify-worker.js` and `notify.css` are copied unchanged from the range template and served as `/__solve/…`
+with `Cache-Control: max-age=3600`.
 `src/solve.js` implements the contract:
 
 | Request | Answer |
@@ -213,15 +216,20 @@ Progress pages have no light patches or horizontal scroll in the dark theme.
 `tests/app.spec.js` checks that every main page loads for each role without script errors or dialogs and
 without training wording, and exercises the ticket and messaging workflows.
 
-`tests/solve.spec.js` (`@solve`) covers the solve notification: the academy's toast, banner and switch; a solve
+`tests/solve.spec.js` (`@solve`) covers the solve notification: the academy's toast, banner and switch; the app's
+pill on every page of the tab that first opens NexaConnect in a fresh browser and in no tab opened after it, where
+a solve with the switch On still shows the toast and the banner; a solve
 reaching `/__solve/events` with no academy page open, with every field and `academy_url` on the requested
 address; replays (identical, current generation only, nothing after a reset); a solve and a switch change
 crossing between two academy processes on one volume; the shared files byte for byte on both origins; 16
 open streams not starving the academy or the app; the gateway's tag on HTML only with headers unchanged; and,
 with the switch On, one lab of every category still solved on the vulnerable build and not on the secure one,
 with the victim browser never requesting `/__solve/`. `./nexaconnect test` runs it against two throwaway
-academy containers on a throwaway volume and a throwaway gateway (no published ports), so the learner's
-progress and switch are not touched, and turns the switch On for the run if it was Off (then back).
+academy containers on a throwaway volume and a throwaway gateway (the range's image and `nginx.conf`, no
+published ports) on its own internal network, where `dashboard` is the first throwaway academy and
+`nexaconnect` a TCP relay to the range's app; the tests reach that gateway through the same relay. So the
+learner's progress and switch are not touched; the run only turns the range's switch On if it was Off (then
+back).
 `tests/test_solve_store.py` and `tests/test_gateway_solve.py` (host, real Docker) cover the switch's store and
 restart, and the gateway rules on the real `nginx.conf` against a stand-in upstream (HTML downloads, path
 pass-through, the per-client stream cap). Run everything with `./nexaconnect test`.

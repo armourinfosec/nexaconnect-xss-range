@@ -70,9 +70,11 @@ same password; see the dashboard's *Accounts* page.
    dashboard, then select **Run against the patched build** to confirm that the same exploit is neutralised.
 
 When a lab is solved you hear about it at once: a toast and a "Congratulations, you solved the lab!" banner in
-the academy, and the same inside NexaConnect while **Solve messages** is On (it starts On; switch it with the
-pill at the bottom left of NexaConnect, or on the lab and Progress pages of the academy). These messages never
-decide a solve: the victim browser reaches NexaConnect directly and never loads them.
+the academy, and the same inside NexaConnect while **Solve messages** is On. It starts On. The first time you
+open NexaConnect in a browser, a **Solve messages On | Off** pill sits at the bottom left of every page of that
+tab, so you can choose right away; after that NexaConnect shows no pill, and the switch is on the lab and
+Progress pages of the academy. These messages never decide a solve: the victim browser reaches NexaConnect
+directly and never loads them.
 
 ## Commands
 

@@ -4,7 +4,9 @@
 // `./nexaconnect test` starts throwaway containers for this file and removes them afterwards:
 //   SOLVE_DASHBOARD_URL, SOLVE_DASHBOARD_2_URL  two academy processes from the lab's image sharing one throwaway
 //                        volume, so solving labs here never changes the learner's progress or switch;
-//   SOLVE_GATEWAY_HOST   a gateway from the lab's image and nginx.conf that publishes no port.
+//   SOLVE_GATEWAY_HOST   a gateway from the lab's image and nginx.conf that publishes no port, in front of the
+//                        range's app and of the first throwaway academy (its /__solve/ goes there), so app pages
+//                        through it hear the solves recorded here.
 // The range's own academy (DASHBOARD_URL) is only read, except where a test says otherwise.
 import http from 'node:http';
 import crypto from 'node:crypto';
@@ -25,7 +27,7 @@ const TAG = '<script src="/__solve/notify.js" data-surface="app" defer></script>
 // sha256 of templates/solve-notification/notify.js, notify-worker.js and notify.css (tests/test_solve_store.py
 // checks the copies in services/dashboard/solve/ against the same values).
 const SHARED_SHA256 = {
-  'notify.js': '6a4386bfca8a0b703a87784b4e99f51f47af591b056f73a9a403714db373ee37',
+  'notify.js': '98f7cbcad094c62f59d181aba97bbdc74650737a7b17788ae46a799f0937c667',
   'notify-worker.js': '97b7ce59b12ccea525d2e997b9c9140bde80375817f9ffe52469717a2e057527',
   'notify.css': '30e2dd8e1f4d5ea42e90a3015691dff5fcc66545225e95f551b790e581d9e852'
 };
@@ -368,8 +370,9 @@ test('/__solve/ answers the same on both origins and serves the shared files byt
     expect(form.status, `${origin} form POST`).toBe(415);
     noCookieNoCors(form, `${origin} form POST`);
   }
-  // The app origin's /__solve/ is the range's own academy: same setting, and the stream is not buffered.
-  const real = await getSwitch(REAL_DASHBOARD);
+  // The app origin's /__solve/ is the academy behind the gateway (here the throwaway one): same setting, and
+  // the stream is not buffered.
+  const real = await getSwitch(SOLVE_DASHBOARD);
   expect(await getSwitch(APP_VIA_GATEWAY)).toEqual(real);
   for (const origin of [APP_VIA_GATEWAY, ACADEMY_VIA_GATEWAY]) {
     const stream = openStream(`${origin}/__solve/events`);
@@ -432,7 +435,8 @@ test('the gateway adds the script to app HTML pages only and leaves their header
     expect(proxied.text).not.toContain('/__solve/');
   }
 
-  // In a browser, signed in: the pill shows the range's switch, nothing opens a dialog, JSON has no tag.
+  // In a fresh browser, signed in, on the app's first launch: the pill shows the switch, nothing opens a dialog,
+  // JSON has no tag.
   const context = await browser.newContext({ baseURL: APP_VIA_GATEWAY });
   const page = await context.newPage();
   const dialogs = [];
@@ -448,7 +452,7 @@ test('the gateway adds the script to app HTML pages only and leaves their header
   await page.fill('#password', config.labPassword);
   await Promise.all([page.waitForURL((u) => !u.pathname.startsWith('/login')), page.click('#login-submit')]);
   await page.goto('/dashboard');
-  const real = await getSwitch(REAL_DASHBOARD);
+  const real = await getSwitch(SOLVE_DASHBOARD);
   const pill = page.locator('solve-notify .pill');
   await expect(pill).toBeVisible();
   await expect(pill).toContainText('Solve messages');
@@ -463,13 +467,107 @@ test('the gateway adds the script to app HTML pages only and leaves their header
   await context.close();
 });
 
+/** A fresh browser profile on NexaConnect through the gateway, recording dialogs and page errors of every tab. */
+async function freshBrowser(browser) {
+  const context = await browser.newContext({ baseURL: APP_VIA_GATEWAY });
+  const problems = [];
+  context.on('page', (page) => {
+    page.on('dialog', (d) => { problems.push(`dialog: ${d.message()}`); d.dismiss().catch(() => {}); });
+    page.on('pageerror', (e) => problems.push(`${page.url()}: ${e.message}`));
+  });
+  return { context, problems };
+}
+
+async function signIn(page) {
+  await page.goto('/login');
+  await page.fill('#email', 'alex.rivera');
+  await page.fill('#password', config.labPassword);
+  await Promise.all([page.waitForURL((u) => !u.pathname.startsWith('/login')), page.click('#login-submit')]);
+}
+
+const pillOf = (page) => page.locator('solve-notify .pill');
+const launchMarks = (page) => page.evaluate(() => ({
+  launched: localStorage.getItem('solve-notify:launched'), firstLaunch: sessionStorage.getItem('solve-notify:first-launch')
+}));
+
+/** The script has run on this page (it always adds its toasts host), and the pill is there or not. */
+async function expectPill(page, shown, where) {
+  await expect(page.locator('solve-notify'), `${where}: notify.js ran`).toHaveCount(1);
+  if (shown) {
+    await expect(pillOf(page), `${where}: pill`).toBeVisible();
+    await expect(pillOf(page)).toContainText('Solve messages');
+  } else {
+    await expect(pillOf(page), `${where}: no pill`).toHaveCount(0);
+  }
+}
+
+test('in a fresh browser the app shows its pill on every page of the first tab only @solve', async ({ browser }) => {
+  await controlRequest('/control/activate', { labId: null, profile: 'secure' });
+  const { context, problems } = await freshBrowser(browser);
+  const first = await context.newPage();
+
+  // The tab that first opens the app: its first page, a reload, and its other pages all show the pill.
+  await first.goto('/login');
+  await expectPill(first, true, 'first tab, first page');
+  expect(await launchMarks(first)).toEqual({ launched: '1', firstLaunch: '1' });
+  await first.reload();
+  await expectPill(first, true, 'first tab, reloaded');
+  await signIn(first);
+  await expectPill(first, true, `first tab, ${new URL(first.url()).pathname} after signing in`);
+  await first.goto('/projects');
+  await expectPill(first, true, 'first tab, /projects');
+
+  // A tab opened after it: the app has been launched before in this browser, so no pill on any of its pages.
+  const later = await context.newPage();
+  await later.goto('/dashboard');
+  await expectPill(later, false, 'later tab, /dashboard');
+  expect(await launchMarks(later)).toEqual({ launched: '1', firstLaunch: null });
+  await later.reload();
+  await expectPill(later, false, 'later tab, reloaded');
+  await later.goto('/projects');
+  await expectPill(later, false, 'later tab, /projects');
+
+  // The first tab keeps its pill.
+  await first.goto('/dashboard');
+  await expectPill(first, true, 'first tab, /dashboard again');
+  expect(problems).toEqual([]);
+  await context.close();
+});
+
+test('a later tab without the pill still shows the toast and the banner of a solve with the switch On @solve', async ({ browser }) => {
+  const lab = loadManifest('reflected-search');
+  if ((await getSwitch(SOLVE_DASHBOARD)).in_app !== true) expect((await setSwitch(SOLVE_DASHBOARD, true)).status).toBe(204);
+  // Launching resets NexaConnect and signs everyone out, so it comes before signing in.
+  await academyApi(SOLVE_DASHBOARD, `/api/labs/${lab.id}/launch`, { profile: 'vulnerable' });
+  const { context, problems } = await freshBrowser(browser);
+  const first = await context.newPage();
+  await signIn(first);
+  await expectPill(first, true, 'first tab');
+  const later = await context.newPage();
+  await later.goto('/dashboard');
+  await expectPill(later, false, 'later tab');
+
+  await later.bringToFront();
+  const verify = await academyApi(SOLVE_DASHBOARD, `/api/labs/${lab.id}/verify`, { deliveredUrl: `http://127.0.0.1:8280${lab.regression.deliver}` });
+  expect(verify.solvedNow, JSON.stringify(verify.result)).toBe(true);
+  await expect(later.locator('solve-notify .toast', { hasText: lab.title })).toContainText(`Lab solved: ${lab.title}`, { timeout: 5000 });
+  const banner = later.locator('solve-notify-banner .banner');
+  await expect(banner).toBeVisible();
+  await expect(banner).toContainText('Congratulations, you solved the lab!');
+  await expect(banner.locator('.lab')).toHaveText(lab.title);
+  await expect(banner.locator('a.academy')).toHaveAttribute('href', new RegExp(`^http://[^/]+:${ACADEMY_PORT}/labs/${lab.id}$`));
+  await expectPill(later, false, 'later tab after the solve');
+  expect(problems).toEqual([]);
+  await context.close();
+});
+
 test('the victim browser never gets the script and its verdict is unchanged with the switch On @solve', async ({ browser }) => {
   // `./nexaconnect test` turns the range's switch On for the whole run (and puts it back afterwards), so every
   // verdict in labs.spec.js was also reached with it On. Run on its own, this test turns it On itself.
-  const before = (await getSwitch(APP_VIA_GATEWAY)).in_app;
-  if (before !== true) expect((await setSwitch(APP_VIA_GATEWAY, true)).status).toBe(204);
+  const before = (await getSwitch(REAL_DASHBOARD)).in_app;
+  if (before !== true) expect((await setSwitch(REAL_DASHBOARD, true)).status).toBe(204);
   try {
-    expect(await getSwitch(APP_VIA_GATEWAY)).toEqual({ in_app: true });
+    expect(await getSwitch(REAL_DASHBOARD)).toEqual({ in_app: true });
 
     // Watch every request of every browser context (pages and workers) the runner opens.
     const requests = [];
@@ -503,6 +601,6 @@ test('the victim browser never gets the script and its verdict is unchanged with
     expect(new Set(documents), 'victim pages come straight from the app').toEqual(new Set([new URL(APP_DIRECT).origin]));
     expect(requests.filter((r) => new URL(r.url).pathname.startsWith('/__solve/')), 'the victim never loads the script or the worker').toEqual([]);
   } finally {
-    if (before !== true) await setSwitch(APP_VIA_GATEWAY, before);
+    if (before !== true) await setSwitch(REAL_DASHBOARD, before);
   }
 });

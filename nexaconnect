@@ -85,21 +85,61 @@ solve_switch() {
 
 SOLVE_TEST_ACADEMY=nexaconnect-test-academy
 SOLVE_TEST_ACADEMY_2=nexaconnect-test-academy-2
-SOLVE_TEST_GATEWAY=nexaconnect-test-gateway
+SOLVE_TEST_GATEWAY=nexaconnect-test-gateway          # what the tests reach: a relay to the throwaway gateway
+SOLVE_TEST_NGINX=nexaconnect-test-gateway-nginx      # the throwaway gateway itself
 SOLVE_TEST_VOLUME=nexaconnect-test-academy-data
+SOLVE_TEST_NETWORK=nexaconnect-test-solve
 
-# Throwaway containers for solve.spec.js, from the range's own images, configuration and lab network, with no
-# published port: two academy processes sharing a throwaway volume (instead of the progress volume, so the
-# learner's progress and switch are not touched) and a gateway.
+# A plain TCP relay: every "port=host:port" argument passes one port on, byte for byte.
+SOLVE_TEST_RELAY_JS='
+const net = require("net");
+for (const pair of process.argv.slice(1)) {
+  const [listen, target] = pair.split("=");
+  const [host, port] = target.split(":");
+  net.createServer((client) => {
+    const upstream = net.connect(Number(port), host);
+    const close = () => { client.destroy(); upstream.destroy(); };
+    client.on("error", close); upstream.on("error", close);
+    client.on("close", close); upstream.on("close", close);
+    client.pipe(upstream).pipe(client);
+  }).listen(Number(listen), "0.0.0.0");
+}'
+
+compose_field() {
+  printf '%s' "$1" | python3 -c "import json, sys; c = json.load(sys.stdin); print($2)" 2>/dev/null
+}
+
+# Throwaway containers for solve.spec.js, from the range's own images and configuration, with no published port:
+#  - two academy processes sharing a throwaway volume (not the progress volume, so the learner's progress and
+#    switch are not touched);
+#  - a gateway running the range's nginx.conf on its own internal network, where "dashboard" is the first
+#    throwaway academy (so solves recorded there reach app pages through the gateway) and "nexaconnect" is a
+#    relay to the range's app;
+#  - that relay, which the tests reach on the lab network as $SOLVE_TEST_GATEWAY:8080 and :8090.
 start_solve_test_containers() {
-  local origins name status
+  local config origins labnet dash_image gw_image app_ip nginx_ip name status
   solve_test_remove
-  origins="$(compose config --format json | python3 -c 'import json, sys; print(json.load(sys.stdin)["services"]["dashboard"]["environment"]["DASHBOARD_ORIGINS"])' 2>/dev/null)"
+  config="$(compose config --format json 2>/dev/null)"
+  origins="$(compose_field "$config" 'c["services"]["dashboard"]["environment"]["DASHBOARD_ORIGINS"]')"
+  labnet="$(compose_field "$config" 'c["networks"]["labnet"]["name"]')"
+  dash_image="$(compose_field "$config" 'c["services"]["dashboard"]["image"]')"
+  gw_image="$(compose_field "$config" 'c["services"]["gateway"]["image"]')"
+  docker network create --internal "$SOLVE_TEST_NETWORK" >/dev/null
   for name in "$SOLVE_TEST_ACADEMY" "$SOLVE_TEST_ACADEMY_2"; do
     compose run -d --rm --no-deps --name "$name" -v "$SOLVE_TEST_VOLUME:/data" \
       -e DASHBOARD_ORIGINS="$origins,http://$SOLVE_TEST_ACADEMY:4000,http://$SOLVE_TEST_ACADEMY_2:4000" dashboard >/dev/null
   done
-  compose run -d --rm --no-deps --name "$SOLVE_TEST_GATEWAY" gateway >/dev/null
+  docker network connect --alias dashboard "$SOLVE_TEST_NETWORK" "$SOLVE_TEST_ACADEMY" >/dev/null
+  docker run -d --rm --name "$SOLVE_TEST_NGINX" --network "$SOLVE_TEST_NETWORK" --read-only \
+    --tmpfs /tmp --tmpfs /var/cache/nginx --cap-drop ALL --cap-add CHOWN --cap-add SETGID --cap-add SETUID \
+    --security-opt no-new-privileges:true -v "$PWD/services/gateway/nginx.conf:/etc/nginx/nginx.conf:ro" \
+    "$gw_image" >/dev/null
+  app_ip="$(docker inspect -f "{{(index .NetworkSettings.Networks \"$labnet\").IPAddress}}" "$(compose ps -q app)" 2>/dev/null || true)"
+  nginx_ip="$(docker inspect -f "{{(index .NetworkSettings.Networks \"$SOLVE_TEST_NETWORK\").IPAddress}}" "$SOLVE_TEST_NGINX" 2>/dev/null || true)"
+  docker run -d --rm --name "$SOLVE_TEST_GATEWAY" --network "$labnet" --read-only --cap-drop ALL \
+    --security-opt no-new-privileges:true --no-healthcheck --entrypoint node "$dash_image" -e "$SOLVE_TEST_RELAY_JS" \
+    "3000=$app_ip:3000" "9100=$app_ip:9100" "8080=$nginx_ip:8080" "8090=$nginx_ip:8090" >/dev/null
+  docker network connect --alias nexaconnect "$SOLVE_TEST_NETWORK" "$SOLVE_TEST_GATEWAY" >/dev/null
   # Wait while a container is still starting; a missing or unhealthy one shows up in the tests' results.
   for name in "$SOLVE_TEST_ACADEMY" "$SOLVE_TEST_ACADEMY_2"; do
     for _ in $(seq 60); do
@@ -111,7 +151,8 @@ start_solve_test_containers() {
 }
 
 solve_test_remove() {
-  docker rm -f "$SOLVE_TEST_ACADEMY" "$SOLVE_TEST_ACADEMY_2" "$SOLVE_TEST_GATEWAY" >/dev/null 2>&1 || true
+  docker rm -f "$SOLVE_TEST_ACADEMY" "$SOLVE_TEST_ACADEMY_2" "$SOLVE_TEST_NGINX" "$SOLVE_TEST_GATEWAY" >/dev/null 2>&1 || true
+  docker network rm "$SOLVE_TEST_NETWORK" >/dev/null 2>&1 || true
   docker volume rm -f "$SOLVE_TEST_VOLUME" >/dev/null 2>&1 || true
 }
 
