@@ -25,6 +25,10 @@
 | I solved the lab in my browser but verification fails | Stored payloads must exist in the **current** lab instance. Relaunching or resetting wipes them; repeat the exploit after the last launch. |
 | Patched build shows "no execution" immediately | Launching the patched build resets the database. Repeat your exploit first, then run the check. |
 | `document.domain` is `nexaconnect` in the result | Expected: the victim browser reaches the app through the internal hostname `nexaconnect` (see architecture.md). |
+| No "Congratulations" banner in NexaConnect | The **Solve messages** pill (bottom left in NexaConnect) or **Solve message in NexaConnect** (lab page, Progress page) is Off. A solve while Off never pops up later; the academy always shows it. |
+| A solve is not shown again after a reset | Expected: a launch or reset undoes the earlier solve, so pages opened afterwards are not told about it. Solve the lab again. |
+| `/__solve/…` requests in your proxy history | They come from the training side (the solve messages), not from NexaConnect. Leave them out of scope. |
+| *Desktop alerts need 127.0.0.1* | Browsers allow desktop notifications only on `http://127.0.0.1` (and `localhost`). Open the academy there to allow them. |
 
 ## NexaConnect
 

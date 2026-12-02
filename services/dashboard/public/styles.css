@@ -272,3 +272,7 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 13.5px; }
   .tbl.progress-tbl td { border-bottom: 0; padding: 0; }
   .tbl.progress-tbl td:nth-child(2) { flex: 1 1 calc(100% - 40px); min-width: 0; overflow-wrap: anywhere; }
 }
+/* Solve notification switch (academy-layout.md, "Solve notification"). */
+.solve-switch { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.solve-switch .btn { padding: 4px 12px; }
+.solve-switch .btn[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }

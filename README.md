@@ -69,6 +69,11 @@ same password; see the dashboard's *Accounts* page.
 4. Read the data flow, root cause, remediation and the **vulnerable vs secure source code** shown in the
    dashboard, then select **Run against the patched build** to confirm that the same exploit is neutralised.
 
+When a lab is solved you hear about it at once: a toast and a "Congratulations, you solved the lab!" banner in
+the academy, and the same inside NexaConnect while **Solve messages** is On (it starts On; switch it with the
+pill at the bottom left of NexaConnect, or on the lab and Progress pages of the academy). These messages never
+decide a solve: the victim browser reaches NexaConnect directly and never loads them.
+
 ## Commands
 
 | Command | Purpose |
@@ -96,6 +101,7 @@ services/app/               NexaConnect — Node.js 24, Express 5, EJS SSR, Reac
   src/client                      browser code, bundled per lab by scripts/build-client.mjs
   lab-registry.json               lab ids known to the app
 services/dashboard/         XSS Academy training dashboard
+  solve/                          shared solve-notification files (served as /__solve/…; copied unchanged)
 services/validator/         Playwright + Chromium validator API and regression tests
 services/gateway/           nginx configuration (127.0.0.1:8280 → app, 127.0.0.1:8290 → dashboard)
 docs/                       documentation

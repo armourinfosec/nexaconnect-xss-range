@@ -3,6 +3,11 @@
 'use strict';
 
 const view = document.getElementById('view');
+// Solve-notification controls (On | Off switch, Desktop alerts). They live in index.html so that notify.js,
+// which wires them once at load, keeps handling them; pages move the same nodes in and park them again.
+const solveHome = document.getElementById('solve-controls-home');
+const solveNodes = solveHome ? [solveHome.querySelector('[data-solve-switch]'), solveHome.querySelector('[data-solve-desktop]')].filter(Boolean) : [];
+function parkSolveControls() { if (solveHome) solveHome.append(...solveNodes); }
 const envEl = document.getElementById('env-status');
 const filters = { category: 'all', difficulty: 'all', status: 'all', q: '' };
 
@@ -64,7 +69,8 @@ function renderEnv(env, appOrigin, labs) {
 
 function setActiveNav() {
   const route = location.hash || '#/';
-  document.querySelectorAll('.top-links a').forEach((a) => a.classList.toggle('active', a.getAttribute('href') === route || (a.getAttribute('href') === '#/' && route.startsWith('#/labs'))));
+  // The links point at /#/… so that leaving a lab's own page (/labs/<id>) loads the main document again.
+  document.querySelectorAll('.top-links a').forEach((a) => a.classList.toggle('active', (a.hash || '#/') === route || (a.hash === '#/' && route.startsWith('#/labs'))));
 }
 
 // ---------- Catalog ----------
@@ -95,7 +101,7 @@ function barLine(label, solved, total) {
 
 function labCard(lab, env) {
   const active = env.app?.activeLab === lab.id;
-  return h('a', { class: 'card lab-card', href: `#/labs/${lab.id}`, 'data-lab': lab.id },
+  return h('a', { class: 'card lab-card', href: `/labs/${lab.id}`, 'data-lab': lab.id },
     h('div', { class: 'row between' }, h('span', { class: 'lab-num' }, `LAB ${String(lab.order).padStart(2, '0')}`),
       h('span', { class: 'meta' }, active ? badge('b-active', 'Running') : null, badge(`b-${lab.status}`, STATUS[lab.status]))),
     h('h3', {}, lab.title),
@@ -177,6 +183,8 @@ async function renderLab(id) {
   const running = env.app?.activeLab === lab.id;
   const profile = running ? env.app.profile : null;
   const resultBox = h('div', { id: 'verify-result', style: 'margin-top:12px' });
+  const statusBadge = badge(`b-${progress.status}`, STATUS[progress.status]);
+  statusBadge.id = 'lab-status';
 
   async function act(button, fn) {
     const label = button.textContent;
@@ -195,7 +203,8 @@ async function renderLab(id) {
     try {
       const payload = await api(`/api/labs/${lab.id}/verify`, { deliveredUrl: urlInput.value });
       resultBox.replaceChildren(resultPanel(payload));
-      if (payload.solvedNow) toast('Lab solved!');
+      // The solve itself is announced by the shared solve notification; the badge updates in place.
+      if (payload.solvedNow) { statusBadge.className = 'badge b-solved'; statusBadge.textContent = STATUS.solved; }
     } catch (err) {
       resultBox.replaceChildren(h('div', { class: 'result err' }, err.message));
     }
@@ -207,6 +216,7 @@ async function renderLab(id) {
       h('p', { class: 'small muted' }, running ? (profile === 'vulnerable' ? 'Running: vulnerable build.' : 'Running: patched (secure) build on a fresh database. Repeat your exploit in NexaConnect, then run the check to confirm the fix holds.') : 'Not running. Launching resets NexaConnect to a fresh database and signs everyone out.')),
     launchBtn, secureBtn, resetBtn,
     h('a', { class: 'btn btn-secondary btn-block', href: `${appOrigin}/login`, target: '_blank', rel: 'noopener noreferrer' }, 'Open NexaConnect ↗'),
+    ...solveNodes,
     h('hr', { class: 'rule' }),
     h('div', {}, h('h2', {}, lab.delivery === 'url' ? 'Deliver an exploit link' : 'Check your solution'),
       h('p', { class: 'small muted' }, lab.delivery === 'url'
@@ -252,9 +262,9 @@ async function renderLab(id) {
 
   view.replaceChildren(
     h('div', { class: 'lab-head' },
-      h('div', { class: 'crumbs' }, h('a', { href: '#/' }, 'Labs'), ` / ${lab.categoryName} / LAB ${String(lab.order).padStart(2, '0')}`),
+      h('div', { class: 'crumbs' }, h('a', { href: '/#/' }, 'Labs'), ` / ${lab.categoryName} / LAB ${String(lab.order).padStart(2, '0')}`),
       h('h1', {}, lab.title),
-      h('div', { class: 'row' }, badge(`b-${progress.status}`, STATUS[progress.status]), badge('b-cat', lab.categoryName), badge(`b-${lab.difficulty}`, DIFF[lab.difficulty]),
+      h('div', { class: 'row' }, statusBadge, badge('b-cat', lab.categoryName), badge(`b-${lab.difficulty}`, DIFF[lab.difficulty]),
         badge('b-cwe', lab.cwe.primary), ...(lab.cwe.related || []).map((r) => h('span', { class: 'badge b-cwe', title: r.name }, r.id)),
         progress.solvedAt ? h('span', { class: 'small muted' }, `Solved ${new Date(progress.solvedAt).toLocaleString()}`) : null)),
     h('div', { class: 'grid cols-2' },
@@ -274,8 +284,8 @@ async function renderLab(id) {
             h('tbody', {}, ...data.accounts.filter((a) => a.involved).map((a) => h('tr', {}, h('td', {}, h('code', {}, a.username)), h('td', {}, h('code', {}, a.password)), h('td', {}, a.username === lab.completion.victim && a.username !== 'alex.rivera' ? `${a.name} — victim` : a.username === lab.completion.victim ? 'You (attacker and viewer)' : 'You (attacker)')))))),
         details,
         h('div', { class: 'row between' },
-          lab.previous ? h('a', { class: 'btn btn-secondary', href: `#/labs/${lab.previous}` }, '← Previous lab') : h('span'),
-          lab.next ? h('a', { class: 'btn btn-secondary', href: `#/labs/${lab.next}` }, 'Next lab →') : h('span'))),
+          lab.previous ? h('a', { class: 'btn btn-secondary', href: `/labs/${lab.previous}` }, '← Previous lab') : h('span'),
+          lab.next ? h('a', { class: 'btn btn-secondary', href: `/labs/${lab.next}` }, 'Next lab →') : h('span'))),
       controlCard));
   window.scrollTo(0, 0);
 }
@@ -298,10 +308,11 @@ async function renderProgress() {
       } }, 'Reset all progress')),
     h('div', { class: 'card card-pad table-scroll' },
       h('table', { class: 'tbl progress-tbl' }, h('thead', {}, h('tr', {}, h('th', {}, '#'), h('th', {}, 'Lab'), h('th', { class: 'col-category' }, 'Category'), h('th', {}, 'Difficulty'), h('th', {}, 'Status'))),
-        h('tbody', {}, ...data.labs.map((l) => h('tr', {}, h('td', { class: 'lab-num' }, String(l.order).padStart(2, '0')), h('td', {}, h('a', { href: `#/labs/${l.id}` }, l.title)),
+        h('tbody', {}, ...data.labs.map((l) => h('tr', {}, h('td', { class: 'lab-num' }, String(l.order).padStart(2, '0')), h('td', {}, h('a', { href: `/labs/${l.id}` }, l.title)),
           h('td', { class: 'col-category' }, l.categoryName), h('td', {}, badge(`b-${l.difficulty}`, DIFF[l.difficulty])), h('td', {}, badge(`b-${l.status}`, STATUS[l.status]))))))),
     h('div', { class: 'row', style: 'margin-top:14px' },
-      h('button', { class: 'btn btn-secondary', type: 'button', onclick: async () => { await api('/api/environment/stop', {}); toast('All labs stopped: NexaConnect now runs every secure implementation.'); renderProgress(); } }, 'Stop running lab (secure mode)')));
+      h('button', { class: 'btn btn-secondary', type: 'button', onclick: async () => { await api('/api/environment/stop', {}); toast('All labs stopped: NexaConnect now runs every secure implementation.'); renderProgress(); } }, 'Stop running lab (secure mode)'),
+      ...solveNodes));
 }
 
 async function renderAccounts() {
@@ -317,11 +328,16 @@ async function renderAccounts() {
 // ---------- Router ----------
 
 async function route() {
+  parkSolveControls();
   setActiveNav();
   const hash = location.hash || '#/';
+  const labPath = location.pathname.match(/^\/labs\/([a-z0-9-]+)\/?$/);
+  const labHash = hash.match(/^#\/labs\/([a-z0-9-]+)$/);
   try {
-    const lab = hash.match(/^#\/labs\/([a-z0-9-]+)$/);
-    if (lab) await renderLab(lab[1]);
+    // A lab's page is its own document (/labs/<id>), so its solve notification knows the lab. Older
+    // #/labs/<id> links go there; on a lab page, the other hash routes render in place.
+    if (labHash && labHash[1] !== labPath?.[1]) { location.replace(`/labs/${labHash[1]}`); return; }
+    if (labPath && (!location.hash || labHash)) await renderLab(labPath[1]);
     else if (hash === '#/progress') await renderProgress();
     else if (hash === '#/accounts') await renderAccounts();
     else await renderCatalog();

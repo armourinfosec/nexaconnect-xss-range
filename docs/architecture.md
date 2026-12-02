@@ -133,6 +133,48 @@ element that `app.js` re-renders. The page follows the OS colour scheme until th
 the choice is kept in `localStorage` (`academy-theme`). Markup and scripts carry no raw colours (the progress
 ring uses the `ring-track` and `ring-fill` classes).
 
+A lab's page is its own document, `/labs/<lab-id>` (old `#/labs/<lab-id>` links redirect there), so that the
+solve-notification script on it carries `data-lab`. Labs, Progress and Accounts stay hash routes.
+
+### Solve notification (`/__solve/`)
+
+When the victim run solves a lab, the learner is told at once: in the academy always (toast, a banner on that
+lab's page, the tab title, desktop alerts once allowed), and inside NexaConnect behind an **On | Off** switch that
+starts On. The shared files `services/dashboard/solve/notify.js`, `notify-worker.js` and `notify.css` are copied
+unchanged from the range template and served as `/__solve/…` with `Cache-Control: max-age=3600`.
+`src/solve.js` implements the contract:
+
+| Request | Answer |
+|---|---|
+| `GET /__solve/notify.js`, `notify-worker.js`, `notify.css` | the shared files |
+| `GET /__solve/settings` | `{"in_app": true}` or `false` |
+| `POST /__solve/settings` (JSON `{"in_app": false}`) | `204`; another content type `415`, a body without a boolean `400` |
+| `GET /__solve/events` | an event stream: `settings` on connect, then the replay, then live `solved` and `settings` events and a keepalive every 15 s |
+
+* **Announcing, not deciding.** A solve is recorded only where it always was: `POST /api/labs/:id/verify`
+  when the validator reports one on the vulnerable build. Nothing else (no timer) records solves.
+* **Store.** The switch (`solve-settings.json`) and each lab's latest solve (`solves.json`: generation, title,
+  `solved_at` and the NexaConnect instance id it happened in) sit next to `progress.json` on the progress
+  volume. They survive `stop`, `up` and every reset; `down` removes them (switch back to On, generations start
+  again). Streams read the files about once a second, so an academy process sharing the volume hears a solve
+  or switch change made through another.
+* **Generations.** NexaConnect's instance id changes on every launch or reset. The first solve of a lab in a
+  new instance is a new generation and is announced; checking again in the same instance announces nothing.
+* **Replay.** On connect, each lab's latest solve of the last 10 minutes is sent again, oldest first, only if it
+  happened in NexaConnect's current instance (a launch or reset has not undone it), with the same `solved_at`.
+* **`academy_url`** follows the address the page was opened on (`localhost`, `127.0.0.1` or the address given to
+  `up`), on the academy's port.
+* `/__solve/` sits before the academy's same-origin checks: no token, no cookie, no CORS headers. JSON-only
+  `POST` keeps a plain form on another site from flipping the switch.
+
+The gateway proxies the app origin's `/__solve/` to the academy (`location ^~ /__solve/`, plus
+`location = /__solve/events` capped at 20 streams per client, unbuffered) and adds
+`<script src="/__solve/notify.js" data-surface="app" defer></script>` before the first `</body>` of every HTML
+response from the app, except HTML sent as a download (`Content-Disposition: attachment`). JSON, scripts and
+other responses, and every header (the Content-Security-Policy included), pass unchanged; the app's code is
+not touched. The validator's victim browser reaches the app directly as `http://nexaconnect:3000`, never
+through the gateway, so it never loads the script and its verdicts cannot change.
+
 ## Validator (services/validator)
 
 `src/runner.js` drives Chromium through Playwright.
@@ -169,8 +211,20 @@ theme toggle survives route changes, status refreshes and reloads without CSP er
 Progress pages have no light patches or horizontal scroll in the dark theme.
 
 `tests/app.spec.js` checks that every main page loads for each role without script errors or dialogs and
-without training wording, and exercises the ticket and messaging workflows. Run everything with
-`./nexaconnect test`.
+without training wording, and exercises the ticket and messaging workflows.
+
+`tests/solve.spec.js` (`@solve`) covers the solve notification: the academy's toast, banner and switch; a solve
+reaching `/__solve/events` with no academy page open, with every field and `academy_url` on the requested
+address; replays (identical, current generation only, nothing after a reset); a solve and a switch change
+crossing between two academy processes on one volume; the shared files byte for byte on both origins; 16
+open streams not starving the academy or the app; the gateway's tag on HTML only with headers unchanged; and,
+with the switch On, one lab of every category still solved on the vulnerable build and not on the secure one,
+with the victim browser never requesting `/__solve/`. `./nexaconnect test` runs it against two throwaway
+academy containers on a throwaway volume and a throwaway gateway (no published ports), so the learner's
+progress and switch are not touched, and turns the switch On for the run if it was Off (then back).
+`tests/test_solve_store.py` and `tests/test_gateway_solve.py` (host, real Docker) cover the switch's store and
+restart, and the gateway rules on the real `nginx.conf` against a stand-in upstream (HTML downloads, path
+pass-through, the per-client stream cap). Run everything with `./nexaconnect test`.
 
 ## Lab manifest format
 

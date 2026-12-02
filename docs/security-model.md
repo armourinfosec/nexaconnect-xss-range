@@ -26,6 +26,12 @@ untrusted users. The lab is single-trainee and local.
   every machine that can reach the address can then reach the vulnerable range.
 * The gateway proxies only NexaConnect (`<bound address>:8280` → `app:3000`) and the dashboard (`<bound address>:8290` → `dashboard:4000`). The
   app's lab-control port (9100) and the validator (7000) are reachable only inside `labnet`.
+* Solve notification: on the app's address the gateway also proxies `/__solve/` to the dashboard and adds one
+  same-origin `<script src="/__solve/notify.js">` tag to the app's HTML pages (not to downloads, JSON or other
+  responses). It changes no header, so the app's Content-Security-Policy and its absence on most pages are
+  exactly as before. `/__solve/` needs no login because it changes nothing but these messages; its only write,
+  the On | Off switch, accepts JSON only, so a plain form on another site cannot change it. Event streams are
+  capped at 20 per client. The victim browser never goes through the gateway and never loads the script.
 * All containers drop every Linux capability (nginx adds back `CHOWN`, `SETUID`, `SETGID`), run with
   `no-new-privileges`, run as non-root users (except the nginx master process), and app, dashboard and gateway use
   read-only root filesystems with tmpfs scratch space. The app's database lives on a tmpfs.

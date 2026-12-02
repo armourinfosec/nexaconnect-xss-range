@@ -75,13 +75,17 @@ After changing `.env`, run `./nexaconnect up` again.
 ./nexaconnect test
 ```
 
-This first runs 31 launcher tests on the host (the `up [address]` switch: loopback by default, bad addresses
-refused without starting anything, `.env` never changed, and the compose bindings; plus the test summary
-itself and a check that every test file is part of the run), then 72 Playwright tests in
-the lab network (about 3 minutes): for each of the 31 labs the reference exploit must execute on the vulnerable
-build and must not execute on the secure build, plus five business workflow and branding tests (NexaConnect
-never shows the Armour Infosec brand), three dashboard theme and branding tests (`--grep @dashboard`) and two
-address tests (`--grep @address`). Reports are written to `reports/results.json` and `reports/html/index.html`. To run one lab:
+This first runs 39 launcher tests on the host (the `up [address]` switch: loopback by default, bad addresses
+refused without starting anything, `.env` never changed, and the compose bindings; the test summary itself and
+a check that every test file is part of the run; the solve-notification switch and the gateway's solve rules,
+in throwaway containers), then 79 Playwright tests in the lab network (about 4 minutes): for each of the 31
+labs the reference exploit must execute on the vulnerable build and must not execute on the secure build, plus
+five business workflow and branding tests (NexaConnect never shows the Armour Infosec brand), three dashboard
+theme and branding tests (`--grep @dashboard`), two address tests (`--grep @address`) and seven
+solve-notification tests (`--grep @solve`). The solve tests use two throwaway academy containers and a throwaway
+gateway that publish nothing and are removed afterwards, so your progress stays as it is. Every verdict is
+reached with **Solve message in NexaConnect** On: if you had switched it Off, the run turns it On and back Off
+at the end. Reports are written to `reports/results.json` and `reports/html/index.html`. To run one lab:
 `./nexaconnect test --grep dom-files-hash-route`.
 
 The run ends with a summary of both suites and one total line:
@@ -89,9 +93,9 @@ The run ends with a summary of both suites and one total line:
 ```
 Test summary
   Suite                         Passed  Failed  Skipped
-  Launcher (unittest)               31       0        0
-  Playwright (lab network)          72       0        0
-TOTAL: 103 passed, 0 failed, 0 skipped
+  Launcher (unittest)               39       0        0
+  Playwright (lab network)          79       0        0
+TOTAL: 118 passed, 0 failed, 0 skipped
 ALL TEST SUITES PASSED: every test ran and passed, nothing was skipped.
 ```
 

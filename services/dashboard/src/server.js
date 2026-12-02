@@ -11,6 +11,7 @@ import express from 'express';
 import yaml from 'js-yaml';
 import { marked } from 'marked';
 import sanitizeHtml from 'sanitize-html';
+import { createSolveFeed } from './solve.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(here, '..');
@@ -171,6 +172,33 @@ app.use((req, res, next) => {
   next();
 });
 app.get('/healthz', (req, res) => res.json({ ok: true, labs: LABS.length }));
+
+// Solve notification (/__solve/): served here for the academy, and proxied by the gateway for NexaConnect.
+const solveFeed = createSolveFeed({
+  dataDir: config.dataDir,
+  solveDir: path.join(ROOT, 'solve'),
+  allowedOrigins: config.allowedOrigins,
+  // A launch or reset gives NexaConnect a new instance id; only solves of the current one are replayed.
+  currentInstance: async () => {
+    const res = await fetch(`${config.controlUrl}/control/state`, {
+      headers: { 'X-Lab-Control-Token': config.controlToken }, signal: AbortSignal.timeout(3000)
+    });
+    return res.ok ? (await res.json()).instanceId || null : null;
+  }
+});
+app.use(solveFeed.router);
+
+// Each lab's page is its own document so its solve-notification script carries data-lab (the script reads it
+// once, at load). The rest of the academy keeps its hash routes; old #/labs/<id> links redirect here.
+const INDEX_HTML = fs.readFileSync(path.join(ROOT, 'public', 'index.html'), 'utf8');
+const NOTIFY_TAG = '<script src="/__solve/notify.js" data-surface="academy" defer></script>';
+if (!INDEX_HTML.includes(NOTIFY_TAG)) throw new Error('public/index.html must load /__solve/notify.js');
+app.get('/labs/:id', (req, res, next) => {
+  const lab = LAB_BY_ID.get(req.params.id);
+  if (!lab) return next();
+  res.type('html').send(INDEX_HTML.replace(NOTIFY_TAG, `<script src="/__solve/notify.js" data-surface="academy" data-lab="${lab.id}" defer></script>`));
+});
+
 app.use(express.static(path.join(ROOT, 'public'), { index: 'index.html', maxAge: 0 }));
 app.use(express.json({ limit: '20kb' }));
 
@@ -309,6 +337,8 @@ app.post('/api/labs/:id/verify', async (req, res) => {
       p.evidence = result.executions.find((e) => e.originMatches && e.routeMatches) || null;
     }
   });
+  // Announce the solve to every open academy and app page (the verdict above is unchanged by this).
+  if (solvedNow) solveFeed.recordSolve(lab.id, lab.title, state.instanceId);
   res.json({ result, profile: state.profile, solvedNow, progress });
 });
 

@@ -19,11 +19,11 @@
     { "name": "victim step timeout", "group": "validation", "value": 10000, "unit": "ms", "source": "services/validator/src/config.js (stepTimeoutMs)" },
     { "name": "victim browser viewport", "group": "validation", "value": "1366x900", "unit": "px", "source": "services/validator/src/runner.js (newIsolatedContext)" },
     { "name": "browser context per run", "group": "validation", "value": "new isolated context", "source": "services/validator/src/runner.js (newIsolatedContext)" },
-    { "name": "regression tests", "group": "validation", "value": 72, "unit": "tests", "source": "services/validator/tests (2 per lab + 5 workflow and branding tests + 3 dashboard theme and branding tests + 2 address tests)" },
+    { "name": "regression tests", "group": "validation", "value": 79, "unit": "tests", "source": "services/validator/tests (2 per lab + 5 workflow and branding tests + 3 dashboard theme and branding tests + 2 address tests + 7 solve-notification tests)" },
     { "name": "app port", "group": "environment", "value": 8280, "unit": "port", "source": "docker-compose.yml (APP_PORT)" },
     { "name": "dashboard port", "group": "environment", "value": 8290, "unit": "port", "source": "docker-compose.yml (DASHBOARD_PORT)" },
     { "name": "bind address", "group": "environment", "value": "127.0.0.1", "source": "docker-compose.yml (BIND_ADDRESS default; ./nexaconnect up <address> overrides it for one run)" },
-    { "name": "launcher tests", "group": "validation", "value": 31, "unit": "tests", "source": "tests/test_launcher.py, tests/test_test_summary.py" },
+    { "name": "launcher tests", "group": "validation", "value": 39, "unit": "tests", "source": "tests/test_launcher.py, tests/test_test_summary.py, tests/test_solve_store.py, tests/test_gateway_solve.py" },
     { "name": "lab network internet access", "group": "environment", "value": false, "source": "docker-compose.yml (labnet internal: true)" },
     { "name": "client bundle variants", "group": "environment", "value": 12, "unit": "variants", "source": "services/app/scripts/build-client.mjs" },
     { "name": "session lifetime", "group": "application", "value": 12, "unit": "hours", "source": "services/app/src/config.js (sessionTtlHours)" },
@@ -31,6 +31,13 @@
     { "name": "session cookie HttpOnly", "group": "application", "value": true, "source": "services/app/src/lib/auth.js (createSession)" },
     { "name": "synthetic accounts", "group": "seed data", "value": 14, "unit": "users", "source": "services/app/db/seed.sql" },
     { "name": "teams", "group": "seed data", "value": 5, "unit": "teams", "source": "services/app/db/seed.sql" },
-    { "name": "projects", "group": "seed data", "value": 9, "unit": "projects", "source": "services/app/db/seed.sql" }
+    { "name": "projects", "group": "seed data", "value": 9, "unit": "projects", "source": "services/app/db/seed.sql" },
+    { "name": "solve messages in app at start", "group": "solve notification", "value": true, "source": "services/dashboard/src/solve.js (in_app default)" },
+    { "name": "solve replay window", "group": "solve notification", "value": 10, "unit": "minutes", "source": "services/dashboard/src/solve.js (REPLAY_MS)" },
+    { "name": "solve store poll interval", "group": "solve notification", "value": 1, "unit": "seconds", "source": "services/dashboard/src/solve.js (POLL_MS)" },
+    { "name": "solve stream keepalive", "group": "solve notification", "value": 15, "unit": "seconds", "source": "services/dashboard/src/solve.js (KEEPALIVE_MS)" },
+    { "name": "solve toast duration", "group": "solve notification", "value": 10, "unit": "seconds", "source": "services/dashboard/solve/notify.js (TOAST_MS)" },
+    { "name": "solve streams per client", "group": "solve notification", "value": 20, "unit": "streams", "source": "services/gateway/nginx.conf (limit_conn solve_streams)" },
+    { "name": "solve files cache lifetime", "group": "solve notification", "value": 3600, "unit": "seconds", "source": "services/dashboard/src/solve.js (STATIC_CACHE)" }
   ]
 }

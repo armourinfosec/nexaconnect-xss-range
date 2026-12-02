@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Summary of `./nexaconnect test`: passed, failed and skipped counts for every suite, and one TOTAL line.
 
-    python3 tools/test_summary.py --unittest reports/launcher-results.json --unittest-exit 0 \\
+    python3 tools/summarise_tests.py --unittest reports/launcher-results.json --unittest-exit 0 \\
         --playwright reports/results.json --playwright-exit 0 [--full]
 
 The run is green only when nothing failed and nothing was skipped. A suite that crashed, exited non-zero,

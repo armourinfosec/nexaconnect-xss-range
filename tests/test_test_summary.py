@@ -1,4 +1,4 @@
-"""Tests for the summary of `./nexaconnect test` (tools/test_summary.py) and for test discovery.
+"""Tests for the summary of `./nexaconnect test` (tools/summarise_tests.py) and for test discovery.
 
 The run may only report "ALL TEST SUITES PASSED" and exit 0 when every test of both suites ran and passed:
 nothing failed, nothing was skipped, nothing flaky, no crashed or unreadable suite.
@@ -13,7 +13,7 @@ import unittest
 from pathlib import Path
 
 APP = Path(__file__).resolve().parent.parent
-SUMMARY = APP / "tools" / "test_summary.py"
+SUMMARY = APP / "tools" / "summarise_tests.py"
 SPEC_FILES = sorted(p.name for p in (APP / "services" / "validator" / "tests").glob("*.spec.js"))
 UNIT_FILES = sorted(p.stem for p in (APP / "tests").glob("test_*.py"))
 
@@ -191,7 +191,7 @@ class TestCommandWiringTests(unittest.TestCase):
         (self.lab / "tools").mkdir(parents=True)
         (self.lab / "tests").mkdir()
         (self.lab / "services" / "validator" / "tests").mkdir(parents=True)
-        for rel in ("nexaconnect", ".env.example", "tools/run_unittests.py", "tools/test_summary.py"):
+        for rel in ("nexaconnect", ".env.example", "tools/run_unittests.py", "tools/summarise_tests.py"):
             shutil.copy2(APP / rel, self.lab / rel)
         (self.lab / "tests" / "test_sample.py").write_text(
             "import unittest\n\nclass Sample(unittest.TestCase):\n    def test_one(self):\n        self.assertTrue(True)\n")
