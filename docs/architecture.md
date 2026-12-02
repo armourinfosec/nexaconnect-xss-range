@@ -142,7 +142,9 @@ When the victim run solves a lab, the learner is told at once: in the academy al
 lab's page, the tab title, desktop alerts once allowed), and inside NexaConnect behind an **On | Off** switch that
 starts On. NexaConnect shows a **Solve messages On | Off** pill only on its first launch in a browser, on every
 page of the tab that first opens it (`notify.js` remembers the launch in `localStorage` and marks that tab in
-`sessionStorage`); after that the switch is the academy's. The shared files `services/dashboard/solve/notify.js`,
+`sessionStorage`). Picking On or Off in the pill sets the switch and removes the pill, and `notify.js` clears
+that tab's `sessionStorage` mark, so it does not come back on the tab's other pages or reloads; after that the
+switch is the academy's. The shared files `services/dashboard/solve/notify.js`,
 `notify-worker.js` and `notify.css` are copied unchanged from the range template and served as `/__solve/…`
 with `Cache-Control: max-age=3600`.
 `src/solve.js` implements the contract:
@@ -218,7 +220,9 @@ without training wording, and exercises the ticket and messaging workflows.
 
 `tests/solve.spec.js` (`@solve`) covers the solve notification: the academy's toast, banner and switch; the app's
 pill on every page of the tab that first opens NexaConnect in a fresh browser and in no tab opened after it, where
-a solve with the switch On still shows the toast and the banner; a solve
+a solve with the switch On still shows the toast and the banner; picking Off in the pill turning the switch Off and
+removing the pill for good in that tab (reloads and other pages included); picking On in it removing the pill too,
+with a solve then still showing the toast and the banner; a solve
 reaching `/__solve/events` with no academy page open, with every field and `academy_url` on the requested
 address; replays (identical, current generation only, nothing after a reset); a solve and a switch change
 crossing between two academy processes on one volume; the shared files byte for byte on both origins; 16

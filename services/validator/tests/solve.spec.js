@@ -27,7 +27,7 @@ const TAG = '<script src="/__solve/notify.js" data-surface="app" defer></script>
 // sha256 of templates/solve-notification/notify.js, notify-worker.js and notify.css (tests/test_solve_store.py
 // checks the copies in services/dashboard/solve/ against the same values).
 const SHARED_SHA256 = {
-  'notify.js': '98f7cbcad094c62f59d181aba97bbdc74650737a7b17788ae46a799f0937c667',
+  'notify.js': '018f1ba786dbdccce6cf6cb3b19c01d88e86242e78377171a55fd3aa28f40353',
   'notify-worker.js': '97b7ce59b12ccea525d2e997b9c9140bde80375817f9ffe52469717a2e057527',
   'notify.css': '30e2dd8e1f4d5ea42e90a3015691dff5fcc66545225e95f551b790e581d9e852'
 };
@@ -559,6 +559,71 @@ test('a later tab without the pill still shows the toast and the banner of a sol
   await expectPill(later, false, 'later tab after the solve');
   expect(problems).toEqual([]);
   await context.close();
+});
+
+test('picking Off in the pill turns the switch Off and the pill goes for good in that tab @solve', async ({ browser }) => {
+  await controlRequest('/control/activate', { labId: null, profile: 'secure' });
+  if ((await getSwitch(SOLVE_DASHBOARD)).in_app !== true) expect((await setSwitch(SOLVE_DASHBOARD, true)).status).toBe(204);
+  const { context, problems } = await freshBrowser(browser);
+  try {
+    const first = await context.newPage();
+    await first.goto('/login');
+    await expectPill(first, true, 'first tab, first page');
+    await expect(pillOf(first).locator('.pill-btn', { hasText: 'On' })).toHaveAttribute('aria-pressed', 'true');
+
+    await pillOf(first).locator('.pill-btn', { hasText: 'Off' }).click();
+    await expect.poll(() => getSwitch(APP_VIA_GATEWAY), { message: 'GET /__solve/settings after Off' }).toEqual({ in_app: false });
+    await expectPill(first, false, 'first tab right after picking Off');
+    expect(await launchMarks(first)).toEqual({ launched: '1', firstLaunch: null });
+
+    // It does not come back on that tab: not on a reload, not on its other pages.
+    await first.reload();
+    await expectPill(first, false, 'first tab reloaded');
+    await signIn(first);
+    await expectPill(first, false, `first tab, ${new URL(first.url()).pathname} after signing in`);
+    await first.goto('/projects');
+    await expectPill(first, false, 'first tab, /projects');
+    expect(await getSwitch(SOLVE_DASHBOARD)).toEqual({ in_app: false });
+    expect(problems).toEqual([]);
+  } finally {
+    await context.close();
+    expect((await setSwitch(SOLVE_DASHBOARD, true)).status).toBe(204);
+  }
+});
+
+test('picking On in the pill turns the switch On, the pill goes, and a solve still shows the toast and the banner @solve', async ({ browser }) => {
+  const lab = loadManifest('reflected-search');
+  expect((await setSwitch(SOLVE_DASHBOARD, false)).status).toBe(204);
+  // Launching resets NexaConnect and signs everyone out, so it comes before signing in.
+  await academyApi(SOLVE_DASHBOARD, `/api/labs/${lab.id}/launch`, { profile: 'vulnerable' });
+  const { context, problems } = await freshBrowser(browser);
+  try {
+    const first = await context.newPage();
+    await signIn(first);
+    await expectPill(first, true, 'first tab after signing in');
+    await expect(pillOf(first).locator('.pill-btn', { hasText: 'Off' })).toHaveAttribute('aria-pressed', 'true');
+
+    await pillOf(first).locator('.pill-btn', { hasText: 'On' }).click();
+    await expect.poll(() => getSwitch(APP_VIA_GATEWAY), { message: 'GET /__solve/settings after On' }).toEqual({ in_app: true });
+    await expectPill(first, false, 'first tab right after picking On');
+    expect(await launchMarks(first)).toEqual({ launched: '1', firstLaunch: null });
+    await first.reload();
+    await expectPill(first, false, 'first tab reloaded');
+
+    const verify = await academyApi(SOLVE_DASHBOARD, `/api/labs/${lab.id}/verify`, { deliveredUrl: `http://127.0.0.1:8280${lab.regression.deliver}` });
+    expect(verify.solvedNow, JSON.stringify(verify.result)).toBe(true);
+    await expect(first.locator('solve-notify .toast', { hasText: lab.title })).toContainText(`Lab solved: ${lab.title}`, { timeout: 5000 });
+    const banner = first.locator('solve-notify-banner .banner');
+    await expect(banner).toBeVisible();
+    await expect(banner).toContainText('Congratulations, you solved the lab!');
+    await expect(banner.locator('.lab')).toHaveText(lab.title);
+    await expect(banner.locator('a.academy')).toHaveAttribute('href', new RegExp(`^http://[^/]+:${ACADEMY_PORT}/labs/${lab.id}$`));
+    await expectPill(first, false, 'first tab after the solve');
+    expect(problems).toEqual([]);
+  } finally {
+    await context.close();
+    expect((await setSwitch(SOLVE_DASHBOARD, true)).status).toBe(204);
+  }
 });
 
 test('the victim browser never gets the script and its verdict is unchanged with the switch On @solve', async ({ browser }) => {

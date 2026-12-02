@@ -72,8 +72,9 @@ same password; see the dashboard's *Accounts* page.
 When a lab is solved you hear about it at once: a toast and a "Congratulations, you solved the lab!" banner in
 the academy, and the same inside NexaConnect while **Solve messages** is On. It starts On. The first time you
 open NexaConnect in a browser, a **Solve messages On | Off** pill sits at the bottom left of every page of that
-tab, so you can choose right away; after that NexaConnect shows no pill, and the switch is on the lab and
-Progress pages of the academy. These messages never decide a solve: the victim browser reaches NexaConnect
+tab, so you can choose right away; once you pick On or Off in it, the pill goes and does not come back in that
+tab, not even on a reload. After that NexaConnect shows no pill, and the switch is on the lab and Progress pages
+of the academy. These messages never decide a solve: the victim browser reaches NexaConnect
 directly and never loads them.
 
 ## Commands
