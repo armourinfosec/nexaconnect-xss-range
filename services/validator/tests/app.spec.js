@@ -8,7 +8,9 @@ const PAGES = {
   'alex.rivera': ['/dashboard', '/search?q=carrier', '/projects', '/projects/P-1042', '/projects/P-1042/comments', '/projects/P-1049/settings',
     '/projects/P-1042/docs/1', '/teams', '/teams/design', '/discussions', '/discussions/2', '/support/tickets', '/support/tickets/new',
     '/support/help?q=password', '/messages', '/messages/new', '/notifications', '/files', '/people', '/people/priya.shah', '/account/profile',
-    '/integrations', '/integrations/cargotrack', '/reports', '/reports/generate', '/reports/support-sla/print', '/reports/custom'],
+    '/integrations', '/integrations/cargotrack', '/reports', '/reports/generate', '/reports/support-sla/print', '/reports/custom',
+    '/tasks', '/tasks/19', '/activity', '/developers', '/developers/console', '/reports/tasks', '/people/alex.rivera', '/account/security'],
+  'priya.shah': ['/tasks', '/tasks/21', '/people', '/projects/P-1042'],
   'marcus.oyelaran': ['/support/console', '/support/console/NC-4815'],
   'dana.whitfield': ['/admin', '/admin/users', '/admin/reports', '/admin/audit']
 };

@@ -106,7 +106,14 @@ function labCard(lab, env) {
       h('span', { class: 'meta' }, active ? badge('b-active', 'Running') : null, badge(`b-${lab.status}`, STATUS[lab.status]))),
     h('h3', {}, lab.title),
     h('p', {}, lab.summary),
-    h('div', { class: 'meta' }, badge('b-cat', lab.categoryName), badge(`b-${lab.difficulty}`, DIFF[lab.difficulty]), badge('b-cwe', lab.cwe[0])));
+    h('div', { class: 'meta' }, ...categoryBadges(lab), badge(`b-${lab.difficulty}`, DIFF[lab.difficulty]), badge('b-cwe', lab.cwe[0])));
+}
+
+/** The category badge, then for API labs the technique (an XSS category) as a second category badge. */
+function categoryBadges(lab) {
+  const out = [badge('b-cat', lab.categoryName)];
+  if (lab.technique) out.push(h('span', { class: 'badge b-cat b-technique', title: 'Technique' }, lab.techniqueName));
+  return out;
 }
 
 async function renderCatalog() {
@@ -117,7 +124,7 @@ async function renderCatalog() {
     const q = filters.q.toLowerCase();
     const labs = data.labs.filter((l) => (filters.category === 'all' || l.category === filters.category) &&
       (filters.difficulty === 'all' || l.difficulty === filters.difficulty) && (filters.status === 'all' || l.status === filters.status) &&
-      (!q || `${l.title} ${l.summary} ${l.route} ${l.cwe.join(' ')}`.toLowerCase().includes(q)));
+      (!q || `${l.title} ${l.summary} ${l.route} ${l.cwe.join(' ')} ${l.categoryName} ${l.techniqueName || ''} ${l.apiName || ''}`.toLowerCase().includes(q)));
     list.replaceChildren(...(labs.length ? labs.map((l) => labCard(l, data.environment)) : [h('p', { class: 'muted' }, 'No labs match these filters.')]));
   };
   const chips = h('div', { class: 'filters' },
@@ -264,13 +271,18 @@ async function renderLab(id) {
     h('div', { class: 'lab-head' },
       h('div', { class: 'crumbs' }, h('a', { href: '/#/' }, 'Labs'), ` / ${lab.categoryName} / LAB ${String(lab.order).padStart(2, '0')}`),
       h('h1', {}, lab.title),
-      h('div', { class: 'row' }, statusBadge, badge('b-cat', lab.categoryName), badge(`b-${lab.difficulty}`, DIFF[lab.difficulty]),
+      h('div', { class: 'row' }, statusBadge, ...categoryBadges(lab), badge(`b-${lab.difficulty}`, DIFF[lab.difficulty]),
         badge('b-cwe', lab.cwe.primary), ...(lab.cwe.related || []).map((r) => h('span', { class: 'badge b-cwe', title: r.name }, r.id)),
         progress.solvedAt ? h('span', { class: 'small muted' }, `Solved ${new Date(progress.solvedAt).toLocaleString()}`) : null)),
     h('div', { class: 'grid cols-2' },
       h('div', { class: 'stack' },
         h('section', { class: 'card card-pad' }, h('h2', {}, 'Scenario'), h('div', { class: 'prose', html: lab.descriptionHtml })),
         h('section', { class: 'card card-pad' }, h('h2', {}, 'Lab details'), h('dl', { class: 'facts' },
+          ...(lab.api ? [
+            h('dt', {}, 'API'), h('dd', { id: 'lab-api-type' }, lab.apiName),
+            h('dt', {}, 'Entry point'), h('dd', {}, h('code', { id: 'lab-api-entry' }, lab.apiEntry?.endpoint || '')),
+            ...(lab.apiEntry?.docs ? [h('dt', {}, 'API documentation'), h('dd', {}, h('code', {}, lab.apiEntry.docs))] : [])
+          ] : []),
           h('dt', {}, 'Application route'), h('dd', {}, h('code', {}, lab.route)),
           h('dt', {}, 'Feature'), h('dd', {}, lab.application.feature),
           h('dt', {}, 'Vulnerable input'), h('dd', {}, `${lab.vulnerableInput.source} — `, h('code', {}, lab.vulnerableInput.name)),
@@ -309,7 +321,7 @@ async function renderProgress() {
     h('div', { class: 'card card-pad table-scroll' },
       h('table', { class: 'tbl progress-tbl' }, h('thead', {}, h('tr', {}, h('th', {}, '#'), h('th', {}, 'Lab'), h('th', { class: 'col-category' }, 'Category'), h('th', {}, 'Difficulty'), h('th', {}, 'Status'))),
         h('tbody', {}, ...data.labs.map((l) => h('tr', {}, h('td', { class: 'lab-num' }, String(l.order).padStart(2, '0')), h('td', {}, h('a', { href: `/labs/${l.id}` }, l.title)),
-          h('td', { class: 'col-category' }, l.categoryName), h('td', {}, badge(`b-${l.difficulty}`, DIFF[l.difficulty])), h('td', {}, badge(`b-${l.status}`, STATUS[l.status]))))))),
+          h('td', { class: 'col-category' }, l.techniqueName ? `${l.categoryName} · ${l.techniqueName}` : l.categoryName), h('td', {}, badge(`b-${l.difficulty}`, DIFF[l.difficulty])), h('td', {}, badge(`b-${l.status}`, STATUS[l.status]))))))),
     h('div', { class: 'row', style: 'margin-top:14px' },
       h('button', { class: 'btn btn-secondary', type: 'button', onclick: async () => { await api('/api/environment/stop', {}); toast('All labs stopped: NexaConnect now runs every secure implementation.'); renderProgress(); } }, 'Stop running lab (secure mode)'),
       ...solveNodes));

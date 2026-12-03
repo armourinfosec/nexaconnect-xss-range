@@ -1,0 +1,236 @@
+// OpenAPI 3.1 documents for the NexaConnect REST API.
+//
+// `/api/v2/openapi.json` is the published document for the mobile app and partners. The web client's own
+// endpoints under /api/v2/internal are described in a second document that is not linked from anywhere.
+
+const ref = (name) => ({ $ref: `#/components/schemas/${name}` });
+const json = (schema) => ({ 'application/json': { schema } });
+const errors = {
+  400: { description: 'Malformed request (for example an unknown sort field)', content: json(ref('Error')) },
+  401: { description: 'No API key or session', content: json(ref('Error')) },
+  404: { description: 'Not found', content: json(ref('Error')) },
+  422: { description: 'Validation failed', content: json(ref('Error')) }
+};
+const pick = (...codes) => Object.fromEntries(codes.map((c) => [c, errors[c]]));
+
+const security = [{ apiKey: [] }, { session: [] }];
+const securitySchemes = {
+  apiKey: { type: 'http', scheme: 'bearer', bearerFormat: 'nxk_…', description: 'Your personal API key from the Developers page.' },
+  session: { type: 'apiKey', in: 'cookie', name: 'nc_session', description: 'The web session. State-changing requests also need the X-CSRF-Token header.' }
+};
+
+const schemas = {
+  Error: {
+    type: 'object', required: ['error'],
+    properties: { error: { type: 'object', required: ['code', 'message'], properties: { code: { type: 'string' }, message: { type: 'string' }, details: {} } } }
+  },
+  Person: {
+    type: 'object',
+    properties: {
+      id: { type: 'integer', example: 2 }, handle: { type: 'string', example: 'priya.shah' }, name: { type: 'string' },
+      title: { type: 'string' }, department: { type: 'string' }, location: { type: 'string' }, availability: ref('Availability')
+    }
+  },
+  Availability: {
+    type: 'object', required: ['state'],
+    properties: {
+      state: { type: 'string', enum: ['available', 'busy', 'away', 'out_of_office'] },
+      until: { type: ['string', 'null'], format: 'date', example: '2026-12-24' },
+      note: { type: 'string', maxLength: 140, description: 'Short note shown next to your name in the People directory.' }
+    }
+  },
+  AvailabilityInput: {
+    type: 'object', required: ['availability'],
+    properties: { availability: ref('Availability') },
+    example: { availability: { state: 'away', until: '2026-12-24', note: 'Back after the holidays.' } }
+  },
+  Project: {
+    type: 'object',
+    properties: {
+      code: { type: 'string', example: 'P-1042' }, name: { type: 'string' }, status: { type: 'string', enum: ['planning', 'active', 'at_risk', 'on_hold', 'completed'] },
+      priority: { type: 'string' }, progress: { type: 'integer' }, due: { type: ['string', 'null'], format: 'date' }, team: { type: ['string', 'null'] }
+    }
+  },
+  ProjectUpdate: {
+    type: 'object',
+    properties: { id: { type: 'integer' }, status: { type: 'string', enum: ['on_track', 'at_risk', 'off_track'] }, body_html: { type: 'string' }, author: ref('PersonRef'), created_at: { type: 'string', format: 'date-time' } }
+  },
+  ProjectUpdateInput: {
+    type: 'object', required: ['body'],
+    properties: {
+      status: { type: 'string', enum: ['on_track', 'at_risk', 'off_track'], default: 'on_track' },
+      body: { type: 'string', maxLength: 4000, description: 'Rich text. Allowed formatting: paragraphs, bold, italic, lists, links, code.' }
+    }
+  },
+  PersonRef: { type: 'object', properties: { id: { type: 'integer' }, handle: { type: 'string' }, name: { type: 'string' } } },
+  Task: {
+    type: 'object',
+    properties: {
+      id: { type: 'integer' }, title: { type: 'string' }, status: { type: 'string', enum: ['todo', 'in_progress', 'review', 'done'] },
+      due: { type: ['string', 'null'], format: 'date' }, labels: { type: 'array', items: { type: 'string' } },
+      project: { type: 'object', properties: { code: { type: 'string' }, name: { type: 'string' } } },
+      assignee: { oneOf: [ref('PersonRef'), { type: 'null' }] }, comments: { type: 'integer' }, url: { type: 'string' }
+    }
+  },
+  TaskInput: {
+    type: 'object', required: ['project', 'title'],
+    properties: {
+      project: { type: 'string', description: 'Project code', example: 'P-1042' },
+      title: { type: 'string', maxLength: 120, description: 'Plain text; < and > are rejected.' },
+      assignee_id: { type: 'integer', description: 'User id (see GET /people/{handle})', example: 5 },
+      due: { type: 'string', format: 'date' },
+      status: { type: 'string', enum: ['todo', 'in_progress', 'review', 'done'], default: 'todo' },
+      labels: { type: 'array', maxItems: 6, items: { type: 'string', maxLength: 60 }, example: ['api', 'review'] }
+    }
+  },
+  TaskPatch: { type: 'object', properties: { status: { type: 'string', enum: ['todo', 'in_progress', 'review', 'done'] }, due: { type: 'string', format: 'date' } } },
+  TaskComment: { type: 'object', properties: { id: { type: 'integer' }, body: { type: 'string' }, author: ref('PersonRef'), client: { type: 'string' }, created_at: { type: 'string' } } },
+  TaskCommentInput: { type: 'object', required: ['body'], properties: { body: { type: 'string', maxLength: 2000, description: 'Plain text; < and > are rejected. URLs become links.' } } },
+  ActivityPage: {
+    type: 'object',
+    properties: {
+      data: { type: 'array', items: { type: 'object', properties: { id: { type: 'integer' }, actor: ref('PersonRef'), summary: { type: 'string' }, created_at: { type: 'string', format: 'date-time' } } } },
+      next_cursor: { type: ['string', 'null'], description: 'Opaque cursor for the next page. Pass it back unchanged as ?cursor=.' }
+    }
+  },
+  BatchRequest: {
+    type: 'object', required: ['operations'],
+    properties: {
+      operations: {
+        type: 'array', maxItems: 20,
+        items: {
+          type: 'object', required: ['method', 'path'],
+          properties: {
+            id: { type: 'string', description: 'Echoed back in the matching result' },
+            method: { type: 'string', enum: ['GET', 'POST', 'PUT', 'PATCH'] },
+            path: { type: 'string', description: 'Path relative to /api/v2, with an optional query string', example: '/tasks?assignee=me' },
+            body: { type: 'object' }
+          }
+        }
+      }
+    },
+    example: { operations: [{ id: 'a', method: 'PATCH', path: '/tasks/19', body: { status: 'in_progress' } }, { id: 'b', method: 'GET', path: '/tasks?assignee=me' }] }
+  },
+  BatchResponse: { type: 'object', properties: { results: { type: 'array', items: { type: 'object', properties: { id: { type: 'string' }, status: { type: 'integer' }, body: {} } } } } }
+};
+
+export function openApiDocument(origin) {
+  return {
+    openapi: '3.1.0',
+    info: {
+      title: 'NexaConnect API', version: '2.6.0',
+      description: 'REST API used by the NexaConnect mobile apps and by partner integrations. Authenticate with your personal API key '
+        + '(Developers page) as a bearer token. Responses are JSON; errors use the Error object.\n\n'
+        + 'API v1 (/api/v1) is deprecated and will be switched off on 31 March 2027. Move to v2 before then.\n\n'
+        + 'Endpoints used only by NexaConnect\'s own web client are not part of this document.'
+    },
+    servers: [{ url: `${origin}/api/v2` }],
+    security,
+    tags: [{ name: 'me' }, { name: 'people' }, { name: 'projects' }, { name: 'tasks' }, { name: 'activity' }, { name: 'batch' }],
+    paths: {
+      '/me': { get: { tags: ['me'], summary: 'Your profile', responses: { 200: { description: 'Profile', content: json(ref('Person')) }, ...pick(401) } } },
+      '/me/availability': {
+        put: {
+          tags: ['me'], summary: 'Set your availability (shown in the People directory)',
+          requestBody: { required: true, content: json(ref('AvailabilityInput')) },
+          responses: { 200: { description: 'Updated profile', content: json(ref('Person')) }, ...pick(401, 422) }
+        }
+      },
+      '/people': { get: { tags: ['people'], summary: 'Workspace members', parameters: [{ name: 'department', in: 'query', schema: { type: 'string' } }], responses: { 200: { description: 'Members', content: json({ type: 'object', properties: { data: { type: 'array', items: ref('Person') } } }) }, ...pick(401) } } },
+      '/people/{handle}': { get: { tags: ['people'], summary: 'One member', parameters: [{ name: 'handle', in: 'path', required: true, schema: { type: 'string' } }], responses: { 200: { description: 'Member', content: json(ref('Person')) }, ...pick(401, 404) } } },
+      '/projects': {
+        get: {
+          tags: ['projects'], summary: 'Projects',
+          parameters: [{ name: 'status', in: 'query', schema: { type: 'string' } }],
+          responses: { 200: { description: 'Projects', content: json({ type: 'object', properties: { data: { type: 'array', items: ref('Project') } } }) }, ...pick(401) }
+        }
+      },
+      '/projects/{code}': { get: { tags: ['projects'], summary: 'One project', parameters: [{ name: 'code', in: 'path', required: true, schema: { type: 'string', example: 'P-1042' } }], responses: { 200: { description: 'Project', content: json(ref('Project')) }, ...pick(401, 404) } } },
+      '/projects/{code}/updates': {
+        parameters: [{ name: 'code', in: 'path', required: true, schema: { type: 'string', example: 'P-1042' } }],
+        get: { tags: ['projects'], summary: 'Status updates of a project', responses: { 200: { description: 'Updates', content: json({ type: 'object', properties: { data: { type: 'array', items: ref('ProjectUpdate') } } }) }, ...pick(401, 404) } },
+        post: {
+          tags: ['projects'], summary: 'Post a status update (shown on the project overview)',
+          requestBody: { required: true, content: json(ref('ProjectUpdateInput')) },
+          responses: { 201: { description: 'Created', content: json(ref('ProjectUpdate')) }, ...pick(401, 404, 422) }
+        }
+      },
+      '/tasks': {
+        get: {
+          tags: ['tasks'], summary: 'Tasks',
+          parameters: [
+            { name: 'assignee', in: 'query', schema: { type: 'string', default: 'me' }, description: '`me`, a handle, or `all`' },
+            { name: 'project', in: 'query', schema: { type: 'string' } },
+            { name: 'status', in: 'query', schema: { type: 'string', enum: ['open', 'todo', 'in_progress', 'review', 'done'] } },
+            { name: 'sort', in: 'query', schema: { type: 'string', default: 'due' }, description: 'Comma-separated fields, `-` for descending. Sortable: due, title, status, project, created. Example: `-due,title`.' }
+          ],
+          responses: { 200: { description: 'Tasks', content: json({ type: 'object', properties: { data: { type: 'array', items: ref('Task') }, meta: { type: 'object' } } }) }, ...pick(400, 401) }
+        },
+        post: { tags: ['tasks'], summary: 'Create a task', requestBody: { required: true, content: json(ref('TaskInput')) }, responses: { 201: { description: 'Created', content: json(ref('Task')) }, ...pick(401, 404, 422) } }
+      },
+      '/tasks/{id}': {
+        parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'integer' } }],
+        get: { tags: ['tasks'], summary: 'One task', responses: { 200: { description: 'Task', content: json(ref('Task')) }, ...pick(401, 404) } },
+        patch: { tags: ['tasks'], summary: 'Update status or due date', requestBody: { required: true, content: json(ref('TaskPatch')) }, responses: { 200: { description: 'Task', content: json(ref('Task')) }, ...pick(401, 404, 422) } }
+      },
+      '/tasks/{id}/comments': {
+        parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'integer' } }],
+        get: { tags: ['tasks'], summary: 'Comments on a task', responses: { 200: { description: 'Comments', content: json({ type: 'object', properties: { data: { type: 'array', items: ref('TaskComment') } } }) }, ...pick(401, 404) } },
+        post: { tags: ['tasks'], summary: 'Comment on a task', requestBody: { required: true, content: json(ref('TaskCommentInput')) }, responses: { 201: { description: 'Created', content: json(ref('TaskComment')) }, ...pick(401, 404, 422) } }
+      },
+      '/activity': {
+        get: {
+          tags: ['activity'], summary: 'Workspace activity, newest first, paginated with a cursor',
+          parameters: [
+            { name: 'limit', in: 'query', schema: { type: 'integer', minimum: 1, maximum: 50, default: 10 } },
+            { name: 'team', in: 'query', schema: { type: 'string' }, description: 'Team slug' },
+            { name: 'cursor', in: 'query', schema: { type: 'string' }, description: 'next_cursor from the previous page' }
+          ],
+          responses: { 200: { description: 'One page', content: json(ref('ActivityPage')) }, ...pick(400, 401) }
+        }
+      },
+      '/batch': {
+        post: {
+          tags: ['batch'], summary: 'Run up to 20 API calls in one request (used by the mobile apps to sync offline changes)',
+          requestBody: { required: true, content: json(ref('BatchRequest')) },
+          responses: { 200: { description: 'One result per operation, in order', content: json(ref('BatchResponse')) }, ...pick(400, 401) }
+        }
+      }
+    },
+    components: { securitySchemes, schemas }
+  };
+}
+
+export function internalOpenApiDocument(origin) {
+  return {
+    openapi: '3.1.0',
+    info: {
+      title: 'NexaConnect web client API (internal)', version: '2.6.0-internal',
+      description: 'Endpoints used by NexaConnect\'s own web client. Not supported for partners and may change without notice.'
+    },
+    servers: [{ url: `${origin}/api/v2/internal` }],
+    security,
+    paths: {
+      '/profile-links': {
+        get: { summary: 'Links on your profile card', responses: { 200: { description: 'Links', content: json({ type: 'object', properties: { data: { type: 'array', items: ref('ProfileLink') } } }) } } },
+        put: {
+          summary: 'Replace the links on your profile card (new profile editor)',
+          description: 'Each link object is handed to the profile card component as its properties, so the editor can '
+            + 'send extra attributes (title, target, rel) without a schema change.',
+          requestBody: { required: true, content: json({ type: 'object', required: ['links'], properties: { links: { type: 'array', maxItems: 6, items: ref('ProfileLink') } } }) },
+          responses: { 200: { description: 'Saved links' }, 422: { description: 'Validation failed' } }
+        }
+      }
+    },
+    components: {
+      securitySchemes,
+      schemas: {
+        ProfileLink: {
+          type: 'object', additionalProperties: true,
+          properties: { label: { type: 'string', maxLength: 40 }, href: { type: 'string', format: 'uri' }, title: { type: 'string' }, target: { type: 'string' } },
+          example: { label: 'Portfolio', href: 'https://alexrivera.example', title: 'My portfolio' }
+        }
+      }
+    }
+  };
+}

@@ -32,7 +32,8 @@ for (const variant of variants) {
     entryPoints: {
       app: path.join(root, 'src/client/app.js'),
       messages: path.join(root, 'src/client/messages/index.jsx'),
-      integration: path.join(root, 'src/client/integration.jsx')
+      integration: path.join(root, 'src/client/integration.jsx'),
+      cards: path.join(root, 'src/client/cards.jsx')
     },
     outdir: path.join(dist, 'assets', variant.name),
     bundle: true,

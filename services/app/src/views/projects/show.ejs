@@ -7,6 +7,18 @@
       <div class="card-body prose" id="project-description"><%- project.description_html || '<p class="muted">No description yet.</p>' %></div>
     </section>
 
+    <section class="card" id="status-updates">
+      <div class="card-header"><h2>Status updates</h2><span class="small muted">Posted from the mobile app and integrations</span></div>
+      <% if (!updates.length) { %><div class="empty-state small">No status updates yet.</div><% } %>
+      <% updates.forEach(function (u) { %>
+      <div class="feed-item">
+        <%- avatar(u, 'avatar-sm') %>
+        <div class="grow"><div><strong><%= u.full_name %></strong> <span class="badge badge-<%= u.status === 'on_track' ? 'green' : (u.status === 'at_risk' ? 'amber' : 'red') %>"><%= u.status === 'on_track' ? 'On track' : (u.status === 'at_risk' ? 'At risk' : 'Off track') %></span></div>
+          <div class="prose small update-body"><%- u.html %></div><div class="meta"><%= fmt.relative(u.created_at) %></div></div>
+      </div>
+      <% }) %>
+    </section>
+
     <section class="card">
       <div class="card-header"><h2>Tasks</h2><span class="small muted"><%= tasks.filter(function (t) { return t.status !== 'done'; }).length %> open</span></div>
       <div class="table-wrap"><table class="table">
@@ -15,7 +27,7 @@
         <% if (!tasks.length) { %><tr><td colspan="4" class="muted">No tasks yet.</td></tr><% } %>
         <% tasks.forEach(function (t) { %>
           <tr>
-            <td><%= t.title %></td>
+            <td><a href="/tasks/<%= t.id %>"><%= t.title %></a></td>
             <td><span class="badge badge-<%= fmt.statusTone(t.status) %>"><%= fmt.statusLabel(t.status) %></span></td>
             <td class="hide-sm"><% if (t.assignee_name) { %><span class="flex"><%- avatar({ full_name: t.assignee_name, avatar_color: t.avatar_color }, 'avatar-sm') %><%= t.assignee_name %></span><% } else { %><span class="muted">Unassigned</span><% } %></td>
             <td class="hide-sm small nowrap"><%= t.status === 'done' ? 'Done' : fmt.dueIn(t.due_date) %></td>

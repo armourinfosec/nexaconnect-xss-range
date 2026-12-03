@@ -188,3 +188,57 @@ test('dashboard shows the Armour Infosec logo and shield favicon on every page i
   expect(problems).toEqual([]);
   await context.close();
 });
+
+// API labs: one category per API, each lab's technique shown as a second category badge, and the API's entry
+// point named on the lab page. Every XSS category must be the technique of at least one API lab.
+const API_CATEGORIES = [
+  { id: 'rest-api', name: 'REST API', api: 'rest', count: 9 }
+];
+const XSS_CATEGORIES = ['reflected', 'stored', 'dom', 'context', 'filter-bypass', 'mutation', 'second-order', 'framework'];
+
+test('API labs show their category, technique and entry point, and count in the totals @dashboard', async ({ browser }) => {
+  const { context, page, problems } = await openDashboard(browser);
+  const overview = await (await page.request.get(`${DASHBOARD}/api/overview`)).json();
+  const byId = Object.fromEntries(overview.categories.map((c) => [c.id, c]));
+  const apiLabs = overview.labs.filter((l) => l.api);
+  for (const cat of API_CATEGORIES) {
+    expect(byId[cat.id]?.total, `${cat.id} labs`).toBe(cat.count);
+    const labs = overview.labs.filter((l) => l.category === cat.id);
+    expect(labs.every((l) => l.api === cat.api && XSS_CATEGORIES.includes(l.technique) && l.apiEntry?.endpoint), `${cat.id}: api, technique and entry point`).toBe(true);
+  }
+  expect(overview.totals.total).toBe(overview.labs.length);
+  expect(overview.difficulties.reduce((n, d) => n + d.total, 0)).toBe(overview.labs.length);
+  expect(overview.categories.reduce((n, c) => n + c.total, 0)).toBe(overview.labs.length);
+  if (API_CATEGORIES.length === 3) expect(new Set(apiLabs.map((l) => l.technique))).toEqual(new Set(XSS_CATEGORIES));
+
+  await page.goto(`${DASHBOARD}/`);
+  await page.waitForSelector('.lab-card');
+  await expect(page.locator('.lab-card')).toHaveCount(overview.labs.length);
+  await expect(page.locator('.stat-row strong').first()).toHaveText(`${overview.totals.solved} / ${overview.labs.length}`);
+  for (const cat of API_CATEGORIES) {
+    const chip = page.locator('.filters .chip', { hasText: `${cat.name} (${cat.count})` });
+    await expect(chip).toHaveCount(1);
+    await chip.click();
+    await expect(page.locator('.lab-card')).toHaveCount(cat.count);
+    // Category badge first, then the technique badge, on every card.
+    const badges = await page.locator('.lab-card').evaluateAll((cards) => cards.map((card) => [...card.querySelectorAll('.meta .b-cat')].map((b) => ({ text: b.textContent, technique: b.classList.contains('b-technique') }))));
+    for (const row of badges) {
+      expect(row.length).toBe(2);
+      expect(row[0]).toEqual({ text: cat.name, technique: false });
+      expect(row[1].technique).toBe(true);
+    }
+  }
+
+  for (const cat of API_CATEGORIES) {
+    const lab = overview.labs.find((l) => l.category === cat.id);
+    await page.goto(`${DASHBOARD}/labs/${lab.id}`);
+    await page.waitForSelector('#launch-lab');
+    await expect(page.locator('.lab-head .b-cat').nth(0)).toHaveText(cat.name);
+    await expect(page.locator('.lab-head .b-technique')).toHaveText(lab.techniqueName);
+    await expect(page.locator('#lab-api-type')).toHaveText(cat.name);
+    await expect(page.locator('#lab-api-entry')).toHaveText(lab.apiEntry.endpoint);
+  }
+  expect(await page.evaluate(() => window.__cspViolations), 'Content-Security-Policy violations').toEqual([]);
+  expect(problems).toEqual([]);
+  await context.close();
+});

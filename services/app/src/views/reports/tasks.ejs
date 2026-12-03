@@ -1,0 +1,21 @@
+<%- include('../partials/top') %>
+<div class="page-header">
+  <div>
+    <div class="breadcrumbs"><a href="/dashboard">Home</a> / <a href="/reports">Reports</a> / <span>Weekly task report</span></div>
+    <h1>Weekly task report</h1>
+    <p>Every open task in the workspace (<%= openTasks %> right now), with project, assignee and due date. Each report is kept as it was built.</p>
+  </div>
+  <div class="page-actions">
+    <form method="post" action="/reports/tasks"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-primary" type="submit" id="build-task-report"><%- icon('chart') %>Build this week's report</button></form>
+  </div>
+</div>
+<section class="card">
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Report</th><th>Built by</th><th>Tasks</th><th>When</th></tr></thead>
+    <tbody>
+      <% if (!reports.length) { %><tr><td colspan="4" class="muted">No reports yet.</td></tr><% } %>
+      <% reports.forEach(function (r) { %><tr><td><a href="/reports/tasks/<%= r.id %>"><%= r.title %></a></td><td><%= r.generated_by_name %></td><td><%= r.row_count %></td><td><%= fmt.relative(r.created_at) %></td></tr><% }) %>
+    </tbody>
+  </table></div>
+</section>
+<%- include('../partials/bottom') %>

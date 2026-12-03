@@ -1,0 +1,44 @@
+<%- include('../partials/top') %>
+<div class="page-header">
+  <div>
+    <div class="breadcrumbs"><a href="/dashboard">Home</a> / <a href="/tasks">My tasks</a> / <span>Task #<%= task.id %></span></div>
+    <h1 id="task-title"><%= task.title %></h1>
+    <p><a href="/projects/<%= task.project.code %>"><%= task.project.name %></a> · <span class="badge badge-<%= fmt.statusTone(task.status) %>"><%= fmt.statusLabel(task.status) %></span>
+      <% if (task.due) { %> · due <%= fmt.date(task.due) %><% } %>
+      <% if (task.assignee) { %> · assigned to <a href="/people/<%= task.assignee.handle %>"><%= task.assignee.name %></a><% } %></p>
+  </div>
+</div>
+<div class="layout-main-side">
+  <section class="card">
+    <div class="card-header"><h2>Comments</h2><span class="badge badge-gray"><%= comments.length %></span></div>
+    <div id="task-comments">
+      <% if (!comments.length) { %><div class="empty-state small">No comments yet.</div><% } %>
+      <% comments.forEach(function (c) { %>
+      <div class="feed-item">
+        <%- avatar(c, 'avatar-sm') %>
+        <div class="grow"><div><strong><%= c.full_name %></strong> <span class="meta"><%= fmt.relative(c.created_at) %><%= c.client === 'web' ? '' : (c.client === 'mobile' ? ' · from the mobile app' : ' · via the API') %></span></div>
+          <div class="comment-body"><%- c.html %></div></div>
+      </div>
+      <% }) %>
+    </div>
+    <form class="card-footer stack" id="task-comment-form" data-task="<%= task.id %>">
+      <label class="sr-only" for="task-comment">Comment</label>
+      <textarea class="input" id="task-comment" rows="3" maxlength="2000" placeholder="Write a comment… (plain text, links are detected)"></textarea>
+      <div class="flex"><button class="btn btn-primary btn-sm" type="submit" id="task-comment-submit">Comment</button><span class="small muted" id="task-comment-error" role="alert"></span></div>
+    </form>
+  </section>
+  <aside class="stack">
+    <section class="card">
+      <div class="card-header"><h2>Details</h2></div>
+      <div class="card-body">
+        <dl class="ticket-meta">
+          <dt>Status</dt><dd><%= fmt.statusLabel(task.status) %></dd>
+          <dt>Due</dt><dd><%= task.due ? fmt.date(task.due) : '—' %></dd>
+          <dt>Labels</dt><dd><% if (!task.labels.length) { %>—<% } %><% task.labels.forEach(function (l) { %><span class="badge badge-outline"><%= l %></span> <% }) %></dd>
+          <dt>Created</dt><dd><%= fmt.relative(row.created_at) %></dd>
+        </dl>
+      </div>
+    </section>
+  </aside>
+</div>
+<%- include('../partials/bottom') %>

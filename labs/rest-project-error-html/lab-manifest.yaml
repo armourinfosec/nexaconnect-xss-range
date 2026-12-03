@@ -1,0 +1,92 @@
+id: rest-project-error-html
+order: 32
+title: Reflected XSS in a REST API error served as HTML
+category: rest-api
+technique: reflected
+api: rest
+api_entry:
+  type: REST API
+  endpoint: /api/v2
+  docs: /api/v2/openapi.json
+difficulty: beginner
+summary: A JSON API answers one of its errors with an HTML document that repeats a path parameter.
+description: |
+  NexaConnect's REST API (`/api/v2`, documented by its OpenAPI document) answers in JSON. Ask it for a
+  project that does not exist, look closely at *how* it answers, and find out what a browser does with that
+  answer when the address is opened as a page.
+
+  Make script run in **Priya Shah**'s browser with a link to the API. Send it with *Deliver link to victim*.
+application:
+  feature: REST API v2 — get a project
+  route: /api/v2/projects/{code}
+  method: GET
+vulnerable_input:
+  source: Path parameter of the API route
+  name: code
+output_context: HTML document (the API's 404 answer is sent as text/html), element content inside <b>
+sink: res.send() of a string containing the path parameter (Express sends strings as text/html)
+cwe:
+  primary: CWE-79
+  related:
+    - id: CWE-116
+      name: Improper Encoding or Escaping of Output
+learning_objectives:
+  - Read an OpenAPI document to find path parameters.
+  - Check the Content-Type of every API answer, errors included — an API endpoint is a page when it answers HTML.
+  - Understand why JSON with application/json and nosniff is not rendered, and an HTML error is.
+prerequisites:
+  - Completed "Reflected XSS in global search".
+  - Your API key from the Developers page (or simply your signed-in browser).
+accounts:
+  attacker: alex.rivera
+  victim: priya.shah
+completion:
+  condition: An alert() dialog opens while Priya's browser shows the API URL you sent her.
+  marker: dialog
+  delivery: url
+  victim: priya.shah
+  url_pattern: ^/api/v2/projects/[^/]+$
+  route_pattern: ^/api/v2/projects/[^/]+$
+  victim_steps:
+    - login: victim
+    - goto: '{{deliveredUrl}}'
+    - wait: 1000
+reset:
+  procedure: Select "Reset lab" (or run ./nexaconnect reset rest-project-error-html). The database is rebuilt, sessions are revoked and new API keys are issued.
+  control_api: 'POST /control/activate {"labId": "rest-project-error-html", "profile": "vulnerable"}'
+implementation:
+  files:
+    - services/app/src/api/rest.js
+  region: lab:rest-project-error-html
+  vulnerable: The not-found branch returns an HTML string with the code from the path; the route sends it with res.send(), so it is served as text/html.
+  secure: The not-found branch returns the API's JSON error object; the value stays data in an application/json answer.
+  secure_reference: services/app/src/api/rest.js (#region lab:rest-project-error-html, secure branch)
+  data_flow:
+    - 'Source: path segment {code} of GET /api/v2/projects/{code} (attacker controlled via a link)'
+    - 'Transfer: ctx.params.code in the GET /projects/:code operation'
+    - 'Sink: res.status(404).send(`…<b>${code}</b>…`) — Content-Type: text/html'
+    - 'Execution: the browser renders the API answer as a page and runs the injected event handler'
+  root_cause: >-
+    One error path of a JSON API built its answer as a string. Express sends string bodies as text/html, so the
+    "API" became an HTML page that reflects its path parameter.
+  remediation: >-
+    Answer every API request, errors included, with JSON (application/json) and X-Content-Type-Options: nosniff.
+    Never build HTML in API code; if an endpoint must return HTML, encode every value for its context.
+hints:
+  - Request a project code that does not exist, such as /api/v2/projects/NOPE-1. Compare the answer's Content-Type with a successful request.
+  - The code you put in the path comes back in the answer. What happens if it contains markup? Remember to URL-encode it in the path.
+  - Open the URL in your browser. An image with an onerror handler needs no slash, which is handy inside a path segment.
+solution:
+  payload: '<img src=x onerror=alert(document.domain)>'
+  walkthrough: |
+    1. Copy your API key from **Developers** and check a known project:
+       `curl -i -H "Authorization: Bearer $KEY" http://localhost:8280/api/v2/projects/P-1042` → `200`, `application/json`.
+    2. Ask for one that does not exist:
+       `curl -i -H "Authorization: Bearer $KEY" http://localhost:8280/api/v2/projects/NOPE-1` → `404` with
+       `Content-Type: text/html` and the body `<h1>Not found</h1><p>Project <b>NOPE-1</b> does not exist…`.
+    3. Put markup in the path segment (URL-encoded):
+       `http://localhost:8280/api/v2/projects/%3Cimg%20src%3Dx%20onerror%3Dalert(document.domain)%3E`.
+       Open it while signed in: the alert fires.
+    4. Paste that URL into **Deliver link to victim**. Priya opens it and the alert fires in her browser.
+regression:
+  deliver: /api/v2/projects/%3Cimg%20src%3Dx%20onerror%3Dalert(document.domain)%3E

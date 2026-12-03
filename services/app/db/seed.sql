@@ -270,3 +270,39 @@ INSERT INTO audit_log (actor_id, action, detail, created_at) VALUES
  (3, 'member.role_changed', 'Granted agent role to noah.bennett', datetime('now', '-30 days')),
  (4, 'ticket.assigned', 'Assigned NC-4815 to marcus.oyelaran', datetime('now', '-3 days')),
  (2, 'access.requested', 'Requested staging deploy rights', datetime('now', '-8 days'));
+
+-- ---------- Developer APIs: data the REST, SOAP and GraphQL clients read and write ----------
+
+UPDATE users SET availability_state = 'out_of_office', availability_until = date('now', '+5 days'),
+  availability_note = 'Campaign shoot in Zurich. Urgent brand questions to Grace.' WHERE handle = 'hannah.weiss';
+UPDATE users SET availability_state = 'busy', availability_note = 'Focus time on the shipment events pipeline.' WHERE handle = 'jordan.kim';
+UPDATE users SET availability_state = 'away', availability_until = date('now', '+1 days'),
+  availability_note = 'Visiting the Cork partner office.' WHERE handle = 'liam.oconnor';
+
+UPDATE tasks SET labels = '["frontend","performance"]', created_by = 2 WHERE id = 1;
+UPDATE tasks SET labels = '["security"]', created_by = 2 WHERE id = 2;
+UPDATE tasks SET labels = '["copy","onboarding"]', created_by = 2 WHERE id = 3;
+UPDATE tasks SET labels = '["ci"]', created_by = 2 WHERE id = 4;
+UPDATE tasks SET labels = '["brand"]', created_by = 14 WHERE id = 14;
+
+INSERT INTO tasks (id, project_id, title, status, assignee_id, due_date, labels, created_by) VALUES
+ (19, 1, 'Review carrier API rate limits', 'todo', 2, date('now', '+3 days'), '["api","review"]', 5),
+ (20, 1, 'Sign off the staged rollout plan', 'in_progress', 2, date('now', '+5 days'), '["release"]', 2),
+ (21, 2, 'Approve the offline sync design', 'review', 2, date('now', '+2 days'), '["design-review","mobile"]', 5),
+ (22, 7, 'Pick the final palette for the driver app', 'todo', 1, date('now', '+4 days'), '["brand","mobile"]', 14);
+
+INSERT INTO task_comments (task_id, author_id, body, client, created_at) VALUES
+ (19, 5, 'Limits for the partner tier are in the runbook: 600 requests per minute, bursts of 50.', 'web', datetime('now', '-1 days')),
+ (19, 2, 'Thanks. I will compare them with what the old mobile app still sends. See https://docs.halcyon-logistics.test/api/limits', 'web', datetime('now', '-20 hours')),
+ (21, 5, 'Design doc is linked from the project. Conflict resolution is last-writer-wins per field.', 'mobile', datetime('now', '-2 days')),
+ (3, 6, 'Copy deck v2 is in the Onboarding folder.', 'web', datetime('now', '-3 days'));
+
+INSERT INTO project_updates (project_id, author_id, status, body_html, created_at) VALUES
+ (1, 2, 'on_track', '<p><strong>Week 47:</strong> load board virtualisation merged; document upload in review. Staged rollout still planned for 10% of carriers.</p>', datetime('now', '-2 days')),
+ (1, 5, 'at_risk', '<p>Tracking map clustering slips a week: the tile provider changed its quota. Mitigation in the runbook.</p>', datetime('now', '-6 days')),
+ (2, 5, 'on_track', '<p>Offline sync prototype works on Android; iOS next.</p>', datetime('now', '-3 days'));
+
+INSERT INTO profile_links (user_id, position, link_json) VALUES
+ (1, 0, '{"label":"Portfolio","href":"https://alexrivera.example"}'),
+ (1, 1, '{"label":"Type scale notes","href":"https://alexrivera.example/type"}'),
+ (2, 0, '{"label":"Team runbook","href":"https://docs.halcyon-logistics.test/platform"}');

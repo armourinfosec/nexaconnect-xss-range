@@ -1,0 +1,62 @@
+<%- include('../partials/top') %>
+<div class="page-header">
+  <div>
+    <div class="breadcrumbs"><a href="/dashboard">Home</a> / <span>Developers</span></div>
+    <h1>Developers</h1>
+    <p>Build on NexaConnect: the APIs behind the mobile apps, the partner integrations and the legacy sync services.</p>
+  </div>
+  <div class="page-actions"><a class="btn btn-primary" href="/developers/console"><%- icon('zap') %>API console</a></div>
+</div>
+<% if (regenerated) { %><div class="alert alert-success">A new API key was issued. The old key stopped working.</div><% } %>
+<div class="layout-main-side">
+  <div class="stack">
+    <section class="card" id="rest-api">
+      <div class="card-header"><h2>REST API</h2><span class="badge badge-blue">v2</span></div>
+      <div class="card-body stack">
+        <p class="mb-0">JSON over HTTPS for the mobile apps and partners. Send your API key as a bearer token.</p>
+        <dl class="ticket-meta">
+          <dt>Base URL</dt><dd><code id="rest-base"><%= origin %><%= entry.rest.base %></code></dd>
+          <dt>Reference</dt><dd><a href="<%= entry.rest.docs %>" id="rest-docs">OpenAPI document</a></dd>
+        </dl>
+        <pre class="code-sample">curl -H "Authorization: Bearer $NEXA_API_KEY" <%= origin %><%= entry.rest.base %>/tasks?assignee=me</pre>
+      </div>
+    </section>
+    <% entry.soap.forEach(function (s) { %>
+    <section class="card soap-service">
+      <div class="card-header"><h2><%= s.name %></h2><span class="badge badge-gray">SOAP 1.1 / 1.2</span></div>
+      <div class="card-body stack">
+        <p class="mb-0"><%= s.description %></p>
+        <dl class="ticket-meta">
+          <dt>Endpoint</dt><dd><code><%= origin %><%= s.endpoint %></code></dd>
+          <dt>WSDL</dt><dd><a href="<%= s.endpoint %>?wsdl"><%= s.endpoint %>?wsdl</a></dd>
+          <dt>Operations</dt><dd><a href="<%= s.endpoint %>">Service page</a></dd>
+        </dl>
+      </div>
+    </section>
+    <% }) %>
+    <% if (entry.graphql) { %>
+    <section class="card" id="graphql-api">
+      <div class="card-header"><h2>GraphQL</h2><span class="badge badge-blue">new web client</span></div>
+      <div class="card-body stack">
+        <p class="mb-0"><%= entry.graphql.description %></p>
+        <dl class="ticket-meta">
+          <dt>Endpoint</dt><dd><code><%= origin %><%= entry.graphql.endpoint %></code></dd>
+          <dt>Explorer</dt><dd><a href="<%= entry.graphql.endpoint %>">Open the explorer</a></dd>
+        </dl>
+      </div>
+    </section>
+    <% } %>
+  </div>
+  <aside class="stack">
+    <section class="card">
+      <div class="card-header"><h2>Your API key</h2></div>
+      <div class="card-body stack">
+        <code class="api-key" id="api-key"><%= key ? key.token : '' %></code>
+        <div class="small muted">Issued <%= key ? fmt.relative(key.created_at) : '—' %> · <%= key && key.last_used_at ? 'last used ' + fmt.relative(key.last_used_at) : 'not used yet' %></div>
+        <p class="small mb-0">Treat it like a password: it acts as you on every API.</p>
+        <form method="post" action="/developers/api-key"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-secondary btn-sm" type="submit" id="regenerate-key">Issue a new key</button></form>
+      </div>
+    </section>
+  </aside>
+</div>
+<%- include('../partials/bottom') %>

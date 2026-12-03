@@ -57,6 +57,27 @@ A conventional server-rendered Express application with React where it is useful
 | Reports | `/reports`, `/reports/generate`, `/reports/[id]/print`, `/reports/custom` | EJS + client charts/calculator |
 | Admin | `/admin`, `/admin/users`, `/admin/reports`, `/admin/reports/[id]`, `/admin/audit` | EJS |
 | Links | `/go?next=` | EJS interstitial |
+| Tasks | `/tasks`, `/tasks/[id]`, `/reports/tasks`, `/reports/tasks/[id]` | client page on the REST API; EJS task thread and stored report |
+| Activity | `/activity?cursor=` | EJS + inline feed state, paged with REST cursors |
+| Developers | `/developers`, `/developers/console` | EJS; API key, entry points, in-browser API console |
+| REST API | `/api/v2/…` (OpenAPI at `/api/v2/openapi.json`), `/api/v2/internal/…`, `/api/v1/…` (deprecated) | JSON |
+
+### APIs
+
+The API labs use NexaConnect's own APIs, served by the app on its usual port through the gateway (no new
+published port; the gateway proxies every path of 8280 to the app).
+
+* **REST** (`src/api/rest.js`, `src/api/openapi.js`): API v2 under `/api/v2`, documented by an OpenAPI 3.1 document
+  at `/api/v2/openapi.json`. Each v2 operation is declared once in `OPERATIONS` (`prepare`, `validate`, `run`) and
+  served both as a route and through `POST /api/v2/batch`. The web client's own endpoints are under
+  `/api/v2/internal` (their document, `/api/v2/internal/openapi.json`, is not linked), and the deprecated v1 still
+  answers under `/api/v1` with `Deprecation` and `Sunset` headers.
+* **Authentication**: the browser session (with `X-CSRF-Token` for changes, as everywhere), or a personal API key
+  sent as `Authorization: Bearer nxk_…` on `/api`, `/soap` and `/graphql` paths (`loadApiKey` in `lib/auth.js`).
+  Requests authenticated by key carry no cookie, so they need no CSRF token. Keys live in `api_keys`, are shown on
+  `/developers` and `/account/security`, and are issued afresh, at random, every time a lab is launched.
+* **API console** (`/developers/console`): method, path, headers and body, sent with the session from the browser to
+  same-origin paths only. The regression tests use it for requests the validator's steps cannot express.
 
 Cross-cutting behaviour: scrypt password hashes, `HttpOnly; SameSite=Lax` session cookies, synchroniser-token
 CSRF protection on every state-changing request, role checks (`member`, `agent`, `admin`), and ordinary
@@ -116,6 +137,14 @@ metrics). Main tables:
 | `integrations`, `reviews` | slug, name / rating, headline, body | |
 | `generated_reports` | kind, title, html, generated_by | stored admin reports |
 | `help_articles`, `metrics_weekly`, `audit_log` | | |
+| `api_keys` | user_id, token, last_used_at | personal API keys, reissued at every reset |
+| `task_comments` | task_id, author_id, body, client | plain text; `client` records web, api-v2 or api-v1 |
+| `project_updates` | project_id, status, body_html | rich-text status updates from the API |
+| `task_reports` | title, html, row_count, generated_by | stored weekly task reports |
+| `profile_links` | user_id, position, link_json | links shown on the profile card |
+
+`users` also holds `availability_state`, `availability_until` and `availability_note` (set through the REST
+API), and `tasks` holds `labels` (a JSON array) and `created_by`.
 
 ## XSS Academy (services/dashboard)
 
@@ -215,6 +244,10 @@ through the gateway, so it never loads the script and its verdicts cannot change
 theme toggle survives route changes, status refreshes and reloads without CSP errors, and that the Labs, lab and
 Progress pages have no light patches or horizontal scroll in the dark theme.
 
+The `@dashboard` API-labs test checks the API category chips and their counts, the technique badge after the
+category badge on every API lab card and lab page, the API type and entry point on the lab page, and that the
+totals, category and difficulty counts include every lab.
+
 `tests/app.spec.js` checks that every main page loads for each role without script errors or dialogs and
 without training wording, and exercises the ticket and messaging workflows.
 
@@ -245,7 +278,11 @@ id: reflected-search                 # lab identifier (matches the directory)
 order: 1
 title: Reflected XSS in global search
 category: reflected                  # reflected | stored | dom | context | filter-bypass | mutation | second-order | framework
+                                     # | rest-api (API labs)
 difficulty: beginner                 # beginner | intermediate | advanced
+technique: stored                    # API labs only: the XSS category the lab teaches (one of the eight above)
+api: rest                            # API labs only: rest
+api_entry: { type, endpoint, docs }  # API labs only: the entry point the lab page names
 summary: …
 description: |                       # scenario (Markdown)
 application: { feature, route, method }

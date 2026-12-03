@@ -7,10 +7,11 @@ behaves. `mechanics.json` holds the same values, and each one gives the file it 
 
 | Value | Amount | Source |
 |---|---|---|
-| Labs | 31 | `labs/*/lab-manifest.yaml` |
+| Labs | 40 | `labs/*/lab-manifest.yaml` |
 | Reflected / stored / DOM / context | 6 / 4 / 5 / 4 | manifest `category` |
 | Filter bypass / mutation / second-order / framework | 4 / 2 / 2 / 4 | manifest `category` |
-| Beginner / intermediate / advanced | 4 / 18 / 9 | manifest `difficulty` |
+| REST API | 9 (each also has a `technique`, one of the eight categories above) | manifest `category`, `technique` |
+| Beginner / intermediate / advanced | 7 / 21 / 12 | manifest `difficulty` |
 | Labs active at once | 1 (all other features run their secure code) | `services/app/src/lib/labs.js` |
 
 ## Validation
@@ -21,7 +22,7 @@ behaves. `mechanics.json` holds the same values, and each one gives the file it 
 | Victim run timeout | 45 000 ms | `services/validator/src/config.js` |
 | Step timeout | 10 000 ms | `services/validator/src/config.js` |
 | Browser context | new isolated context per run, 1366×900, service workers blocked | `services/validator/src/runner.js` |
-| Regression tests | 83 (vulnerable + secure per lab, 5 workflow and branding tests, 3 dashboard theme and branding tests, 2 address tests, 11 solve-notification tests) plus 39 launcher tests | `services/validator/tests`, `tests/test_*.py` |
+| Regression tests | 103 (vulnerable + secure per lab, 6 workflow and branding tests, 4 dashboard tests, 2 address tests, 11 solve-notification tests) plus 39 launcher tests | `services/validator/tests`, `tests/test_*.py` |
 
 ## Environment and application
 
@@ -29,7 +30,9 @@ behaves. `mechanics.json` holds the same values, and each one gives the file it 
 |---|---|---|
 | App / dashboard ports | 8280 / 8290 on 127.0.0.1 by default, or on the address given to `./nexaconnect up <address>` (gateway container ports 8080 / 8090) | `docker-compose.yml`, `nexaconnect` |
 | Internet access from the lab network | none (`internal: true`) | `docker-compose.yml` |
-| Client bundle variants | 12 (secure, sandbox, 10 client-side labs) | `services/app/scripts/build-client.mjs` |
+| Client bundle variants | 15 (secure, sandbox, 13 client-side labs) | `services/app/scripts/build-client.mjs` |
+| API entry points on the app port | REST `/api/v2` (OpenAPI `/api/v2/openapi.json`), `/api/v2/internal`, `/api/v1` | `services/app/src/api/rest.js` |
+| API key | `nxk_` + 18 random bytes, reissued for every user at every lab launch or reset | `services/app/src/db/index.js` (newApiKey) |
 | Session lifetime | 12 hours, HttpOnly SameSite=Lax cookie | `services/app/src/config.js`, `src/lib/auth.js` |
 | Upload limit | 512 KB | `services/app/src/config.js` |
 | Seed data | 14 people, 5 teams, 9 projects | `services/app/db/seed.sql` |

@@ -9,6 +9,9 @@ import { initHelp } from './pages/help.js';
 import { initNotifications } from './pages/notifications.js';
 import { initReportBuilder, initCustomMetric } from './pages/reports.js';
 import { initProfile, initCompose } from './pages/profile.js';
+import { initTasks, initTaskDetail } from './pages/tasks.js';
+import { initConsole } from './pages/console.js';
+import { initActivity } from './pages/activity.js';
 
 const PAGES = {
   dashboard: initDashboard,
@@ -21,7 +24,11 @@ const PAGES = {
   'report-builder': initReportBuilder,
   'report-custom': initCustomMetric,
   profile: initProfile,
-  compose: initCompose
+  compose: initCompose,
+  tasks: initTasks,
+  task: initTaskDetail,
+  'api-console': initConsole,
+  activity: initActivity
 };
 
 function start() {

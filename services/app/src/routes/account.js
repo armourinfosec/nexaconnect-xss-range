@@ -84,6 +84,12 @@ router.post('/account/profile', requireAuth, (req, res) => {
   res.redirect('/account/profile?saved=1');
 });
 
+// The Security tab also shows the member's personal API key (managed on the Developers page).
+router.use('/account/security', (req, res, next) => {
+  if (req.user) res.locals.apiKey = q.one('SELECT token FROM api_keys WHERE user_id = ?', req.user.id)?.token || '';
+  next();
+});
+
 router.get('/account/security', requireAuth, (req, res) => {
   const sessions = q.all('SELECT created_at, user_agent, expires_at FROM sessions WHERE user_id = ? ORDER BY created_at DESC', req.user.id);
   res.render('account/security', { title: 'Security', nav: '', page: 'account', sessions, message: '', error: '' });

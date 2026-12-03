@@ -1,0 +1,26 @@
+<%- include('../partials/top') %>
+<div class="page-header">
+  <div>
+    <div class="breadcrumbs"><a href="/dashboard">Home</a> / <span>My tasks</span></div>
+    <h1>My tasks</h1>
+    <p>Tasks assigned to you across all projects. The same list the mobile app shows.</p>
+  </div>
+  <div class="page-actions">
+    <label class="small muted" for="task-sort">Sort by</label>
+    <select class="input" id="task-sort" style="width:auto">
+      <option value="due">Due date</option>
+      <option value="-due">Due date (latest first)</option>
+      <option value="title">Title</option>
+      <option value="status">Status</option>
+      <option value="project">Project</option>
+    </select>
+  </div>
+</div>
+<div class="small muted" id="task-status" role="status"></div>
+<section class="card">
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Task</th><th>Project</th><th>Status</th><th class="hide-sm">Labels</th><th class="hide-sm">Due</th></tr></thead>
+    <tbody id="task-list"><tr><td colspan="5" class="muted">Loading tasks…</td></tr></tbody>
+  </table></div>
+</section>
+<%- include('../partials/bottom') %>

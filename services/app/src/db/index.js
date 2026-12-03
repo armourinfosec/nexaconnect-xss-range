@@ -1,6 +1,7 @@
 // SQLite access layer. The database is rebuilt from db/schema.sql and
 // db/seed.sql whenever a lab is launched or reset, so every lab starts from
 // the same known state.
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
@@ -45,7 +46,14 @@ export function resetDatabase() {
     if (!seededHashes.has(u.handle)) seededHashes.set(u.handle, hashPassword(config.labPassword));
     update.run(seededHashes.get(u.handle), u.id);
   }
+  // Every member has a personal API key (shown on the Developers page); a reset issues new ones.
+  const insertKey = db.prepare('INSERT INTO api_keys (user_id, token) VALUES (?, ?)');
+  for (const u of users) insertKey.run(u.id, newApiKey());
   return db;
+}
+
+export function newApiKey() {
+  return 'nxk_' + crypto.randomBytes(18).toString('base64url');
 }
 
 // Small query helpers to keep route code readable.

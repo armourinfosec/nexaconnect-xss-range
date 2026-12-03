@@ -643,10 +643,14 @@ test('the victim browser never gets the script and its verdict is unchanged with
         return context;
       }
     };
-    // One lab of every category, each run as the regression tests run it.
+    // One lab of every category, each run as the regression tests run it: the eight XSS categories, plus each
+    // API category (rest-api, soap-api, graphql-api) that has labs.
     const seen = new Set();
     const labs = loadManifests().filter((lab) => !seen.has(lab.category) && seen.add(lab.category));
-    expect(labs.length).toBe(8);
+    const XSS_CATEGORIES = ['reflected', 'stored', 'dom', 'context', 'filter-bypass', 'mutation', 'second-order', 'framework'];
+    const API_CATEGORIES = ['rest-api', 'soap-api', 'graphql-api'];
+    expect(labs.filter((lab) => XSS_CATEGORIES.includes(lab.category)).length).toBe(8);
+    expect(labs.filter((lab) => !XSS_CATEGORIES.includes(lab.category)).every((lab) => API_CATEGORIES.includes(lab.category))).toBe(true);
     for (const lab of labs) {
       for (const profile of ['vulnerable', 'secure']) {
         await controlRequest('/control/activate', { labId: lab.id, profile });

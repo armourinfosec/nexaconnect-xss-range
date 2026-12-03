@@ -1,0 +1,102 @@
+id: rest-availability-note
+order: 33
+title: Stored XSS in an availability note set through the REST API
+category: rest-api
+technique: stored
+api: rest
+api_entry:
+  type: REST API
+  endpoint: /api/v2
+  docs: /api/v2/openapi.json
+difficulty: beginner
+summary: The People directory shows each member's availability note, which only the mobile app's API can set.
+description: |
+  The **People** directory shows when colleagues are busy, away or out of office, with a short note. There is
+  no web form for it: the NexaConnect mobile app sets it through the REST API. Read the API's OpenAPI
+  document, find how availability is sent, and set your own.
+
+  Make script run when **Priya Shah** opens the People directory.
+application:
+  feature: People directory — availability
+  route: /people
+  method: PUT /api/v2/me/availability (store) → GET /people (render)
+vulnerable_input:
+  source: JSON request body, nested object
+  name: availability.note
+output_context: HTML element content (<span class="availability-note"> on each directory card)
+sink: availabilityHtml() in routes/people.js, printed with <%- %> in views/people/index.ejs
+cwe:
+  primary: CWE-79
+  related:
+    - id: CWE-80
+      name: Improper Neutralization of Script-Related HTML Tags in a Web Page (Basic XSS)
+learning_objectives:
+  - Use an OpenAPI document to build a request body with a nested object.
+  - Find data that only an API can write but the web pages display.
+  - Recognise "the client only sends plain text" as an assumption, not a control.
+prerequisites:
+  - Completed "Stored XSS in project comments".
+  - Your API key from the Developers page.
+accounts:
+  attacker: alex.rivera
+  victim: priya.shah
+completion:
+  condition: An alert() dialog opens while Priya views /people.
+  marker: dialog
+  delivery: stored
+  victim: priya.shah
+  route_pattern: ^/people$
+  victim_steps:
+    - login: victim
+    - goto: /people
+    - wait: 1000
+reset:
+  procedure: Select "Reset lab" (or run ./nexaconnect reset rest-availability-note). Availability values are restored from the seed data.
+  control_api: 'POST /control/activate {"labId": "rest-availability-note", "profile": "vulnerable"}'
+implementation:
+  files:
+    - services/app/src/routes/people.js
+  region: lab:rest-availability-note
+  vulnerable: availabilityHtml() concatenates the stored note into the card's HTML without encoding.
+  secure: availabilityHtml() HTML-encodes the note like every other profile field.
+  secure_reference: services/app/src/routes/people.js (#region lab:rest-availability-note, secure branch)
+  data_flow:
+    - 'Source: PUT /api/v2/me/availability, body {"availability": {"state", "until", "note"}}'
+    - 'Storage: users.availability_note (validated as a string of at most 140 characters)'
+    - 'Transfer: GET /people → availabilityHtml(p)'
+    - 'Sink: <div class="small availability"><%- p.availabilityHtml %></div>'
+  root_cause: >-
+    The directory template assumed the note was plain text because the only client that writes it, the mobile
+    app, sends plain text. Any API client can send anything the schema allows.
+  remediation: >-
+    Encode at output, for every value, whichever client wrote it. Input rules (length, type) are not output
+    encoding.
+hints:
+  - Open /api/v2/openapi.json and look for an operation about availability. What shape does its request body have?
+  - 'A flat body such as {"note": "…"} is refused. The note lives inside an object, next to a required state.'
+  - Notes are shown on the People directory cards. What happens with markup in the note?
+solution:
+  payload: '<img src=x onerror=alert(document.domain)>'
+  walkthrough: |
+    1. In `/api/v2/openapi.json`, `PUT /me/availability` takes `AvailabilityInput`: an object `availability`
+       with `state` (available, busy, away, out_of_office), `until` and `note`.
+    2. Send it with your API key:
+       ```
+       curl -X PUT http://localhost:8280/api/v2/me/availability \
+         -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" \
+         -d '{"availability":{"state":"away","until":"2026-12-24","note":"<img src=x onerror=alert(document.domain)>"}}'
+       ```
+    3. Open **People**: your card says "Away until 24 Dec" and the alert fires.
+    4. Run the victim simulation: Priya opens the People directory and the note runs in her browser.
+regression:
+  attacker_steps:
+    - login: attacker
+    - goto: /people
+    - api:
+        method: PUT
+        path: /api/v2/me/availability
+        json:
+          availability:
+            state: away
+            until: '2026-12-24'
+            note: '<img src=x onerror=alert(document.domain)>'

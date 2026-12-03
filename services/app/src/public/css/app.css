@@ -388,3 +388,16 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 1rem 0; }
   .app-shell { display: block; }
   body { background: #fff; }
 }
+
+/* Developers, API console, tasks */
+.code-sample, .console-output { margin: 0; padding: 12px 14px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; font: 12.5px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre-wrap; word-break: break-all; overflow-x: auto; }
+.console-output { border: 0; border-radius: 0 0 var(--radius) var(--radius); min-height: 220px; max-height: 70vh; overflow: auto; }
+.code-input { font: 12.5px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; min-height: 0; height: auto; }
+.api-key { display: block; padding: 8px 10px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; font-size: 12px; word-break: break-all; }
+.label-chip { display: inline-block; margin: 0 4px 2px 0; padding: 1px 8px; border-radius: 999px; background: var(--gray-bg); color: var(--text-2); font-size: 12px; }
+.availability { margin-top: 4px; }
+.availability-note { color: var(--text-2); }
+.update-body p { margin: 2px 0; }
+.comment-body { margin-top: 2px; white-space: normal; overflow-wrap: anywhere; }
+.profile-links { display: flex; flex-wrap: wrap; gap: 6px; }
+.profile-links a { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--border-strong); font-size: 13px; }

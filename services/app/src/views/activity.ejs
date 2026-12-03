@@ -1,0 +1,29 @@
+<%- include('partials/top') %>
+<div class="page-header">
+  <div>
+    <div class="breadcrumbs"><a href="/dashboard">Home</a> / <span>Activity</span></div>
+    <h1>Workspace activity</h1>
+    <p><% if (beforeLabel) { %>Activity before <%= beforeLabel %>.<% } else { %>The latest activity across the workspace.<% } %></p>
+  </div>
+  <form class="page-actions" method="get" action="/activity">
+    <select class="input" name="team" id="activity-team" style="width:auto" aria-label="Team">
+      <option value="">All teams</option>
+      <% teams.forEach(function (t) { %><option value="<%= t.slug %>" <%= t.slug === team ? 'selected' : '' %>><%= t.name %></option><% }) %>
+    </select>
+    <button class="btn btn-secondary" type="submit">Show</button>
+  </form>
+</div>
+<% if (cursorError) { %><div class="alert alert-warning"><%= cursorError %></div><% } %>
+<section class="card">
+  <div id="activity-list">
+    <% if (!items.length) { %><div class="empty-state small">No activity here.</div><% } %>
+    <% items.forEach(function (a) { %>
+    <div class="feed-item"><%- avatar(a.actor, 'avatar-sm') %><div><div><a href="/people/<%= a.actor.handle %>"><strong><%= a.actor.full_name %></strong></a> <%- a.summaryHtml %></div><div class="meta"><%= a.when %></div></div></div>
+    <% }) %>
+  </div>
+  <div class="card-footer flex">
+    <% if (next) { %><button class="btn btn-secondary btn-sm" type="button" id="activity-more">Load older activity</button><a class="small" id="activity-older" href="/activity?cursor=<%= encodeURIComponent(next) %>">Link to older activity</a><% } else { %><span class="small muted">That is everything.</span><% } %>
+  </div>
+</section>
+<script><%- stateScript %></script>
+<%- include('partials/bottom') %>

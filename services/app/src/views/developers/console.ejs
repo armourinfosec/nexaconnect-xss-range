@@ -1,0 +1,32 @@
+<%- include('../partials/top') %>
+<div class="page-header">
+  <div>
+    <div class="breadcrumbs"><a href="/dashboard">Home</a> / <a href="/developers">Developers</a> / <span>API console</span></div>
+    <h1>API console</h1>
+    <p>Send a request to any NexaConnect API from your browser, signed in as you. Responses are shown as plain text.</p>
+  </div>
+</div>
+<div class="layout-main-side">
+  <section class="card">
+    <form class="card-body stack" id="console-form">
+      <div class="flex">
+        <select class="input" id="console-method" aria-label="Method" style="width:auto">
+          <option>GET</option><option>POST</option><option>PUT</option><option>PATCH</option><option>DELETE</option>
+        </select>
+        <input class="input grow" id="console-url" aria-label="Path" value="/api/v2/me" autocomplete="off" spellcheck="false">
+        <button class="btn btn-primary" type="submit" id="console-send"><%- icon('send') %>Send</button>
+      </div>
+      <label class="small muted" for="console-headers">Headers, one per line (Name: value)</label>
+      <textarea class="input code-input" id="console-headers" rows="4" spellcheck="false">Content-Type: application/json</textarea>
+      <label class="small muted" for="console-body">Body</label>
+      <textarea class="input code-input" id="console-body" rows="12" spellcheck="false"></textarea>
+    </form>
+  </section>
+  <aside class="stack">
+    <section class="card">
+      <div class="card-header"><h2>Response</h2><span class="badge badge-gray" id="console-status">—</span></div>
+      <pre class="console-output" id="console-response">Send a request to see the response.</pre>
+    </section>
+  </aside>
+</div>
+<%- include('../partials/bottom') %>

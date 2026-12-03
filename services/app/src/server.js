@@ -9,7 +9,7 @@ import express from 'express';
 import cookieParser from 'cookie-parser';
 import { config, ROOT_DIR } from './config.js';
 import { resetDatabase, q } from './db/index.js';
-import { loadSession, csrfProtect } from './lib/auth.js';
+import { loadSession, loadApiKey, csrfProtect } from './lib/auth.js';
 import { labState, clientVariant, setActiveLab } from './lib/labs.js';
 import { fmt } from './lib/format.js';
 import { icon, BRAND_MARK } from './lib/icons.js';
@@ -32,6 +32,10 @@ import integrationRoutes from './routes/integrations.js';
 import reportRoutes from './routes/reports.js';
 import adminRoutes from './routes/admin.js';
 import goRoutes from './routes/go.js';
+import taskRoutes from './routes/tasks.js';
+import activityRoutes from './routes/activity.js';
+import developerRoutes from './routes/developers.js';
+import restApiRoutes from './api/rest.js';
 
 export function createApp() {
   const app = express();
@@ -68,6 +72,7 @@ export function createApp() {
   app.use(express.json({ limit: '200kb' }));
   app.use(cookieParser());
   app.use(loadSession);
+  app.use(loadApiKey);
   app.use(csrfProtect);
 
   app.use((req, res, next) => {
@@ -97,7 +102,7 @@ export function createApp() {
 
   for (const router of [authRoutes, dashboardRoutes, searchRoutes, projectRoutes, teamRoutes, discussionRoutes,
     supportRoutes, messageRoutes, notificationRoutes, fileRoutes, peopleRoutes, accountRoutes,
-    integrationRoutes, reportRoutes, adminRoutes, goRoutes]) {
+    integrationRoutes, reportRoutes, adminRoutes, goRoutes, taskRoutes, activityRoutes, developerRoutes, restApiRoutes]) {
     app.use(router);
   }
 

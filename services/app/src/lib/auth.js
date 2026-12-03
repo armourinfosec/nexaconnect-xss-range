@@ -50,6 +50,28 @@ export function loadSession(req, res, next) {
   next();
 }
 
+// Paths of the developer APIs (REST, SOAP, GraphQL). Besides the web session they accept a personal API key.
+export const API_PATH = /^\/(?:api|soap|graphql)(?:\/|$)/;
+
+/**
+ * `Authorization: Bearer nxk_…` on an API path signs the request in as the key's owner. The web session, when
+ * present, takes precedence. Key-authenticated requests carry no cookie, so they need no CSRF token.
+ */
+export function loadApiKey(req, res, next) {
+  if (req.user || !API_PATH.test(req.path)) return next();
+  const match = /^Bearer\s+(nxk_[A-Za-z0-9_-]{16,64})\s*$/.exec(req.get('authorization') || '');
+  if (!match) return next();
+  const row = q.one('SELECT u.* FROM api_keys k JOIN users u ON u.id = k.user_id WHERE k.token = ?', match[1]);
+  if (row) {
+    delete row.password_hash;
+    req.user = row;
+    req.apiKeyAuth = true;
+    res.locals.user = row;
+    q.run(`UPDATE api_keys SET last_used_at = datetime('now') WHERE user_id = ?`, row.id);
+  }
+  next();
+}
+
 export function requireAuth(req, res, next) {
   if (req.user) return next();
   if (req.path.startsWith('/api/')) return res.status(401).json({ error: 'Authentication required' });
@@ -69,6 +91,7 @@ export function requireRole(...roles) {
 export function csrfProtect(req, res, next) {
   if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) return next();
   if (!req.user) return next(); // unauthenticated forms (login/register) have no session yet
+  if (req.apiKeyAuth) return next(); // API key in a header: no ambient credential to forge
   // Multipart bodies are parsed later by multer, so upload forms carry the
   // token in the query string instead.
   const supplied = String(req.get('x-csrf-token') || req.body?._csrf ||

@@ -22,6 +22,9 @@ CREATE TABLE users (
   banner_url       TEXT NOT NULL DEFAULT '',
   email_signature  TEXT NOT NULL DEFAULT '',
   status_text      TEXT NOT NULL DEFAULT '',
+  availability_state TEXT NOT NULL DEFAULT 'available' CHECK (availability_state IN ('available', 'busy', 'away', 'out_of_office')),
+  availability_until TEXT,
+  availability_note  TEXT NOT NULL DEFAULT '',
   created_at       TEXT NOT NULL DEFAULT (datetime('now')),
   last_seen_at     TEXT
 );
@@ -93,6 +96,8 @@ CREATE TABLE tasks (
   status       TEXT NOT NULL DEFAULT 'todo' CHECK (status IN ('todo', 'in_progress', 'review', 'done')),
   assignee_id  INTEGER REFERENCES users(id),
   due_date     TEXT,
+  labels       TEXT NOT NULL DEFAULT '[]',
+  created_by   INTEGER REFERENCES users(id),
   created_at   TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
@@ -275,6 +280,49 @@ CREATE TABLE audit_log (
   created_at  TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
+-- ---------- Developer APIs (REST v2/v1, SOAP, GraphQL) ----------
+
+CREATE TABLE api_keys (
+  user_id       INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  token         TEXT NOT NULL UNIQUE,
+  created_at    TEXT NOT NULL DEFAULT (datetime('now')),
+  last_used_at  TEXT
+);
+
+CREATE TABLE task_comments (
+  id          INTEGER PRIMARY KEY,
+  task_id     INTEGER NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
+  author_id   INTEGER NOT NULL REFERENCES users(id),
+  body        TEXT NOT NULL,
+  client      TEXT NOT NULL DEFAULT 'web',
+  created_at  TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE project_updates (
+  id          INTEGER PRIMARY KEY,
+  project_id  INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+  author_id   INTEGER NOT NULL REFERENCES users(id),
+  status      TEXT NOT NULL DEFAULT 'on_track' CHECK (status IN ('on_track', 'at_risk', 'off_track')),
+  body_html   TEXT NOT NULL,
+  created_at  TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE task_reports (
+  id            INTEGER PRIMARY KEY,
+  title         TEXT NOT NULL,
+  generated_by  INTEGER NOT NULL REFERENCES users(id),
+  html          TEXT NOT NULL,
+  row_count     INTEGER NOT NULL DEFAULT 0,
+  created_at    TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE profile_links (
+  id          INTEGER PRIMARY KEY,
+  user_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  position    INTEGER NOT NULL DEFAULT 0,
+  link_json   TEXT NOT NULL
+);
+
 CREATE INDEX idx_comments_project ON comments(project_id, created_at);
 CREATE INDEX idx_posts_thread ON posts(thread_id, created_at);
 CREATE INDEX idx_messages_conversation ON messages(conversation_id, created_at);
@@ -282,3 +330,5 @@ CREATE INDEX idx_notifications_user ON notifications(user_id, created_at);
 CREATE INDEX idx_activity_created ON activity(created_at);
 CREATE INDEX idx_files_folder ON files(folder);
 CREATE INDEX idx_tickets_requester ON tickets(requester_id);
+CREATE INDEX idx_task_comments_task ON task_comments(task_id, created_at);
+CREATE INDEX idx_project_updates_project ON project_updates(project_id, created_at);

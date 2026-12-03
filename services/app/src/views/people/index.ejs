@@ -12,6 +12,7 @@
     <div class="who"><%- avatar(p) %><div class="grow"><a class="list-title" href="/people/<%= p.handle %>"><%= p.full_name %></a><div class="small muted"><%= p.job_title %></div></div></div>
     <div class="small muted"><%= p.department %><%= p.location ? ' · ' + p.location : '' %></div>
     <% if (p.status_text) { %><div class="small"><span class="dot-status" style="background:#22c55e"></span> <%= p.status_text %></div><% } %>
+    <% if (p.availabilityHtml) { %><div class="small availability"><%- p.availabilityHtml %></div><% } %>
   </article>
   <% }) %>
 </div>

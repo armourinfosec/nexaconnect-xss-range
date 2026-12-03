@@ -3,7 +3,7 @@ import { q } from '../db/index.js';
 import { requireAuth } from '../lib/auth.js';
 import { escapeHtml, str, truncate } from '../lib/html.js';
 import { isVulnerable } from '../lib/labs.js';
-import { sanitizeProjectDescription, sanitizeDocumentHtml, htmlToText } from '../lib/sanitizers.js';
+import { sanitizeProjectDescription, sanitizeDocumentHtml, sanitizeRichText, htmlToText } from '../lib/sanitizers.js';
 import { recordActivity, projectActivitySummary } from '../lib/activity.js';
 import { notifyMentions } from '../lib/notify.js';
 import { fmt } from '../lib/format.js';
@@ -92,6 +92,19 @@ router.post('/projects', requireAuth, (req, res) => {
   res.redirect(`/projects/${code}`);
 });
 
+// #region lab:rest-update-content-type
+// Status updates are posted through the API (POST /api/v2/projects/:code/updates), which sanitises the rich
+// text before storing it.
+function projectUpdateHtml(storedHtml) {
+  if (isVulnerable('rest-update-content-type')) {
+    // VULNERABLE: stored update HTML is printed as-is, trusting the API's input step.
+    return storedHtml;
+  }
+  // SECURE: sanitise again at output with the documented rich-text policy.
+  return sanitizeRichText(storedHtml);
+}
+// #endregion lab:rest-update-content-type
+
 router.get('/projects/:code', requireAuth, (req, res) => {
   const code = req.params.code;
   const project = loadProject(code);
@@ -116,8 +129,11 @@ router.get('/projects/:code', requireAuth, (req, res) => {
       WHERE pm.project_id = ? ORDER BY pm.role = 'owner' DESC, u.full_name`, project.id);
   const docs = q.all(`SELECT d.id, d.title, d.updated_at, u.full_name AS author_name FROM project_docs d JOIN users u ON u.id = d.author_id WHERE d.project_id = ? ORDER BY d.updated_at DESC`, project.id);
   const files = q.all(`SELECT public_id, name, mime_type, size_bytes, folder, created_at FROM files WHERE project_id = ? ORDER BY created_at DESC LIMIT 6`, project.id);
+  const updates = q.all(
+    `SELECT pu.*, u.full_name, u.handle, u.avatar_color FROM project_updates pu JOIN users u ON u.id = pu.author_id
+      WHERE pu.project_id = ? ORDER BY pu.created_at DESC, pu.id DESC LIMIT 5`, project.id).map((u) => ({ ...u, html: projectUpdateHtml(u.body_html) }));
   res.render('projects/show', {
-    title: project.name, nav: 'projects', page: 'project', project, tasks, members, docs, files,
+    title: project.name, nav: 'projects', page: 'project', project, tasks, members, docs, files, updates,
     counts: projectCounts(project), canEdit: canEdit(req.user, project), tab: 'overview'
   });
 });

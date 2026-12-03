@@ -14,6 +14,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SERVICES = path.join(ROOT, 'services');
+const LAB_COUNT = fs.readdirSync(path.join(ROOT, 'labs'), { withFileTypes: true })
+  .filter((d) => d.isDirectory() && fs.existsSync(path.join(ROOT, 'labs', d.name, 'lab-manifest.yaml'))).length;
 const { chromium } = await import(pathToFileURL(path.join(SERVICES, 'validator', 'node_modules', 'playwright', 'index.mjs')).href);
 
 function freePort() {
@@ -145,7 +147,7 @@ async function selfTest(file) {
     await page.goto(`${stack.appOrigin}/dashboard`);
     const userName = (await page.locator('.user-menu .who strong').textContent())?.trim();
     const navItems = await page.locator('.sidebar .nav-link').count();
-    record('hud', cards === 31 && progress === '1 / 31' && userName === 'Alex Rivera' && navItems >= 10,
+    record('hud', cards === LAB_COUNT && progress === `1 / ${LAB_COUNT}` && userName === 'Alex Rivera' && navItems >= 10,
       `dashboard shows ${cards} lab cards, progress ${progress}, status "${env}"; NexaConnect shows ${navItems} navigation items and the signed-in user ${userName}`);
   } catch (err) {
     record('error', false, String(err.message || err));

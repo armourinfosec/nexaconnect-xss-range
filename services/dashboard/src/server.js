@@ -38,8 +38,12 @@ const CATEGORIES = {
   'filter-bypass': { name: 'Filter & sanitization bypass', order: 5 },
   mutation: { name: 'Mutation XSS', order: 6 },
   'second-order': { name: 'Second-order XSS', order: 7 },
-  framework: { name: 'Framework-specific XSS', order: 8 }
+  framework: { name: 'Framework-specific XSS', order: 8 },
+  // API labs: the category names the API; the lab's `technique` (one of the categories above) is its XSS class.
+  'rest-api': { name: 'REST API', order: 9 }
 };
+
+const API_TYPES = { rest: 'REST API' };
 
 const ACCOUNTS = [
   { username: 'alex.rivera', name: 'Alex Rivera', role: 'Member — Senior Product Designer, Product Design team lead', use: 'Your account (attacker)' },
@@ -152,7 +156,10 @@ function labSummary(lab, progress) {
   return {
     id: lab.id, order: lab.order, title: lab.title, category: lab.category, categoryName: CATEGORIES[lab.category]?.name || lab.category,
     difficulty: lab.difficulty, summary: lab.summary, route: lab.application?.route, delivery: lab.completion?.delivery,
-    cwe: [lab.cwe?.primary, ...(lab.cwe?.related || []).map((r) => r.id)].filter(Boolean), status: p.status
+    cwe: [lab.cwe?.primary, ...(lab.cwe?.related || []).map((r) => r.id)].filter(Boolean), status: p.status,
+    technique: lab.technique || null, techniqueName: lab.technique ? CATEGORIES[lab.technique]?.name || lab.technique : null,
+    api: lab.api || null, apiName: lab.api ? API_TYPES[lab.api] || lab.api : null,
+    apiEntry: lab.api_entry ? { endpoint: lab.api_entry.endpoint || null, docs: lab.api_entry.docs || null } : null
   };
 }
 

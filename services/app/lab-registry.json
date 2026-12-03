@@ -31,6 +31,15 @@
     "framework-react-markdown": { "client": true },
     "framework-ssr-state": { "client": false },
     "framework-react-url": { "client": true },
-    "framework-client-template": { "client": true }
+    "framework-client-template": { "client": true },
+    "rest-project-error-html": { "client": false },
+    "rest-availability-note": { "client": false },
+    "rest-task-labels": { "client": true },
+    "rest-update-content-type": { "client": false },
+    "rest-v1-task-comments": { "client": false },
+    "rest-task-sort-error": { "client": true },
+    "rest-activity-cursor": { "client": false },
+    "rest-batch-weekly-report": { "client": false },
+    "rest-internal-profile-links": { "client": true }
   }
 }

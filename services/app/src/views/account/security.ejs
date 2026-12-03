@@ -18,5 +18,13 @@
       <% sessions.forEach(function (s) { %><li><%- icon('lock') %><div class="grow"><div class="small"><%= s.user_agent ? s.user_agent.slice(0, 70) : 'Unknown device' %></div><div class="small muted">Signed in <%= fmt.relative(s.created_at) %> · expires <%= fmt.relative(s.expires_at) %></div></div></li><% }) %>
     </ul>
   </section>
+  <section class="card" id="account-api-key">
+    <div class="card-header"><h2>API key</h2></div>
+    <div class="card-body stack">
+      <p class="mb-0 small muted">Your personal key for the NexaConnect APIs. It acts as you; keep it private.</p>
+      <code class="api-key"><%= typeof apiKey === 'string' && apiKey ? apiKey : 'No key issued yet' %></code>
+    </div>
+    <div class="card-footer form-actions"><a class="btn btn-secondary" href="/developers"><%- icon('zap') %>Developers</a></div>
+  </section>
 </div>
 <%- include('../partials/bottom') %>
