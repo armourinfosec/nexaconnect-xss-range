@@ -27,6 +27,10 @@
       <a class="nav-link <%= nav === 'discussions' ? 'active' : '' %>" href="/discussions"><%- icon('chat') %>Discussions</a>
       <a class="nav-link <%= nav === 'kudos' ? 'active' : '' %>" href="/kudos"><%- icon('star') %>Kudos</a>
       <a class="nav-link <%= nav === 'standups' ? 'active' : '' %>" href="/standups"><%- icon('check') %>Standups</a>
+      <a class="nav-link <%= nav === 'shoutouts' ? 'active' : '' %>" href="/shoutouts"><%- icon('megaphone') %>Shout-outs</a>
+      <a class="nav-link <%= nav === 'channels' ? 'active' : '' %>" href="/channels"><%- icon('chat') %>Channels</a>
+      <a class="nav-link <%= nav === 'spotlight' ? 'active' : '' %>" href="/spotlight"><%- icon('eye') %>Spotlight</a>
+      <a class="nav-link <%= nav === 'recognition' ? 'active' : '' %>" href="/recognition"><%- icon('star') %>Recognition</a>
       <a class="nav-link <%= nav === 'messages' ? 'active' : '' %>" href="/messages"><%- icon('message') %>Messages<% if (navCounts.messages) { %><span class="count"><%= navCounts.messages %></span><% } %></a>
       <a class="nav-link <%= nav === 'files' ? 'active' : '' %>" href="/files"><%- icon('folder') %>Files</a>
       <a class="nav-link <%= nav === 'views' ? 'active' : '' %>" href="/views"><%- icon('grid') %>Task views</a>

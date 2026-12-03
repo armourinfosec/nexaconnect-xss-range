@@ -7,6 +7,7 @@ import {
 import { q } from '../db/index.js';
 import { isVulnerable } from '../lib/labs.js';
 import { sanitizeRichText } from '../lib/sanitizers.js';
+import { workspaceSchema } from './workspace.js';
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const nonNull = (type) => new GraphQLNonNull(type);
@@ -190,6 +191,9 @@ function kudosList({ team, since, first }) {
     ...params, Math.min(Math.max(Number(first) || 20, 1), 100));
 }
 
+// The newer workspace features (shout-outs, channels, spotlight, skills, recognition, drafts, error reports).
+const workspace = workspaceSchema({ Person, userById, DateScalar, DateTimeScalar });
+
 export const schema = new GraphQLSchema({
   query: new GraphQLObjectType({
     name: 'Query',
@@ -201,15 +205,17 @@ export const schema = new GraphQLSchema({
       standups: {
         type: listOf(Standup), args: { since: { type: DateScalar }, first: { type: GraphQLInt, defaultValue: 20 } },
         resolve: (_s, { since, first }) => q.all(`SELECT * FROM standups ${since ? 'WHERE created_at >= ?' : ''} ORDER BY created_at DESC, id DESC LIMIT ?`, ...(since ? [since] : []), Math.min(Math.max(Number(first) || 20, 1), 100))
-      }
+      },
+      ...workspace.query
     }
   }),
   mutation: new GraphQLObjectType({
     name: 'Mutation',
     fields: {
       giveKudos: { type: nonNull(Kudos), args: { input: { type: nonNull(KudosInput) } }, resolve: moderated(giveKudos) },
-      postStandup: { type: nonNull(Standup), args: { input: { type: nonNull(StandupInput) } }, resolve: moderated(postStandup) }
+      postStandup: { type: nonNull(Standup), args: { input: { type: nonNull(StandupInput) } }, resolve: moderated(postStandup) },
+      ...workspace.mutation
     }
   }),
-  types: [DateScalar, DateTimeScalar, RichText]
+  types: [DateScalar, DateTimeScalar, RichText, ...workspace.types]
 });

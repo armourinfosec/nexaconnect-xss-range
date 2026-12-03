@@ -405,3 +405,27 @@ INSERT INTO contacts (owner_id, full_name, organisation, email, phone, created_a
 INSERT INTO expense_claims (user_id, merchant, amount_cents, currency, spent_on, category, note, status, submitted_at, created_at) VALUES
  (2, 'Rail Europe', 12850, 'EUR', date('now', '-9 days'), 'Travel', 'Hamburg carrier visit', 'submitted', datetime('now', '-8 days'), datetime('now', '-9 days')),
  (1, 'Lisbon Print Studio', 4200, 'EUR', date('now', '-4 days'), 'Supplies', 'Palette swatches', 'draft', NULL, datetime('now', '-4 days'));
+
+-- Shout-outs, channels, spotlight posts, skills, nominations and drafts (GraphQL API Very Hard and Insane labs).
+INSERT INTO shoutouts (author_id, text, created_at) VALUES
+ (2, '<b>Huge thanks</b> to the on-call crew!', datetime('now', '-2 days')),
+ (6, 'Roadmap review moved to <i>Thursday</i>.', datetime('now', '-1 days'));
+
+INSERT INTO shoutout_imports (owner_id, status, approved_by, created_at) VALUES (4, 'approved', 4, datetime('now', '-20 days'));
+INSERT INTO shoutouts (author_id, text, import_id, posted_on, created_at) VALUES
+ (11, 'Thanks Ethan for covering the Saturday queue.', 1, '2025-11-08', datetime('now', '-20 days'));
+
+INSERT INTO channels (slug, name, topic, updated_by, updated_at) VALUES
+ ('carrier-ops', 'Carrier operations', 'Daily carrier issues. <b>Escalations</b> go to the on-call lead.', 2, datetime('now', '-5 days')),
+ ('design-crit', 'Design critique', 'Thursdays 10:00, <i>work in progress</i> welcome.', 1, datetime('now', '-9 days'));
+
+INSERT INTO spotlight_posts (author_id, slug, title, body_json, created_at) VALUES
+ (6, 'q4-roadmap', 'Q4 roadmap in one page', '{"html":"<p>The <strong>carrier self-service</strong> launch moves to January.</p>"}', datetime('now', '-6 days')),
+ (12, 'research-week', 'Research week', '{"sections":[{"heading":"What we did","html":"<p>Twelve driver interviews in Porto.</p>"},{"heading":"Next","html":"<p>Synthesis on Friday.</p>"}]}', datetime('now', '-3 days'));
+
+INSERT INTO member_skills (user_id, skills_json, updated_at) VALUES
+ (2, '[{"name":"Incident command","level":5,"endorsements":[{"from":"jordan.kim","note":"Calm under pressure."}]}]', datetime('now', '-10 days')),
+ (12, '[{"name":"Usability testing","level":4,"endorsements":[]}]', datetime('now', '-4 days'));
+
+INSERT INTO nominations (nominator_id, nominee_id, citation, citation_html, status, submitted_at, created_at) VALUES
+ (6, 8, 'Mei rebuilt the SLA dashboard in a week.', '<p>Mei rebuilt the <strong>SLA dashboard</strong> in a week.</p>', 'submitted', datetime('now', '-3 days'), datetime('now', '-4 days'));

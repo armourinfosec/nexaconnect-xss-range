@@ -1,0 +1,29 @@
+<%- include('../partials/top') %>
+<div class="page-header">
+  <div>
+    <div class="breadcrumbs"><a href="/dashboard">Home</a> / <span>Recognition</span></div>
+    <h1>Recognition</h1>
+    <p>Nominate a colleague for the monthly recognition award. Submitted nominations go into the recognition report.</p>
+  </div>
+</div>
+<% if (error === 'nominee') { %><div class="alert alert-error">Nominate another active member by account name.</div><% } %>
+<% if (error === 'citation') { %><div class="alert alert-error">The citation is plain text, up to 280 characters.</div><% } %>
+<div class="layout-main-side">
+  <section class="card">
+    <div class="card-header"><h2>Your nominations</h2></div>
+    <ul class="list" id="nomination-list">
+      <% if (!mine.length) { %><li class="small muted">No nominations yet.</li><% } %>
+      <% mine.forEach(function (n) { %><li><div class="grow"><a class="nomination-link" href="/recognition/<%= n.id %>"><strong><%= n.nominee_name %></strong></a><div class="small muted"><%= n.status %> · <%= fmt.relative(n.created_at) %></div></div></li><% }) %>
+    </ul>
+  </section>
+  <aside class="card">
+    <div class="card-header"><h2>Nominate</h2></div>
+    <form class="card-body form-grid" method="post" action="/recognition" id="nomination-form">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <div class="field"><label for="nomination-handle">Colleague</label><input class="input" id="nomination-handle" name="handle" placeholder="mei.tanaka" required></div>
+      <div class="field"><label for="nomination-citation">Citation</label><textarea class="input" id="nomination-citation" name="citation" rows="4" maxlength="280" required></textarea></div>
+      <button class="btn btn-primary" type="submit"><%- icon('star') %>Nominate</button>
+    </form>
+  </aside>
+</div>
+<%- include('../partials/bottom') %>

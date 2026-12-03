@@ -6,6 +6,7 @@ import { escapeHtml, str } from '../lib/html.js';
 import { isVulnerable, labState } from '../lib/labs.js';
 import { requireAuth } from '../lib/auth.js';
 import { schema } from '../graphql/schema.js';
+import { graphqlEdge } from '../graphql/workspace.js';
 
 const router = Router();
 const MAX_BATCH = 10;
@@ -35,6 +36,9 @@ function runOperation(request, { user, method, batch }) {
     try { variables = variables.trim() ? JSON.parse(variables) : null; } catch { return { status: 400, body: { errors: [{ message: 'Variables are invalid JSON.' }] } }; }
   }
   if (variables !== null && (typeof variables !== 'object' || Array.isArray(variables))) return { status: 400, body: { errors: [{ message: 'Variables must be an object.' }] } };
+  // Edge rules in front of the channel-topic mutation (graphql/workspace.js).
+  const blocked = graphqlEdge({ query: source, variables });
+  if (blocked) return blocked;
   let document;
   try {
     document = parse(source, { maxTokens: 2000 });

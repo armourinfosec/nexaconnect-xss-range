@@ -69,6 +69,9 @@ A conventional server-rendered Express application with React where it is useful
 | GraphQL | `/graphql` (JSON API; the explorer when a browser asks for HTML) | JSON; EJS explorer |
 | Kudos, Standups | `/kudos`, `/standups`, Kudos widget on `/dashboard` | EJS + client pages and a **React** widget on the GraphQL API |
 | Standup digest | `/admin/digest`, `/admin/digest/[id]` | EJS; stored report |
+| Shout-outs, Channels, Spotlight | `/shoutouts`, `/shoutouts/imports/[id]`, `/channels`, `/spotlight` | client page on the GraphQL API (shout-out feed), EJS (imported shout-outs, channel topics) and a **React** widget (spotlight posts) |
+| Recognition, Reported errors, Draft preview | `/recognition`, `/recognition/[id]`, `/account/reported-errors`, `/drafts/preview#<id>` | EJS; the draft preview is a client page that fetches the draft with GraphQL `node(id)` |
+| People export, Recognition report, Client errors | `/admin/people-export`, `/admin/people-export/[id]`, `/admin/recognition`, `/admin/recognition/[id]`, `/admin/client-errors`, `/admin/client-errors/[id]` | EJS; stored exports and reports built from GraphQL data; the client error page hands its headline to an inline script |
 
 ### APIs
 
@@ -112,6 +115,14 @@ published port; the gateway proxies every path of 8280 to the app).
   opens the explorer for a browser. Parse and validation errors answer 400 in the GraphQL error format.
   Introspection is on, except while `graphql-suggestion-srcdoc` is the active lab (either build), where it is
   refused and only field suggestions remain. Mutations go through a per-field moderation step (`moderated()`).
+  The workspace part of the schema (`src/graphql/workspace.js`) adds shout-outs (`shoutouts`, `lintShoutout`,
+  `postShoutout`, `importShoutouts`; shout-out checks are limited to 20 requests a minute), channel topics
+  (`channels`, `setChannelTopic`), spotlight posts (`spotlightPosts`, `spotlightPost`, `publishSpotlight`; the body is
+  a union of `TextBody`, `RichBody` and `SectionedBody`), skills (`mySkills`, `updateSkills`), nominations
+  (`nominate`, `formatCitation`, `myNominations`), client error reports (errors of these fields carry
+  `extensions.traceId`; `reportClientError`, `myClientErrorReports`) and drafts (`saveDraft`, and the Relay-style
+  `node(id)` with base64 `Draft:<n>` ids). Requests that mention `setChannelTopic` pass the edge rules first
+  (`graphqlEdge()`, called from `src/routes/graphql.js`), which answer `403` with `REQUEST_BLOCKED`.
 * **Authentication**: the browser session (with `X-CSRF-Token` for changes, as everywhere), or a personal API key
   sent as `Authorization: Bearer nxk_…` on `/api`, `/soap` and `/graphql` paths (`loadApiKey` in `lib/auth.js`).
   Requests authenticated by key carry no cookie, so they need no CSRF token. Keys live in `api_keys`, are shown on

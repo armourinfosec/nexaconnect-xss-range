@@ -1,0 +1,15 @@
+<%- include('../partials/top') %>
+<div class="page-header"><div><div class="breadcrumbs"><a href="/admin">Administration</a> / <span>People export</span></div><h1>People export</h1><p>An HTML export of every member's skills and endorsements, for the staffing review.</p></div>
+  <form class="page-actions" method="post" action="/admin/people-export" id="people-export-form">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <button class="btn btn-primary" type="submit" id="people-export-build"><%- icon('download') %>Build export</button>
+  </form>
+</div>
+<%- include('_nav', { tab: 'people-export' }) %>
+<section class="card">
+  <ul class="list" id="people-export-list">
+    <% if (!exports.length) { %><li class="small muted">No exports yet.</li><% } %>
+    <% exports.forEach(function (e) { %><li><div class="grow"><a href="/admin/people-export/<%= e.id %>"><strong>Export <%= e.id %></strong></a><div class="small muted"><%= e.built_by_name %> · <%= fmt.relative(e.created_at) %></div></div></li><% }) %>
+  </ul>
+</section>
+<%- include('../partials/bottom') %>

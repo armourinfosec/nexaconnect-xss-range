@@ -1,0 +1,5 @@
+<%- include('../partials/top') %>
+<div class="page-header"><div><div class="breadcrumbs"><a href="/admin">Administration</a> / <a href="/admin/people-export">People export</a> / <span>Export <%= e.id %></span></div><h1>People export <%= e.id %></h1><p>Built by <%= e.built_by_name %> · <%= fmt.dateTime(e.created_at) %></p></div></div>
+<%- include('_nav', { tab: 'people-export' }) %>
+<section class="card"><div class="card-body stack" id="people-export"><%- e.html %></div></section>
+<%- include('../partials/bottom') %>

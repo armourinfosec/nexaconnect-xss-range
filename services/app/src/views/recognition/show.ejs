@@ -1,0 +1,17 @@
+<%- include('../partials/top') %>
+<div class="page-header">
+  <div>
+    <div class="breadcrumbs"><a href="/recognition">Recognition</a> / <span>Nomination <%= n.id %></span></div>
+    <h1><%= n.nominee_name %></h1>
+    <p>Nomination <%= n.id %> · <span id="nomination-status"><%= n.status %></span></p>
+  </div>
+  <% if (n.status === 'draft') { %>
+  <form class="page-actions" method="post" action="/recognition/<%= n.id %>/submit" id="nomination-submit-form">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <button class="btn btn-primary" type="submit" id="nomination-submit"><%- icon('send') %>Submit nomination</button>
+  </form>
+  <% } %>
+</div>
+<% if (submitted) { %><div class="alert alert-success">The nomination is submitted. It will be in the next recognition report.</div><% } %>
+<section class="card"><div class="card-header"><h2>Citation</h2></div><div class="card-body prose"><%- n.html %></div></section>
+<%- include('../partials/bottom') %>

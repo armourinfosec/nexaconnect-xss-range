@@ -173,17 +173,18 @@ comment survives a DOMParser round trip and breaks out in the page; tabs inside 
 | 72 | `soap-ins-partner-reply-template` | A partner reply signature in a client-side template | SOAP | Insane | framework (+ stored) | client template expressions (`/support/partner-tickets/:id`) |
 | 73 | `graphql-lint-alias-oracle` | A one-bit lint, a rate limit and aliases | GraphQL | Very Hard | dom | `innerHTML` shout-outs (`/shoutouts`) |
 | 74 | `graphql-string-escape-edge` | GraphQL string escapes behind the edge rules | GraphQL | Very Hard | filter-bypass | element content (`/channels`) |
-| 75 | `graphql-spotlight-nested-html` | A nested rich-text section in a React spotlight | GraphQL | Very Hard | framework | React `dangerouslySetInnerHTML` (`/spotlight`) |
+| 75 | `graphql-spotlight-nested-html` | Union-typed bodies in a React spotlight | GraphQL | Very Hard | framework | React `dangerouslySetInnerHTML` (`/spotlight`) |
 | 76 | `graphql-nested-skills-export` | Deeply nested skills in the people export | GraphQL | Very Hard | second-order | stored export HTML (`/admin/people-export/:id`) |
 | 77 | `graphql-ins-introspection-import` | A shout-out import only introspection shows | GraphQL | Insane | stored (+ filter-bypass) | element content (`/shoutouts`) |
-| 78 | `graphql-ins-recognition-report` | Batched card edits in the recognition report | GraphQL | Insane | mutation (+ second-order) | re-parsed card HTML in an admin report (`/admin/recognition/:id`) |
-| 79 | `graphql-ins-error-path-console` | Error paths in the client error console | GraphQL | Insane | context (+ second-order) | JavaScript string in an inline script (`/admin/client-errors/:id`) |
-| 80 | `graphql-ins-draft-preview-link` | A draft preview link and a Relay node | GraphQL | Insane | reflected (+ dom) | `innerHTML` preview from a link (`/drafts/preview`) |
+| 78 | `graphql-ins-recognition-report` | A recognition report that writes entities back as markup | GraphQL | Insane | mutation (+ second-order) | citation HTML re-serialised without entity encoding in an admin report (`/admin/recognition/:id`) |
+| 79 | `graphql-ins-client-error-console` | A reported GraphQL error in the admins' error console | GraphQL | Insane | context (+ second-order) | JavaScript template literal in an inline script (`/admin/client-errors/:id`) |
+| 80 | `graphql-ins-draft-preview-link` | A draft preview link and a Relay node | GraphQL | Insane | dom (+ reflected) | `innerHTML` preview from a link (`/drafts/preview#…`) |
 
 **Split** (spec table): REST 4 Very Hard (57–60) + 4 Insane (61–64); SOAP 4 + 4 (65–72); GraphQL 4 + 4 (73–80).
-**Techniques:** reflected 68, 80 · stored 57, 65, 69, 77 · dom 59, 61, 67, 73 · context 58, 70, 79 · filter-bypass
+**Techniques:** reflected 68 · stored 57, 65, 69, 77 · dom 59, 61, 67, 73, 80 · context 58, 70, 79 · filter-bypass
 60, 66, 74 · mutation 64, 71, 78 · second-order 62, 76 · framework 63, 72, 75 — all eight used, on all three APIs
-except reflected (SOAP and GraphQL) and second-order (REST and GraphQL). Insane chains each add a second technique.
+except reflected (SOAP only) and second-order (REST and GraphQL). Insane chains each add a second technique (80's
+link is delivered like a reflected one).
 
 ## Very Hard: the rules each lab meets (at least two)
 
@@ -198,7 +199,7 @@ except reflected (SOAP and GraphQL) and second-order (REST and GraphQL). Insane 
 | 67 | markup check on the XML + attachment content-type allowlist + 2 KB | | XOP `Include` resolution | an MTOM attachment part (`multipart/related`) |
 | 68 | `<script` and handler filter + the value wrapped in CDATA | | the ASMX-style HTTP GET binding answers `text/xml`, which the browser renders as XML: only XHTML-namespaced markup runs, after a `]]>` | |
 | 73 | tag and event allowlist + 40 characters | `lint` answers one bit, posting answers "Not allowed", 20 requests a minute: aliases (or a batch) put many probes in one request | | |
-| 74 | edge rules on the JSON-decoded query and variables + 60 characters | | GraphQL string escapes (`<`) are decoded by GraphQL, after the edge looked | |
+| 74 | edge rules on the JSON-decoded query and variables + 60 characters | | GraphQL string escapes (`\u003c`) are decoded by GraphQL, after the edge looked | |
 | 75 | sanitiser on `body.html` + React text escaping for every other card | | the client picks the component from `__typename`, resolved from the stored body | a nested input (`body.sections[].html`) the sanitiser never visits |
 | 76 | moderation of strings two levels deep + 60 characters | mutations answer `accepted` only, refusals are not explained | | a third-level nested argument (`skills[].endorsements[].note`) |
 
@@ -219,9 +220,9 @@ in the victim's browser and shows that sign-in's anti-forgery token.
 | 71 | DocumentExchange's `PublishMinutes` is only in the WSDL's SOAP 1.2 binding (room panels) | SOAP 1.2 `PublishMinutes` (XHTML; `noscript` allowed for exported fallbacks, comments kept) → minutes id | REST `PUT /api/v2/meetings/{id}/minutes` (attach), then the page | Priya opens `/meetings/<id>`: the client sanitises in a DOMParser document, then `innerHTML` |
 | 72 | HelpdeskSync's WSDL documents `AddPartnerReply`, which the service page does not list | SOAP `SubmitPartnerTicket` → ticket id, then `AddPartnerReply` with a signature placeholder (HTML-encoded, `{{ }}` kept; names that reach code are blocked, `import()` names nothing) | page `/support/partner-tickets/<id>`: **Ask a colleague** → notification | Priya opens the partner ticket, which compiles signature placeholders |
 | 77 | `importShoutouts` appears only in introspection (the client never calls it) | GraphQL `importShoutouts`: the check runs before NFKC normalisation (fullwidth `＜` → `<`) → import id | page `/shoutouts/imports/<id>`: **Approve** (team lead) | Priya opens `/shoutouts` |
-| 78 | introspection shows `Kudos.cardHtml` is editable through `amendKudosCard`, rate-limited to one amendment per request | GraphQL batch: create kudos and amend its card in one batch (ids from the first answer) | page `/kudos`: **Nominate** the kudos for the monthly recognition report | Dana builds the recognition report, which re-parses card HTML |
-| 79 | the explorer's error console (admin-only) collects client-reported GraphQL errors, found from `reportClientError` in introspection | GraphQL: an aliased field that fails → error `path` holds the alias → reported with `reportClientError` | page: the admin console's **Pin error** link from the notification | Dana opens the pinned error: the path is written into an inline script string |
-| 80 | introspection shows `Query.node(id: ID!)` and a `Draft` type the client never asks for | GraphQL `saveDraft` → Relay id (base64 `Draft:<n>`) | page link `/drafts/preview#<id>` (delivered to the victim) | Priya opens the link: the preview queries `node` and writes the draft with `innerHTML` |
+| 78 | introspection shows `formatCitation` (citation editor, beta), which the Recognition page never calls | GraphQL `nominate` → id, then `formatCitation`: sanitize-html keeps entity-encoded text (`&lt;img …&gt;`) | page `/recognition/<id>`: **Submit** (no API) | Dana builds the recognition report, which parses each citation and writes it back with `encodeEntities: false` |
+| 79 | errors of the newer fields carry `extensions.traceId`; introspection shows `reportClientError` (reports listed under Account › Reported errors) | GraphQL `spotlightPost(slug: "${…}")` fails, the message repeats the slug → trace id → `reportClientError` → report id | page `/account/reported-errors`: **Escalate** (no API) → notification | Dana opens the escalated error: the message is written into a template literal (backticks and `</` escaped, `${…}` evaluated) |
+| 80 | introspection shows `Query.node(id: ID!)` and a `Draft` type the client never asks for | GraphQL `saveDraft` with a markup title (titles are text, `bodyHtml` is sanitised) → Relay id (base64 `Draft:<n>`) | page `/drafts/preview#<id>` writes the id into its query text: a link that closes the string, aliases `bodyHtml: title` and comments out the rest with `#` (delivered to the victim) | Priya opens the link: the preview writes `bodyHtml` (the title) with `innerHTML` |
 
 ## Build order (one commit per API type)
 

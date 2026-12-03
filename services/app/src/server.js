@@ -58,6 +58,13 @@ import reportScheduleRoutes from './routes/report-schedules.js';
 import meetingRoutes from './routes/meetings.js';
 import contactRoutes from './routes/contacts.js';
 import expenseRoutes from './routes/expenses.js';
+import shoutoutRoutes from './routes/shoutouts.js';
+import channelRoutes from './routes/channels.js';
+import spotlightRoutes from './routes/spotlight.js';
+import peopleExportRoutes from './routes/people-export.js';
+import recognitionRoutes from './routes/recognition.js';
+import clientErrorRoutes from './routes/client-errors.js';
+import draftRoutes from './routes/drafts.js';
 
 export function createApp() {
   const app = express();
@@ -128,7 +135,8 @@ export function createApp() {
     integrationRoutes, reportRoutes, adminRoutes, goRoutes, taskRoutes, activityRoutes, developerRoutes, restApiRoutes,
     soapRoutes, calendarRoutes, directoryRoutes, syncAdminRoutes, graphqlRoutes, kudosRoutes, standupRoutes, digestAdminRoutes,
     restWorkspaceRoutes, releaseRoutes, statusRoutes, bookmarkRoutes, importsAdminRoutes, viewRoutes, apiErrorsAdminRoutes, handbookRoutes,
-    restMeetingRoutes, partnerTicketRoutes, reportScheduleRoutes, meetingRoutes, contactRoutes, expenseRoutes]) {
+    restMeetingRoutes, partnerTicketRoutes, reportScheduleRoutes, meetingRoutes, contactRoutes, expenseRoutes,
+    shoutoutRoutes, channelRoutes, spotlightRoutes, peopleExportRoutes, recognitionRoutes, clientErrorRoutes, draftRoutes]) {
     app.use(router);
   }
 

@@ -1,0 +1,14 @@
+<%- include('../partials/top') %>
+<%- include('_tabs', { tab: 'reported-errors' }) %>
+<% if (escalated) { %><div class="alert alert-success">The report was escalated to the administrators.</div><% } %>
+<section class="card">
+  <div class="card-header"><h2>Reported errors</h2></div>
+  <ul class="list" id="reported-error-list">
+    <% if (!reports.length) { %><li class="small muted">The web client has not reported any errors for you.</li><% } %>
+    <% reports.forEach(function (r) { %><li><div class="grow"><div><span class="mono"><%= r.ref %></span> · <%= r.field %></div><div class="small muted"><%= r.message %></div></div>
+      <% if (r.escalated_at) { %><span class="badge badge-gray">Escalated</span><% } else { %>
+      <form method="post" action="/account/reported-errors/<%= r.id %>/escalate"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-secondary" type="submit">Escalate</button></form>
+      <% } %></li><% }) %>
+  </ul>
+</section>
+<%- include('../partials/bottom') %>

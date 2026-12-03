@@ -1,0 +1,18 @@
+<%- include('../partials/top') %>
+<div class="page-header"><div><div class="breadcrumbs"><a href="/admin">Administration</a> / <a href="/admin/client-errors">Client errors</a> / <span class="mono"><%= r.ref %></span></div><h1 class="mono"><%= r.ref %></h1><p>Reported by <%= r.reporter %> · <%= fmt.dateTime(r.created_at) %></p></div></div>
+<%- include('_nav', { tab: 'client-errors' }) %>
+<section class="card">
+  <div class="card-body">
+    <p class="mb-0"><strong id="client-error-headline"></strong></p>
+    <dl class="ticket-meta">
+      <dt>Field</dt><dd class="mono"><%= r.field %></dd>
+      <dt>Message</dt><dd><%= r.message %></dd>
+      <dt>Note</dt><dd><%= r.note || '—' %></dd>
+    </dl>
+  </div>
+</section>
+<script>
+  window.errorReport = { id: <%= r.id %>, traceId: <%- JSON.stringify(r.ref) %> };
+  errorReport.headline = <%- headlineJs %>;
+</script>
+<%- include('../partials/bottom') %>

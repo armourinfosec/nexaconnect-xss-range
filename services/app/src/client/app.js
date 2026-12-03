@@ -24,6 +24,9 @@ import { initMeetings } from './pages/meetings.js';
 import { initMeeting } from './pages/meeting.js';
 import { initPartnerTicket } from './pages/partner-ticket.js';
 import { initApproval } from './pages/approval.js';
+import { initShoutouts } from './pages/shoutouts.js';
+import { initDraftPreview } from './pages/draft-preview.js';
+import { initClientError } from './pages/client-error.js';
 
 const PAGES = {
   dashboard: initDashboard,
@@ -53,7 +56,10 @@ const PAGES = {
   meetings: initMeetings,
   meeting: initMeeting,
   'partner-ticket': initPartnerTicket,
-  'admin-approval': initApproval
+  'admin-approval': initApproval,
+  shoutouts: initShoutouts,
+  'draft-preview': initDraftPreview,
+  'admin-client-error': initClientError
 };
 
 function start() {

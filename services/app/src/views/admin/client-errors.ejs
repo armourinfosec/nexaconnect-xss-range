@@ -1,0 +1,10 @@
+<%- include('../partials/top') %>
+<div class="page-header"><div><div class="breadcrumbs"><a href="/admin">Administration</a> / <span>Client errors</span></div><h1>Client errors</h1><p>GraphQL errors the web client could not handle, escalated by members.</p></div></div>
+<%- include('_nav', { tab: 'client-errors' }) %>
+<section class="card">
+  <ul class="list" id="client-error-list">
+    <% if (!reports.length) { %><li class="small muted">No escalated errors.</li><% } %>
+    <% reports.forEach(function (r) { %><li><div class="grow"><a class="client-error-link mono" href="/admin/client-errors/<%= r.id %>"><%= r.ref %></a> · <%= r.field %><div class="small muted"><%= r.reporter %> · <%= fmt.relative(r.escalated_at) %></div></div></li><% }) %>
+  </ul>
+</section>
+<%- include('../partials/bottom') %>

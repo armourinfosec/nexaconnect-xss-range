@@ -14,12 +14,14 @@ const PAGES = {
     '/kudos', '/standups', '/graphql',
     '/releases', '/status', '/incidents/1', '/bookmarks', '/views', '/handbooks', '/teams/design/handbook', '/teams/design/handbook/revisions',
     '/meetings', '/meetings/1', '/contacts', '/contacts/2', '/expenses', '/expenses/2', '/support/partner-tickets', '/support/partner-tickets/1',
-    '/teams/design/handbook/revisions/1'],
+    '/teams/design/handbook/revisions/1', '/shoutouts', '/shoutouts/imports/1', '/channels', '/spotlight', '/recognition',
+    '/account/reported-errors', '/drafts/preview'],
   'priya.shah': ['/tasks', '/tasks/21', '/people', '/projects/P-1042', '/teams/design/handbook', '/bookmarks', '/views', '/meetings', '/meetings/2',
-    '/contacts/1', '/support/partner-tickets/1'],
+    '/contacts/1', '/support/partner-tickets/1', '/shoutouts', '/channels', '/spotlight', '/recognition'],
   'marcus.oyelaran': ['/support/console', '/support/console/NC-4815'],
   'dana.whitfield': ['/admin', '/admin/users', '/admin/reports', '/admin/audit', '/admin/sync', '/admin/digest', '/admin/imports', '/admin/api-errors',
-    '/admin/reliability', '/admin/approvals', '/admin/approvals/1', '/admin/report-schedules']
+    '/admin/reliability', '/admin/approvals', '/admin/approvals/1', '/admin/report-schedules', '/admin/people-export', '/admin/recognition',
+    '/admin/client-errors']
 };
 
 const FORBIDDEN_WORDS = /\b(xss|vulnerab\w*|exploit\w*|payload|lab id|hint)\b/i;

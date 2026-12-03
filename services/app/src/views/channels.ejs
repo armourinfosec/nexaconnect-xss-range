@@ -1,0 +1,14 @@
+<%- include('partials/top') %>
+<div class="page-header">
+  <div>
+    <div class="breadcrumbs"><a href="/dashboard">Home</a> / <span>Channels</span></div>
+    <h1>Channels</h1>
+    <p>Team channels and their topics. Topics are set from the newer web client.</p>
+  </div>
+</div>
+<section class="card">
+  <ul class="list" id="channel-list">
+    <% channels.forEach(function (c) { %><li><div class="grow"><strong>#<%= c.slug %></strong> <span class="muted"><%= c.name %></span><div class="channel-topic"><%- c.topicHtml %></div><div class="small muted"><% if (c.updated_by_name) { %>Topic set by <%= c.updated_by_name %> · <% } %><%= fmt.relative(c.updated_at) %></div></div></li><% }) %>
+  </ul>
+</section>
+<%- include('partials/bottom') %>

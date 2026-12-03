@@ -72,6 +72,14 @@
     "soap-ins-vcard-import": { "client": false },
     "soap-ins-expense-approval": { "client": false },
     "soap-ins-minutes-noscript": { "client": true },
-    "soap-ins-partner-reply-template": { "client": true }
+    "soap-ins-partner-reply-template": { "client": true },
+    "graphql-lint-alias-oracle": { "client": true },
+    "graphql-string-escape-edge": { "client": false },
+    "graphql-spotlight-nested-html": { "client": false },
+    "graphql-nested-skills-export": { "client": false },
+    "graphql-ins-introspection-import": { "client": false },
+    "graphql-ins-recognition-report": { "client": false },
+    "graphql-ins-client-error-console": { "client": false },
+    "graphql-ins-draft-preview-link": { "client": true }
   }
 }

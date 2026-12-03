@@ -1,0 +1,5 @@
+<%- include('../partials/top') %>
+<div class="page-header"><div><div class="breadcrumbs"><a href="/admin">Administration</a> / <a href="/admin/recognition">Recognition</a> / <span>Report <%= r.id %></span></div><h1>Recognition report <%= r.id %></h1><p>Built by <%= r.built_by_name %> · <%= fmt.dateTime(r.created_at) %></p></div></div>
+<%- include('_nav', { tab: 'recognition' }) %>
+<section class="card"><div class="card-body stack prose" id="recognition-report"><%- r.html || '<p class="muted">No submitted nominations.</p>' %></div></section>
+<%- include('../partials/bottom') %>

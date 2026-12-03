@@ -1,0 +1,22 @@
+<%- include('../partials/top') %>
+<div class="page-header">
+  <div>
+    <div class="breadcrumbs"><a href="/shoutouts">Shout-outs</a> / <span>Import <%= imp.id %></span></div>
+    <h1>Import <%= imp.id %></h1>
+    <p>From the old intranet · imported by <%= imp.owner_name %> · <%= imp.status %></p>
+  </div>
+  <% if (canApprove) { %>
+  <form class="page-actions" method="post" action="/shoutouts/imports/<%= imp.id %>/approve" id="shoutout-import-approve-form">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <button class="btn btn-primary" type="submit" id="shoutout-import-approve"><%- icon('check') %>Approve</button>
+  </form>
+  <% } %>
+</div>
+<% if (approved) { %><div class="alert alert-success">The import is approved: its shout-outs are listed on Shout-outs.</div><% } %>
+<section class="card">
+  <div class="table-wrap"><table class="table" id="shoutout-import-items">
+    <thead><tr><th>Author</th><th>Shout-out</th><th>Posted</th></tr></thead>
+    <tbody><% items.forEach(function (s) { %><tr><td class="small"><%= s.author_name %></td><td><%= s.text %></td><td class="small muted nowrap"><%= s.posted_on || '—' %></td></tr><% }) %></tbody>
+  </table></div>
+</section>
+<%- include('../partials/bottom') %>

@@ -634,3 +634,97 @@ CREATE TABLE expense_claims (
   submitted_at  TEXT,
   created_at    TEXT NOT NULL DEFAULT (datetime('now'))
 );
+
+-- GraphQL API of the Very Hard and Insane labs: shout-outs (and imports from the old intranet), channel topics,
+-- spotlight posts, member skills and the people export, recognition nominations and reports, the client error
+-- console, and drafts with preview links.
+CREATE TABLE shoutout_imports (
+  id          INTEGER PRIMARY KEY,
+  owner_id    INTEGER NOT NULL REFERENCES users(id),
+  status      TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'approved')),
+  approved_by INTEGER REFERENCES users(id),
+  created_at  TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE shoutouts (
+  id          INTEGER PRIMARY KEY,
+  author_id   INTEGER NOT NULL REFERENCES users(id),
+  text        TEXT NOT NULL,
+  import_id   INTEGER REFERENCES shoutout_imports(id) ON DELETE CASCADE,
+  posted_on   TEXT,
+  created_at  TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE channels (
+  id          INTEGER PRIMARY KEY,
+  slug        TEXT NOT NULL UNIQUE,
+  name        TEXT NOT NULL,
+  topic       TEXT NOT NULL DEFAULT '',
+  updated_by  INTEGER REFERENCES users(id),
+  updated_at  TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE spotlight_posts (
+  id          INTEGER PRIMARY KEY,
+  author_id   INTEGER NOT NULL REFERENCES users(id),
+  slug        TEXT NOT NULL UNIQUE,
+  title       TEXT NOT NULL,
+  body_json   TEXT NOT NULL,
+  created_at  TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE member_skills (
+  user_id     INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  skills_json TEXT NOT NULL,
+  updated_at  TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE people_exports (
+  id          INTEGER PRIMARY KEY,
+  built_by    INTEGER NOT NULL REFERENCES users(id),
+  html        TEXT NOT NULL,
+  created_at  TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE nominations (
+  id             INTEGER PRIMARY KEY,
+  nominator_id   INTEGER NOT NULL REFERENCES users(id),
+  nominee_id     INTEGER NOT NULL REFERENCES users(id),
+  citation       TEXT NOT NULL,
+  citation_html  TEXT NOT NULL DEFAULT '',
+  status         TEXT NOT NULL DEFAULT 'draft' CHECK (status IN ('draft', 'submitted')),
+  submitted_at   TEXT,
+  created_at     TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE recognition_reports (
+  id          INTEGER PRIMARY KEY,
+  built_by    INTEGER NOT NULL REFERENCES users(id),
+  html        TEXT NOT NULL,
+  created_at  TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE graphql_traces (
+  id          INTEGER PRIMARY KEY,
+  user_id     INTEGER NOT NULL REFERENCES users(id),
+  field       TEXT NOT NULL,
+  message     TEXT NOT NULL,
+  created_at  TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE client_error_reports (
+  id            INTEGER PRIMARY KEY,
+  user_id       INTEGER NOT NULL REFERENCES users(id),
+  trace_id      INTEGER NOT NULL REFERENCES graphql_traces(id),
+  note          TEXT NOT NULL DEFAULT '',
+  escalated_at  TEXT,
+  created_at    TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE drafts (
+  id          INTEGER PRIMARY KEY,
+  author_id   INTEGER NOT NULL REFERENCES users(id),
+  title       TEXT NOT NULL,
+  body_html   TEXT NOT NULL DEFAULT '',
+  updated_at  TEXT NOT NULL DEFAULT (datetime('now'))
+);

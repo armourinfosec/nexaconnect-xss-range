@@ -1,0 +1,11 @@
+<%- include('partials/top') %>
+<div class="page-header">
+  <div>
+    <div class="breadcrumbs"><a href="/dashboard">Home</a> / <span>Spotlight</span></div>
+    <h1>Spotlight</h1>
+    <p>Posts about the people and projects of Halcyon Logistics.</p>
+  </div>
+</div>
+<div id="spotlight-root" class="stack"><section class="card"><div class="card-body small muted">Loading…</div></section></div>
+<script src="<%= asset('spotlight.js') %>" defer></script>
+<%- include('partials/bottom') %>
