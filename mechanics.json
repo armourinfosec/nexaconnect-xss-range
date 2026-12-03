@@ -18,7 +18,7 @@
     { "name": "advanced labs", "group": "labs", "value": 17, "unit": "labs", "source": "labs/*/lab-manifest.yaml (difficulty)" },
     { "name": "very hard labs", "group": "labs", "value": 12, "unit": "labs", "source": "labs/*/lab-manifest.yaml (difficulty: very-hard)" },
     { "name": "insane labs", "group": "labs", "value": 12, "unit": "labs", "source": "labs/*/lab-manifest.yaml (difficulty: insane)" },
-    { "name": "hard lab details shown", "group": "labs", "value": "once solved or the walkthrough is opened", "unit": null, "source": "services/dashboard/src/server.js (detailsRevealed)" },
+    { "name": "hard lab details shown", "group": "labs", "value": "once solved or the walkthrough is opened", "source": "services/dashboard/src/server.js (detailsRevealed)" },
     { "name": "labs active at once", "group": "labs", "value": 1, "unit": "lab", "source": "services/app/src/lib/labs.js (isVulnerable)" },
     { "name": "completion marker", "group": "validation", "value": "alert/confirm/prompt dialog on the app origin and lab route", "source": "services/validator/src/runner.js (runVictim)" },
     { "name": "victim run timeout", "group": "validation", "value": 45000, "unit": "ms", "source": "services/validator/src/config.js (runTimeoutMs)" },
