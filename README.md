@@ -6,7 +6,7 @@
 </p>
 
 <p align="center">
-  <img src=".github/banner.png" alt="NexaConnect XSS Range — a realistic collaboration platform with 56 hands-on cross-site scripting labs (reflected, stored, DOM-based, mutation, REST, SOAP and GraphQL APIs and more), each verified by real script execution in a victim's browser" width="100%">
+  <img src=".github/banner.png" alt="NexaConnect XSS Range — a realistic collaboration platform with 64 hands-on cross-site scripting labs (reflected, stored, DOM-based, mutation, REST, SOAP and GraphQL APIs and more), each verified by real script execution in a victim's browser" width="100%">
 </p>
 
 # NexaConnect XSS Range
@@ -24,10 +24,11 @@ It has two parts:
 | **NexaConnect** | <http://localhost:8280> | A realistic enterprise collaboration platform for the fictional *Halcyon Logistics* workspace: projects, teams, discussions, support desk, messaging, files, integrations, reports and an admin area. The weaknesses are part of normal workflows. The app shows no lab labels or hints. |
 | **XSS Academy** | <http://localhost:8290> | The separate training dashboard (light and dark theme): lab catalog, descriptions, objectives, hints, walkthroughs, progress, launch/reset, and verification with a real headless Chromium. |
 
-There are **56 labs** across 11 categories: reflected, stored, DOM-based, context-specific, filter and sanitizer
+There are **64 labs** across 11 categories: reflected, stored, DOM-based, context-specific, filter and sanitizer
 bypass, mutation XSS, second-order and framework-specific (React SSR/hydration, `dangerouslySetInnerHTML`,
-URL handling, client-side templates), plus 9 **REST API**, 8 **SOAP API** and 8 **GraphQL API** labs in which
-NexaConnect's APIs are how the payload gets in or out (see [API labs](#api-labs)). Each lab has a vulnerable implementation, a secure implementation, a
+URL handling, client-side templates), plus 17 **REST API**, 8 **SOAP API** and 8 **GraphQL API** labs in which
+NexaConnect's APIs are how the payload gets in or out (see [API labs](#api-labs)). Five levels: Beginner,
+Intermediate, Advanced, **Very Hard** and **Insane** (see [Very Hard and Insane](#very-hard-and-insane)). Each lab has a vulnerable implementation, a secure implementation, a
 documented source-to-sink data flow, a `lab-manifest.yaml`, and an automated Playwright regression test.
 
 ## Labs
@@ -93,7 +94,7 @@ The full write-up of every lab (routes, contexts, sinks, CWE, hints and walkthro
 30. [Unsafe URL handling around React's javascript: protection](docs/lab-catalog.md#framework-react-url) — Intermediate
 31. [Client-side template injection in the team overview](docs/lab-catalog.md#framework-client-template) — Advanced
 
-**REST API** (9)
+**REST API** (17)
 
 32. [Reflected XSS in a REST API error served as HTML](docs/lab-catalog.md#rest-project-error-html) — Beginner · technique: Reflected XSS
 33. [Stored XSS in an availability note set through the REST API](docs/lab-catalog.md#rest-availability-note) — Beginner · technique: Stored XSS
@@ -104,6 +105,14 @@ The full write-up of every lab (routes, contexts, sinks, CWE, hints and walkthro
 38. [Script-block XSS through an encoded pagination cursor](docs/lab-catalog.md#rest-activity-cursor) — Advanced · technique: Context-specific XSS
 39. [Second-order XSS through the REST batch endpoint](docs/lab-catalog.md#rest-batch-weekly-report) — Advanced · technique: Second-order XSS
 40. [React props from an undocumented REST endpoint](docs/lab-catalog.md#rest-internal-profile-links) — Advanced · technique: Framework-specific XSS
+57. [Release notes past the edge rules](docs/lab-catalog.md#rest-release-notes-duplicate-keys) — Very Hard · technique: Stored XSS
+58. [A status page CSP and a callback the old API still honours](docs/lab-catalog.md#rest-status-csp-callback) — Very Hard · technique: Context-specific XSS
+59. [A bookmark scheme check and the URL parser](docs/lab-catalog.md#rest-bookmark-scheme-tab) — Very Hard · technique: DOM-based XSS
+60. [A blind CSV import that decodes entities](docs/lab-catalog.md#rest-contacts-import-entities) — Very Hard · technique: Filter & sanitization bypass
+61. [A shared task view with rich column headers](docs/lab-catalog.md#rest-ins-shared-view) — Insane · technique: DOM-based XSS
+62. [Escalating an API error to the admins' console](docs/lab-catalog.md#rest-ins-api-error-console) — Insane · technique: Second-order XSS
+63. [Handbook revisions and a client-side template](docs/lab-catalog.md#rest-ins-team-handbook-template) — Insane · technique: Framework-specific XSS
+64. [Postmortems in the reliability timeline](docs/lab-catalog.md#rest-ins-postmortem-svg) — Insane · technique: Mutation XSS
 
 **SOAP API** (8)
 
@@ -161,6 +170,26 @@ curl -X POST http://localhost:8280/graphql -H "Authorization: Bearer $KEY" -H "C
 ```
 
 Part of each API lab is finding what the documentation does not say, so not every route is listed above.
+
+## Very Hard and Insane
+
+Two levels above Advanced, all of them API labs. They take longer, need a script, and assume you have done the
+Advanced labs of the same technique.
+
+- **Very Hard** labs combine at least two of: layered defences that each have to be beaten (edge rules, sanitisers,
+  a page Content-Security-Policy, framework escaping), a weak oracle (blocked requests are not explained, an import
+  answers only counts), a quirk you have to identify first (duplicate JSON keys, the URL parser, a JSONP callback),
+  and an unusual way in (a CSV import file, a request header).
+- **Insane** labs are chains of at least three steps, each needing the result of the one before: finding the way in
+  is the first step, the lab's own API carries the key step, and a page or another API carries at least one more.
+  Each chain combines two techniques. The objective is a secret only the last step reveals: the victim's
+  anti-forgery token, shown by the script that runs in the victim's browser.
+
+On these levels the lab page names the feature and the victim but not the input: the vulnerable input, sink, data
+flow, source excerpts and manifest stay hidden until you solve the lab or open the walkthrough. Hints are behind the
+hint button as usual. Every walkthrough gives the exact requests and ends with a complete solution script (Python 3,
+standard library only) that launches the lab from the academy, runs the attack and the victim, and prints what the
+victim's browser showed. Everything is deterministic and works offline.
 
 ## Quick start
 
@@ -230,7 +259,7 @@ runs a quick local self-check (sign in, browse, solve one lab in Chromium, confi
 ```
 docker-compose.yml          four services on an internal network; only the gateway publishes ports
 nexaconnect                 helper script (up / down / reset / test)
-labs/<lab-id>/lab-manifest.yaml   one manifest per lab (56)
+labs/<lab-id>/lab-manifest.yaml   one manifest per lab (64)
 services/app/               NexaConnect — Node.js 24, Express 5, EJS SSR, React 19 islands, SQLite
   db/schema.sql, db/seed.sql      database initialisation scripts (synthetic data)
   src/routes, src/views           server-side features (vulnerable + secure branches per lab)
@@ -250,7 +279,7 @@ docs/                       documentation
 
 - [Installation](docs/installation.md)
 - [Architecture](docs/architecture.md): services, database schema, lab switching, validation
-- [Lab catalog](docs/lab-catalog.md): all 56 labs with routes, contexts, sinks, CWE and walkthroughs
+- [Lab catalog](docs/lab-catalog.md): all 64 labs with routes, contexts, sinks, CWE and walkthroughs
 - [XSS fundamentals](docs/xss-fundamentals.md)
 - [Browser security](docs/browser-security.md): parsing, contexts and what Chromium does and does not protect
 - [Remediation](docs/remediation.md): encoding, safe DOM APIs, sanitizer configuration, CSP and Trusted Types

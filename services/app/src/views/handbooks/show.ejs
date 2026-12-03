@@ -1,0 +1,10 @@
+<%- include('../partials/top') %>
+<div class="page-header">
+  <div><div class="breadcrumbs"><a href="/handbooks">Handbooks</a> / <span><%= team.name %></span></div><h1><%= team.name %> handbook</h1>
+  <p><% if (revision) { %>Published <%= fmt.relative(revision.published_at) %> by <%= revision.author_name %><% } else { %>No handbook yet.<% } %></p></div>
+  <% if (lead) { %><div class="page-actions"><a class="btn btn-secondary" href="/teams/<%= team.slug %>/handbook/revisions" id="handbook-edit"><%- icon('edit') %>Edit handbook</a></div><% } %>
+</div>
+<% if (publishedNow) { %><div class="alert alert-success">The revision is published.</div><% } %>
+<section class="card"><div class="card-body prose" id="handbook-body" data-handbook><% if (revision) { %><%- revision.body_html %><% } else { %><p class="muted">This team has not written a handbook yet.</p><% } %></div></section>
+<script type="application/json" id="handbook-scope"><%- scopeJson %></script>
+<%- include('../partials/bottom') %>

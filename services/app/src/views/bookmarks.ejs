@@ -1,0 +1,24 @@
+<%- include('partials/top') %>
+<div class="page-header">
+  <div>
+    <div class="breadcrumbs"><a href="/dashboard">Home</a> / <span>Bookmarks</span></div>
+    <h1>Bookmarks</h1>
+    <p>Links the whole workspace uses. Add one of the common tools, or add your own from scripts through the API.</p>
+  </div>
+</div>
+<div class="layout-main-side">
+  <section class="card">
+    <div class="card-header"><h2>Shared links</h2></div>
+    <ul class="list" id="bookmark-list"><li class="small muted">Loading bookmarks…</li></ul>
+  </section>
+  <aside class="card">
+    <div class="card-header"><h2>Add a bookmark</h2></div>
+    <form class="card-body form-grid" id="bookmark-form">
+      <div class="field"><label for="bookmark-preset">Link</label><select class="select" id="bookmark-preset"><% presets.forEach(function (p, i) { %><option value="<%= i %>"><%= p.title %></option><% }) %></select></div>
+      <button class="btn btn-primary" type="submit" id="bookmark-add"><%- icon('plus') %>Add</button>
+      <div class="small muted" id="bookmark-status" role="status"></div>
+    </form>
+    <script type="application/json" id="bookmark-presets"><%- presetsJson %></script>
+  </aside>
+</div>
+<%- include('partials/bottom') %>

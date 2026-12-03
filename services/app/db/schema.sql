@@ -435,3 +435,106 @@ CREATE INDEX idx_calendar_events_start ON calendar_events(starts_at);
 CREATE INDEX idx_sync_failures_created ON sync_failures(created_at);
 CREATE INDEX idx_kudos_created ON kudos(created_at);
 CREATE INDEX idx_standups_created ON standups(created_at);
+
+-- Release notes, status page incidents, bookmarks, contact imports, task views, API error log, team handbooks
+-- (REST API, Very Hard and Insane labs).
+CREATE TABLE releases (
+  id          INTEGER PRIMARY KEY,
+  author_id   INTEGER NOT NULL REFERENCES users(id),
+  version     TEXT NOT NULL,
+  title       TEXT NOT NULL,
+  notes       TEXT NOT NULL DEFAULT '',
+  created_at  TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE incidents (
+  id              INTEGER PRIMARY KEY,
+  commander_id    INTEGER NOT NULL REFERENCES users(id),
+  title           TEXT NOT NULL,
+  component       TEXT NOT NULL,
+  severity        TEXT NOT NULL CHECK (severity IN ('minor', 'major', 'critical')),
+  update_html     TEXT NOT NULL DEFAULT '',
+  postmortem_html TEXT NOT NULL DEFAULT '',
+  status          TEXT NOT NULL DEFAULT 'investigating' CHECK (status IN ('investigating', 'monitoring', 'resolved')),
+  resolved_at     TEXT,
+  created_at      TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE reliability_reports (
+  id            INTEGER PRIMARY KEY,
+  title         TEXT NOT NULL,
+  generated_by  INTEGER NOT NULL REFERENCES users(id),
+  html          TEXT NOT NULL,
+  incident_count INTEGER NOT NULL DEFAULT 0,
+  created_at    TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE bookmarks (
+  id          INTEGER PRIMARY KEY,
+  owner_id    INTEGER NOT NULL REFERENCES users(id),
+  title       TEXT NOT NULL,
+  url         TEXT NOT NULL,
+  created_at  TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE contact_imports (
+  id          INTEGER PRIMARY KEY,
+  owner_id    INTEGER NOT NULL REFERENCES users(id),
+  rows_total  INTEGER NOT NULL DEFAULT 0,
+  imported    INTEGER NOT NULL DEFAULT 0,
+  rejected    INTEGER NOT NULL DEFAULT 0,
+  created_at  TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE contact_import_rows (
+  id          INTEGER PRIMARY KEY,
+  import_id   INTEGER NOT NULL REFERENCES contact_imports(id) ON DELETE CASCADE,
+  row_no      INTEGER NOT NULL,
+  name        TEXT NOT NULL,
+  company     TEXT NOT NULL DEFAULT '',
+  email       TEXT NOT NULL DEFAULT '',
+  phone       TEXT NOT NULL DEFAULT ''
+);
+
+CREATE TABLE task_views (
+  id            INTEGER PRIMARY KEY,
+  owner_id      INTEGER NOT NULL REFERENCES users(id),
+  name          TEXT NOT NULL,
+  columns_json  TEXT NOT NULL,
+  status_filter TEXT NOT NULL DEFAULT '',
+  created_at    TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE task_view_shares (
+  view_id     INTEGER NOT NULL REFERENCES task_views(id) ON DELETE CASCADE,
+  user_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  shared_at   TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (view_id, user_id)
+);
+
+CREATE TABLE api_errors (
+  id            INTEGER PRIMARY KEY,
+  ref           TEXT NOT NULL UNIQUE,
+  user_id       INTEGER REFERENCES users(id),
+  method        TEXT NOT NULL,
+  path          TEXT NOT NULL,
+  status        INTEGER NOT NULL,
+  code          TEXT NOT NULL,
+  message       TEXT NOT NULL,
+  client_name   TEXT NOT NULL DEFAULT '',
+  ticket_number TEXT,
+  escalated_at  TEXT,
+  created_at    TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE handbook_revisions (
+  id            INTEGER PRIMARY KEY,
+  team_id       INTEGER NOT NULL REFERENCES teams(id) ON DELETE CASCADE,
+  author_id     INTEGER NOT NULL REFERENCES users(id),
+  body_html     TEXT NOT NULL,
+  published_at  TEXT,
+  created_at    TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE INDEX idx_incidents_created ON incidents(created_at);
+CREATE INDEX idx_api_errors_escalated ON api_errors(escalated_at);

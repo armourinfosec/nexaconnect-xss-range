@@ -192,7 +192,7 @@ test('dashboard shows the Armour Infosec logo and shield favicon on every page i
 // API labs: one category per API, each lab's technique shown as a second category badge, and the API's entry
 // point named on the lab page. Every XSS category must be the technique of at least one API lab.
 const API_CATEGORIES = [
-  { id: 'rest-api', name: 'REST API', api: 'rest', count: 9 },
+  { id: 'rest-api', name: 'REST API', api: 'rest', count: 17 },
   { id: 'soap-api', name: 'SOAP API', api: 'soap', count: 8 },
   { id: 'graphql-api', name: 'GraphQL API', api: 'graphql', count: 8 }
 ];
@@ -239,6 +239,91 @@ test('API labs show their category, technique and entry point, and count in the 
     await expect(page.locator('.lab-head .b-technique')).toHaveText(lab.techniqueName);
     await expect(page.locator('#lab-api-type')).toHaveText(cat.name);
     await expect(page.locator('#lab-api-entry')).toHaveText(lab.apiEntry.endpoint);
+  }
+  expect(await page.evaluate(() => window.__cspViolations), 'Content-Security-Policy violations').toEqual([]);
+  expect(problems).toEqual([]);
+  await context.close();
+});
+
+// Very Hard and Insane: five levels in order in the difficulty bars, the difficulty filter and the badges (their
+// colours in both themes, from the shared academy layout), and the hard labs' details kept back until the lab is
+// solved or its walkthrough is opened.
+const LEVELS = [['beginner', 'Beginner'], ['intermediate', 'Intermediate'], ['advanced', 'Advanced'], ['very-hard', 'Very Hard'], ['insane', 'Insane']];
+const LEVEL_COLOURS = {
+  light: { 'very-hard': ['rgb(237, 233, 254)', 'rgb(109, 40, 217)'], insane: ['rgb(136, 19, 55)', 'rgb(255, 241, 242)'] },
+  dark: { 'very-hard': ['rgb(42, 29, 79)', 'rgb(196, 181, 253)'], insane: ['rgb(136, 19, 55)', 'rgb(255, 241, 242)'] }
+};
+
+test('Very Hard and Insane levels show in the bars, the filter and the badges in both themes @dashboard', async ({ browser }) => {
+  const { context, page, problems } = await openDashboard(browser);
+  const overview = await (await page.request.get(`${DASHBOARD}/api/overview`)).json();
+  expect(overview.difficulties.map((d) => d.id)).toEqual(LEVELS.map(([id]) => id));
+  for (const id of ['very-hard', 'insane']) {
+    const level = overview.difficulties.find((d) => d.id === id);
+    expect(level.total, `${id} labs`).toBe(overview.labs.filter((l) => l.difficulty === id).length);
+    expect(level.total, `${id} labs`).toBeGreaterThan(0);
+  }
+
+  await page.goto(`${DASHBOARD}/`);
+  await page.waitForSelector('.lab-card');
+  // The second .bars block (next to the progress ring) is the one per difficulty.
+  const bars = await page.locator('.stat-row + .bars .bar-line').evaluateAll((lines) => lines.map((l) => [l.children[0].textContent, l.children[2].textContent]));
+  expect(bars).toEqual(overview.difficulties.map((d) => [LEVELS.find(([id]) => id === d.id)[1], `${d.solved}/${d.total}`]));
+
+  const select = page.locator('select[aria-label="Difficulty"]');
+  expect(await select.locator('option').evaluateAll((o) => o.map((x) => [x.value, x.textContent]))).toEqual([['all', 'All difficulties'], ...LEVELS]);
+  for (const [id, name] of LEVELS.slice(3)) {
+    await select.selectOption(id);
+    const count = overview.labs.filter((l) => l.difficulty === id).length;
+    await expect(page.locator('.lab-card')).toHaveCount(count);
+    await expect(page.locator(`.lab-card .meta .badge.b-${id}`)).toHaveCount(count);
+    await expect(page.locator(`.lab-card .meta .badge.b-${id}`).first()).toHaveText(name);
+  }
+  await select.selectOption('all');
+
+  for (const theme of ['light', 'dark']) {
+    if ((await page.locator('html').getAttribute('data-theme') || 'light') !== theme) {
+      await page.locator('div.env > [data-theme-toggle]').click();
+      await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+    }
+    for (const id of ['very-hard', 'insane']) {
+      const colours = await page.locator(`.lab-card .meta .badge.b-${id}`).first().evaluate((b) => [getComputedStyle(b).backgroundColor, getComputedStyle(b).color]);
+      expect(colours, `${theme} b-${id}`).toEqual(LEVEL_COLOURS[theme][id]);
+    }
+  }
+  expect(await page.evaluate(() => window.__cspViolations), 'Content-Security-Policy violations').toEqual([]);
+  expect(problems).toEqual([]);
+  await context.close();
+});
+
+test('Very Hard and Insane labs keep the input, sink, flow, code and manifest back until solved or revealed @dashboard', async ({ browser }) => {
+  const { context, page, problems } = await openDashboard(browser);
+  const overview = await (await page.request.get(`${DASHBOARD}/api/overview`)).json();
+  const hard = overview.labs.filter((l) => l.difficulty === 'very-hard' || l.difficulty === 'insane');
+  let hidden = null;
+  for (const summary of hard) {
+    const { lab, progress } = await (await page.request.get(`${DASHBOARD}/api/labs/${summary.id}`)).json();
+    const revealed = progress.status === 'solved' || Boolean(progress.solutionViewed);
+    expect(lab.detailsHidden, `${lab.id} hidden`).toBe(!revealed);
+    const manifest = await page.request.get(`${DASHBOARD}/api/labs/${lab.id}/manifest.yaml`);
+    expect(manifest.status(), `${lab.id} manifest`).toBe(revealed ? 200 : 403);
+    if (revealed) continue;
+    expect([lab.vulnerableInput, lab.outputContext, lab.sink, lab.implementation, lab.application.method], `${lab.id} details`).toEqual([null, null, null, null, undefined]);
+    expect(lab.code ?? [], `${lab.id} code`).toEqual([]);
+    hidden ??= lab;
+  }
+  const easy = await (await page.request.get(`${DASHBOARD}/api/labs/reflected-search`)).json();
+  expect(easy.lab.detailsHidden).toBe(false);
+  expect(easy.lab.vulnerableInput?.name).toBeTruthy();
+
+  if (hidden) {
+    await page.goto(`${DASHBOARD}/labs/${hidden.id}`);
+    await page.waitForSelector('#launch-lab');
+    await expect(page.locator('#lab-input-hidden')).toBeVisible();
+    await expect(page.locator(`a[href$="/api/labs/${hidden.id}/manifest.yaml"]`)).toHaveCount(0);
+    await page.evaluate(() => document.querySelectorAll('details').forEach((d) => { d.open = true; }));
+    await expect(page.locator('details', { hasText: 'Source-to-sink data flow' })).not.toContainText('Sink:');
+    await expect(page.locator('details', { hasText: 'Vulnerable and secure implementation' }).locator('pre')).toHaveCount(0);
   }
   expect(await page.evaluate(() => window.__cspViolations), 'Content-Security-Policy violations').toEqual([]);
   expect(problems).toEqual([]);

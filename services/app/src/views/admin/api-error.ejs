@@ -1,0 +1,14 @@
+<%- include('../partials/top') %>
+<div class="page-header"><div><div class="breadcrumbs"><a href="/admin">Administration</a> / <a href="/admin/api-errors">API errors</a> / <span class="mono"><%= error.ref %></span></div><h1 class="mono"><%= error.ref %></h1><p><%= error.method %> <%= error.path %> answered <%= error.status %> (<%= error.code %>)</p></div></div>
+<section class="card">
+  <div class="card-body">
+    <dl class="ticket-meta" id="api-error-detail">
+      <dt>Member</dt><dd><%= error.user_name || '—' %></dd>
+      <dt>Client</dt><dd class="client-name"><%- error.clientNameHtml %></dd>
+      <dt>Message</dt><dd><%= error.message %></dd>
+      <dt>Ticket</dt><dd><%= error.ticket_number || '—' %></dd>
+      <dt>Time</dt><dd><%= fmt.dateTime(error.created_at) %></dd>
+    </dl>
+  </div>
+</section>
+<%- include('../partials/bottom') %>

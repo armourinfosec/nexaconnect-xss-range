@@ -22,7 +22,7 @@ const securitySchemes = {
 const schemas = {
   Error: {
     type: 'object', required: ['error'],
-    properties: { error: { type: 'object', required: ['code', 'message'], properties: { code: { type: 'string' }, message: { type: 'string' }, details: {} } } }
+    properties: { error: { type: 'object', required: ['code', 'message'], properties: { code: { type: 'string' }, message: { type: 'string' }, details: {}, support_ref: { type: 'string', example: 'API-10042', description: 'Sent by the newer endpoints (releases, incidents, bookmarks, imports, handbooks). Quote it as the Reference of a support ticket and the support desk sees the request.' } } } }
   },
   Person: {
     type: 'object',
@@ -114,6 +114,127 @@ const schemas = {
   BatchResponse: { type: 'object', properties: { results: { type: 'array', items: { type: 'object', properties: { id: { type: 'string' }, status: { type: 'integer' }, body: {} } } } } }
 };
 
+// Newer v2 endpoints (releases, status page incidents, bookmarks, contact imports, team handbooks).
+const created = (name) => ({ 201: { description: 'Created', content: json({ type: 'object', properties: { data: ref(name) } }) } });
+const listOf = (name) => ({ 200: { description: 'List', content: json({ type: 'object', properties: { data: { type: 'array', items: ref(name) } } }) } });
+const one = (name) => ({ 200: { description: 'Item', content: json({ type: 'object', properties: { data: ref(name) } }) } });
+const blocked = { 403: { description: 'Blocked by the edge rules (request_blocked)', content: json(ref('Error')) } };
+
+const workspacePaths = {
+  '/releases': {
+    get: { tags: ['releases'], summary: 'Release notes, newest first', responses: { ...listOf('Release'), ...pick(401) } },
+    post: {
+      tags: ['releases'], summary: 'Publish release notes (from your pipeline)',
+      requestBody: { required: true, content: json(ref('ReleaseInput')) },
+      responses: { ...created('Release'), ...blocked, ...pick(401, 422) }
+    }
+  },
+  '/incidents': {
+    get: { tags: ['incidents'], summary: 'Status page incidents', responses: { ...listOf('Incident'), ...pick(401) } },
+    post: {
+      tags: ['incidents'], summary: 'Open an incident (you become its commander)',
+      description: 'Open incidents are listed on the public status page (/status) with their latest update.',
+      requestBody: { required: true, content: json(ref('IncidentInput')) },
+      responses: { ...created('Incident'), ...pick(401, 422) }
+    }
+  },
+  '/incidents/{id}': { get: { tags: ['incidents'], summary: 'One incident', parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'integer' } }], responses: { ...one('Incident'), ...pick(401, 404) } } },
+  '/bookmarks': {
+    get: { tags: ['bookmarks'], summary: 'The workspace\'s shared links', responses: { ...listOf('Bookmark'), ...pick(401) } },
+    post: { tags: ['bookmarks'], summary: 'Add a shared link', requestBody: { required: true, content: json(ref('BookmarkInput')) }, responses: { ...created('Bookmark'), ...blocked, ...pick(401, 422) } }
+  },
+  '/imports/contacts': {
+    post: {
+      tags: ['imports'], summary: 'Import partner contacts from the CRM export',
+      description: 'Send the CRM\'s CSV export as it is (header name,company,email,phone; 1 to 200 rows). The CRM writes names '
+        + 'HTML-encoded (O&#39;Brien); the import decodes them. Rows with markup are skipped. An administrator reviews each import.',
+      requestBody: { required: true, content: { 'text/csv': { schema: { type: 'string' }, example: 'name,company,email,phone\nAoife O&#39;Brien,Brightline Freight,aoife@brightline.test,+353 1 555 0101\n' } } },
+      responses: { 202: { description: 'Accepted; poll the Location', headers: { Location: { schema: { type: 'string' } } }, content: json({ type: 'object', properties: { data: { type: 'object', properties: { id: { type: 'integer' }, status: { type: 'string' }, location: { type: 'string' } } } } }) }, ...pick(401, 422) }
+    }
+  },
+  '/imports/{id}': {
+    get: {
+      tags: ['imports'], summary: 'An import of yours: how many rows were imported',
+      parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'integer' } }],
+      responses: { 200: { description: 'Counts', content: json({ type: 'object', properties: { data: { type: 'object', properties: { id: { type: 'integer' }, status: { type: 'string' }, rows: { type: 'integer' }, imported: { type: 'integer' }, rejected: { type: 'integer' } } } } }) }, ...pick(401, 404) }
+    }
+  },
+  '/teams/{slug}/handbook': {
+    get: { tags: ['teams'], summary: 'The team\'s published handbook', parameters: [{ name: 'slug', in: 'path', required: true, schema: { type: 'string' } }], responses: { ...one('HandbookRevision'), ...pick(401, 404) } }
+  },
+  '/teams/{slug}/handbook/revisions': {
+    get: { tags: ['teams'], summary: 'Handbook revisions (team lead)', parameters: [{ name: 'slug', in: 'path', required: true, schema: { type: 'string' } }], responses: { ...listOf('HandbookRevision'), ...pick(401, 404) } },
+    post: {
+      tags: ['teams'], summary: 'Write a handbook revision (team lead); publish it on the team\'s handbook page',
+      description: 'Plain text; paragraphs are separated by a blank line. The placeholders {{ team.members }} and {{ team.projects }} are filled in when the handbook is shown.',
+      parameters: [{ name: 'slug', in: 'path', required: true, schema: { type: 'string' } }],
+      requestBody: { required: true, content: json({ type: 'object', required: ['body'], properties: { body: { type: 'string', maxLength: 4000 } } }) },
+      responses: { ...created('HandbookRevision'), ...pick(401, 404, 422) }
+    }
+  }
+};
+
+const workspaceSchemas = {
+  Release: { type: 'object', properties: { id: { type: 'integer' }, version: { type: 'string' }, title: { type: 'string' }, notes: { type: 'string' }, author: ref('PersonRef'), created_at: { type: 'string', format: 'date-time' } } },
+  ReleaseInput: {
+    type: 'object', required: ['version', 'title'],
+    properties: { version: { type: 'string', example: '3.15.2' }, title: { type: 'string', maxLength: 80 }, notes: { type: 'string', maxLength: 48, description: 'One line. Basic formatting is kept; scripts and event handlers are removed.' } }
+  },
+  Incident: {
+    type: 'object',
+    properties: { id: { type: 'integer' }, title: { type: 'string' }, component: { type: 'string' }, severity: { type: 'string' }, status: { type: 'string', enum: ['investigating', 'monitoring', 'resolved'] }, update: { type: 'string' }, commander: ref('PersonRef'), created_at: { type: 'string', format: 'date-time' }, resolved_at: { type: ['string', 'null'], format: 'date-time' } }
+  },
+  IncidentInput: {
+    type: 'object', required: ['title', 'component', 'severity'],
+    properties: {
+      title: { type: 'string', maxLength: 100 }, component: { type: 'string', enum: ['Carrier portal', 'Shipment events', 'Mobile app', 'Public API', 'Notifications'] },
+      severity: { type: 'string', enum: ['minor', 'major', 'critical'] },
+      update: { type: 'string', maxLength: 600, description: 'Shown on the status page. Basic formatting is kept; scripts, event handlers and script URLs are removed.' }
+    }
+  },
+  Bookmark: { type: 'object', properties: { id: { type: 'integer' }, title: { type: 'string' }, url: { type: 'string' }, owner: ref('PersonRef'), created_at: { type: 'string', format: 'date-time' } } },
+  BookmarkInput: { type: 'object', required: ['title', 'url'], properties: { title: { type: 'string', maxLength: 60 }, url: { type: 'string', maxLength: 200, description: 'An absolute URL.' } } },
+  HandbookRevision: { type: 'object', properties: { id: { type: 'integer' }, body_html: { type: 'string' }, author: ref('PersonRef'), published_at: { type: ['string', 'null'], format: 'date-time' }, created_at: { type: 'string', format: 'date-time' } } },
+  PersonRef: { type: 'object', properties: { id: { type: 'integer' }, handle: { type: 'string' }, name: { type: 'string' } } }
+};
+
+const internalWorkspacePaths = {
+  '/views': {
+    get: { summary: 'Your task views', responses: { 200: { description: 'Views' } } },
+    post: {
+      summary: 'Create a task view',
+      requestBody: { required: true, content: json(ref('TaskViewInput')) },
+      responses: { 201: { description: 'The view' }, 422: { description: 'Validation failed' } }
+    }
+  },
+  '/views/{id}': { get: { summary: 'A view you own or that was shared with you, with its rows', parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'integer' } }], responses: { 200: { description: 'View and rows' }, 404: { description: 'Not found' } } } },
+  '/incidents/{id}/postmortem': {
+    get: { summary: 'An incident\'s postmortem', parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'integer' } }], responses: { 200: { description: 'Postmortem HTML' } } },
+    put: {
+      summary: 'Write the postmortem (incident commander)',
+      description: 'HTML from the editor, cleaned with the rich-text policy. Resolved incidents and their postmortems make up the weekly reliability report.',
+      parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'integer' } }],
+      requestBody: { required: true, content: json({ type: 'object', required: ['html'], properties: { html: { type: 'string', maxLength: 4000 } } }) },
+      responses: { 200: { description: 'The postmortem as stored' }, 403: { description: 'Not the commander' } }
+    }
+  }
+};
+
+const internalWorkspaceSchemas = {
+  TaskViewInput: {
+    type: 'object', required: ['name', 'columns'],
+    properties: {
+      name: { type: 'string', maxLength: 60 },
+      status: { type: 'string', enum: ['todo', 'in_progress', 'review', 'done'] },
+      columns: { type: 'array', minItems: 1, maxItems: 8, items: { type: 'object', required: ['field'], properties: { field: { type: 'string', enum: ['title', 'status', 'due', 'project', 'assignee'] }, label: ref('ColumnLabel') } } }
+    }
+  },
+  ColumnLabel: {
+    description: 'A plain-text label, or a rich label from the header editor (beta): its text, and the HTML the editor produced.',
+    oneOf: [{ type: 'string', maxLength: 40 }, { type: 'object', required: ['text'], properties: { text: { type: 'string', maxLength: 40 }, html: { type: 'string', maxLength: 300 } } }]
+  }
+};
+
 export function openApiDocument(origin) {
   return {
     openapi: '3.1.0',
@@ -126,7 +247,8 @@ export function openApiDocument(origin) {
     },
     servers: [{ url: `${origin}/api/v2` }],
     security,
-    tags: [{ name: 'me' }, { name: 'people' }, { name: 'projects' }, { name: 'tasks' }, { name: 'activity' }, { name: 'batch' }],
+    tags: [{ name: 'me' }, { name: 'people' }, { name: 'projects' }, { name: 'tasks' }, { name: 'activity' }, { name: 'batch' },
+      { name: 'releases' }, { name: 'incidents' }, { name: 'bookmarks' }, { name: 'imports' }, { name: 'teams' }],
     paths: {
       '/me': { get: { tags: ['me'], summary: 'Your profile', responses: { 200: { description: 'Profile', content: json(ref('Person')) }, ...pick(401) } } },
       '/me/availability': {
@@ -195,9 +317,10 @@ export function openApiDocument(origin) {
           requestBody: { required: true, content: json(ref('BatchRequest')) },
           responses: { 200: { description: 'One result per operation, in order', content: json(ref('BatchResponse')) }, ...pick(400, 401) }
         }
-      }
+      },
+      ...workspacePaths
     },
-    components: { securitySchemes, schemas }
+    components: { securitySchemes, schemas: { ...schemas, ...workspaceSchemas } }
   };
 }
 
@@ -220,7 +343,8 @@ export function internalOpenApiDocument(origin) {
           requestBody: { required: true, content: json({ type: 'object', required: ['links'], properties: { links: { type: 'array', maxItems: 6, items: ref('ProfileLink') } } }) },
           responses: { 200: { description: 'Saved links' }, 422: { description: 'Validation failed' } }
         }
-      }
+      },
+      ...internalWorkspacePaths
     },
     components: {
       securitySchemes,
@@ -229,7 +353,8 @@ export function internalOpenApiDocument(origin) {
           type: 'object', additionalProperties: true,
           properties: { label: { type: 'string', maxLength: 40 }, href: { type: 'string', format: 'uri' }, title: { type: 'string' }, target: { type: 'string' } },
           example: { label: 'Portfolio', href: 'https://alexrivera.example', title: 'My portfolio' }
-        }
+        },
+        ...internalWorkspaceSchemas
       }
     }
   };

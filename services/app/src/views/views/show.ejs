@@ -1,0 +1,32 @@
+<%- include('../partials/top') %>
+<div class="page-header">
+  <div>
+    <div class="breadcrumbs"><a href="/views">Task views</a> / <span><%= view.name %></span></div>
+    <h1><%= view.name %></h1>
+    <p>By <%= view.owner_name %><% if (view.status_filter) { %> · status <%= view.status_filter %><% } %></p>
+  </div>
+</div>
+<% if (shared) { %><div class="alert alert-success">The view is shared.</div><% } %>
+<% if (shareError) { %><div class="alert alert-error">No other active member has that handle.</div><% } %>
+<div class="layout-main-side">
+  <section class="card">
+    <div class="table-wrap"><table class="table" id="view-table" data-view="<%= view.id %>"><thead><tr></tr></thead><tbody><tr><td class="muted">Loading…</td></tr></tbody></table></div>
+  </section>
+  <aside class="stack">
+    <% if (isOwner) { %>
+    <section class="card">
+      <div class="card-header"><h2>Share</h2></div>
+      <form class="card-body form-grid" method="post" action="/views/<%= view.id %>/share" id="view-share-form">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <div class="field"><label for="view-share-handle">Member handle</label><input class="input" id="view-share-handle" name="handle" placeholder="priya.shah" required></div>
+        <button class="btn btn-primary" type="submit" id="view-share"><%- icon('send') %>Share</button>
+      </form>
+    </section>
+    <% } %>
+    <section class="card">
+      <div class="card-header"><h2>Shared with</h2></div>
+      <ul class="list"><% if (!shares.length) { %><li class="small muted">Nobody yet.</li><% } %><% shares.forEach(function (s) { %><li class="small"><%= s.full_name %> <span class="muted">@<%= s.handle %></span></li><% }) %></ul>
+    </section>
+  </aside>
+</div>
+<%- include('../partials/bottom') %>

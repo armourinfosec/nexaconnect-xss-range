@@ -20,7 +20,8 @@ const labs = fs.readdirSync(labsDir).filter((d) => fs.existsSync(path.join(labsD
 
 const cell = (v) => String(v ?? '').replace(/\|/g, '\\|').replace(/\n/g, ' ');
 const code = (v) => '`' + String(v).replace(/`/g, 'ˋ') + '`';
-const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+const LEVEL = { beginner: 'Beginner', intermediate: 'Intermediate', advanced: 'Advanced', 'very-hard': 'Very Hard', insane: 'Insane' };
+const cap = (s) => LEVEL[s] || s.charAt(0).toUpperCase() + s.slice(1);
 const categoryLabel = (l) => (l.technique ? `${CATEGORY[l.category]} · ${CATEGORY[l.technique]}` : CATEGORY[l.category]);
 const apiLabs = labs.filter((l) => l.api);
 

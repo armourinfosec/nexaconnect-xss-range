@@ -1,0 +1,12 @@
+<%- include('../partials/top') %>
+<div class="page-header"><div><div class="breadcrumbs"><a href="/admin">Administration</a> / <a href="/admin/imports">Imports</a> / <span>Import #<%= job.id %></span></div><h1>Import #<%= job.id %></h1><p>Imported by <%= job.owner_name %> · <%= job.imported %> of <%= job.rows_total %> rows · <%= fmt.dateTime(job.created_at) %></p></div></div>
+<section class="card">
+  <div class="table-wrap"><table class="table" id="import-rows">
+    <thead><tr><th>Row</th><th>Name</th><th>Company</th><th>E-mail</th><th>Phone</th></tr></thead>
+    <tbody>
+    <% if (!rows.length) { %><tr><td colspan="5" class="muted">No rows were imported.</td></tr><% } %>
+    <% rows.forEach(function (r) { %><tr><td class="muted"><%= r.row_no %></td><% r.cells.forEach(function (c) { %><td><%- c %></td><% }) %></tr><% }) %>
+    </tbody>
+  </table></div>
+</section>
+<%- include('../partials/bottom') %>

@@ -127,3 +127,107 @@ existing launch/reset (the database is rebuilt from `db/schema.sql` + `db/seed.s
    Sync log) and labs 41–48. Full test run, commit.
 3. GraphQL infrastructure (schema, POST/GET, explorer, batching, introspection switch, Kudos, Standups, Digest,
    dashboard widget) and labs 49–56. Full test run, commit.
+
+---
+
+# Very Hard and Insane API labs (24)
+
+Spec: `templates/hard-labs.md` (user decision 2026-12-03 18:08 IST, replacing an earlier reading of 8 labs). Two
+levels above Advanced, `very-hard` and `insane` (this range writes difficulties in lower case), all of them API labs:
+4 Very Hard and 4 Insane for each of REST, SOAP and GraphQL. Order continues after lab 56: REST Very Hard (57–60),
+REST Insane (61–64), SOAP Very Hard (65–68), SOAP Insane (69–72), GraphQL Very Hard (73–76), GraphQL Insane (77–80).
+Ids follow the range's slug scheme (`rest-…`, `soap-…`, `graphql-…`; Insane ids carry `-ins-`).
+
+Completion stays the existing validator's: a dialog on the NexaConnect origin, on the lab's route, in the victim's
+Chromium. **Insane objective:** every Insane chain ends in the victim's browser on a page holding the anti-forgery
+token of *that* sign-in (`meta[name=csrf-token]`, new at every sign-in, so no account password reveals it). The
+learner's script shows it with `alert()`; the academy's result panel prints the dialog text, and the solution script
+prints it from the verify answer. Every solution script is Python 3 (standard library), takes `--app` and `--academy`
+base URLs, launches the lab through the academy, runs the exploit as the attacker and asks the academy to verify.
+
+Hard-level lab pages keep the vulnerable parameter to themselves: the academy shows the lab's input, sink, data flow,
+source excerpts and root cause only after the lab is solved or the walkthrough is opened; hints stay behind the hint
+button. Browser behaviour each design relies on was checked in Chromium 149 first (XHTML-namespaced markup runs in a
+`text/xml` document but `application/soap+xml` is downloaded; `<style>` becomes markup inside SVG; a `<noscript>`
+comment survives a DOMParser round trip and breaks out in the page; tabs inside a URL scheme are dropped).
+
+## The 24 labs
+
+| # | id | Title | API | Level | Technique | Rendering context (route) |
+|---|---|---|---|---|---|---|
+| 57 | `rest-release-notes-duplicate-keys` | Release notes past the edge rules | REST | Very Hard | stored | element content (`/releases`) |
+| 58 | `rest-status-csp-callback` | A status page CSP and a callback the old API still honours | REST | Very Hard | context | `<script src>` under `script-src 'self'` (`/status`) |
+| 59 | `rest-bookmark-scheme-tab` | A bookmark scheme check and the URL parser | REST | Very Hard | dom | `a.href` set by script, then clicked (`/bookmarks`) |
+| 60 | `rest-contacts-import-entities` | A blind CSV import that decodes entities | REST | Very Hard | filter-bypass | table cells of an import review (`/admin/imports/:id`) |
+| 61 | `rest-ins-shared-view` | A shared task view with rich column headers | REST | Insane | dom (+ filter-bypass) | `innerHTML` column headers (`/views/:id`) |
+| 62 | `rest-ins-api-error-console` | Escalating an API error to the admins' console | REST | Insane | second-order (+ filter-bypass) | admin error page (`/admin/api-errors/:ref`) |
+| 63 | `rest-ins-team-handbook-template` | Handbook revisions and a client-side template | REST | Insane | framework (+ stored) | client template expressions (`/teams/:slug/handbook`) |
+| 64 | `rest-ins-postmortem-svg` | Postmortems in the reliability timeline | REST | Insane | mutation (+ second-order) | `<style>` re-parsed inside an SVG timeline (`/admin/reliability/:id`) |
+| 65 | `soap-helpdesk-utf16` | UTF-16 past the helpdesk sync's edge rules | SOAP | Very Hard | stored | element content (`/support/partner-tickets`) |
+| 66 | `soap-reporting-multiref` | SOAP-encoded multi-refs past the schema check | SOAP | Very Hard | filter-bypass | element content (`/admin/report-schedules`) |
+| 67 | `soap-agenda-mtom` | An MTOM attachment the XML filter never reads | SOAP | Very Hard | dom | `innerHTML` agenda preview (`/meetings`) |
+| 68 | `soap-status-httpget-cdata` | The legacy HTTP GET binding echoes into CDATA | SOAP | Very Hard | reflected | XML document rendered by the browser (`/soap/StatusSync/GetComponentStatus`) |
+| 69 | `soap-ins-vcard-import` | A vCard import found in an imported WSDL | SOAP | Insane | stored (+ filter-bypass) | element content (`/contacts/:id`) |
+| 70 | `soap-ins-expense-approval` | An expense claim in the approver's script block | SOAP | Insane | context (+ second-order) | JavaScript string in an inline script (`/admin/approvals/:id`) |
+| 71 | `soap-ins-minutes-noscript` | Meeting minutes and a sanitiser's DOMParser | SOAP | Insane | mutation (+ dom) | `innerHTML` after a DOMParser round trip (`/meetings/:id`) |
+| 72 | `soap-ins-agent-signature-template` | An agent signature in a client-side template | SOAP | Insane | framework (+ stored) | client template expressions (`/support/tickets/:number`) |
+| 73 | `graphql-lint-alias-oracle` | A one-bit lint, a rate limit and aliases | GraphQL | Very Hard | dom | `innerHTML` shout-outs (`/shoutouts`) |
+| 74 | `graphql-string-escape-edge` | GraphQL string escapes behind the edge rules | GraphQL | Very Hard | filter-bypass | element content (`/channels`) |
+| 75 | `graphql-spotlight-nested-html` | A nested rich-text section in a React spotlight | GraphQL | Very Hard | framework | React `dangerouslySetInnerHTML` (`/spotlight`) |
+| 76 | `graphql-nested-skills-export` | Deeply nested skills in the people export | GraphQL | Very Hard | second-order | stored export HTML (`/admin/people-export/:id`) |
+| 77 | `graphql-ins-introspection-import` | A shout-out import only introspection shows | GraphQL | Insane | stored (+ filter-bypass) | element content (`/shoutouts`) |
+| 78 | `graphql-ins-recognition-report` | Batched card edits in the recognition report | GraphQL | Insane | mutation (+ second-order) | re-parsed card HTML in an admin report (`/admin/recognition/:id`) |
+| 79 | `graphql-ins-error-path-console` | Error paths in the client error console | GraphQL | Insane | context (+ second-order) | JavaScript string in an inline script (`/admin/client-errors/:id`) |
+| 80 | `graphql-ins-draft-preview-link` | A draft preview link and a Relay node | GraphQL | Insane | reflected (+ dom) | `innerHTML` preview from a link (`/drafts/preview`) |
+
+**Split** (spec table): REST 4 Very Hard (57–60) + 4 Insane (61–64); SOAP 4 + 4 (65–72); GraphQL 4 + 4 (73–80).
+**Techniques:** reflected 68, 80 · stored 57, 65, 69, 77 · dom 59, 61, 67, 73 · context 58, 70, 79 · filter-bypass
+60, 66, 74 · mutation 64, 71, 78 · second-order 62, 76 · framework 63, 72, 75 — all eight used, on all three APIs
+except reflected (SOAP and GraphQL) and second-order (REST and GraphQL). Insane chains each add a second technique.
+
+## Very Hard: the rules each lab meets (at least two)
+
+| # | Layered defences | Weak oracle | Quirk to identify first | Unusual way in |
+|---|---|---|---|---|
+| 57 | edge rule set on JSON bodies + script/handler stripping + 48-character limit | | duplicate JSON keys: the edge reads the first, the API the last | |
+| 58 | handler and `javascript:` filter + page CSP `script-src 'self'` + callback-name charset | | fingerprint the CSP, then find a same-origin script: v1's `status.js?callback=`, found by version negotiation | |
+| 59 | edge rule on `javascript:` + API check for `://` + 200 characters | | the URL parser drops tabs and newlines; `%0a` ends a `//` comment | URLs can only be set through the API (the page offers presets) |
+| 60 | tag-start filter, then HTML-entity decoding | import job answers counts only, rejected rows are not explained | | a `text/csv` import file |
+| 65 | edge rules over every XML spelling of `<` + 120-character subject | | the SOAP stack decodes the body in the charset of the Content-Type (UTF-16), the edge reads bytes | |
+| 66 | literal-schema validation + plain-text check on the operation element + 80 characters | | the legacy `rpc/encoded` binding resolves SOAP-encoding `href="#id"` multi-refs | the value sits outside the operation element |
+| 67 | markup check on the XML + attachment content-type allowlist + 2 KB | | XOP `Include` resolution | an MTOM attachment part (`multipart/related`) |
+| 68 | `<script` and handler filter + the value wrapped in CDATA | | the ASMX-style HTTP GET binding answers `text/xml`, which the browser renders as XML: only XHTML-namespaced markup runs, after a `]]>` | |
+| 73 | tag and event allowlist + 40 characters | `lint` answers one bit, posting answers "Not allowed", 20 requests a minute: aliases (or a batch) put many probes in one request | | |
+| 74 | edge rules on the JSON-decoded query and variables + 60 characters | | GraphQL string escapes (`<`) are decoded by GraphQL, after the edge looked | |
+| 75 | sanitiser on `body.html` + React text escaping for every other card | | the client picks the component from `__typename`, resolved from the stored body | a nested input (`body.sections[].html`) the sanitiser never visits |
+| 76 | moderation of strings two levels deep + 60 characters | mutations answer `accepted` only, refusals are not explained | | a third-level nested argument (`skills[].endorsements[].note`) |
+
+## Insane: the chains
+
+Each chain: at least three attacker steps, each needing the previous result; the lab's own API carries the key step;
+a page or another API carries at least one step; finding the way in is the first step; the last step runs script
+in the victim's browser and shows that sign-in's anti-forgery token.
+
+| # | Way in (step 1) | Key API step (2) | Page / other API step (3) | Victim, final page |
+|---|---|---|---|---|
+| 61 | `/api/v2/internal/openapi.json` (named by the internal endpoints' `Link` header) lists views, which only the internal API can create | REST `POST /api/v2/internal/views` with `columns[].label` as an object `{text, html}`: the plain-text check reads strings only → view id | page `/views/<id>`: **Share with team** (owner-only button, no API) → notification | Priya, from Notifications → `/views/<id>` |
+| 62 | API errors carry `support_ref` and `Link: </admin/api-errors/API-…>; rel="help"` (an admin-only page); Support's Reference field escalates an error | REST request that fails validation with an `X-Client-Name` header: the edge strips `<>`, the console percent-decodes for display → error ref | page `/support/tickets/new` with Reference = that ref (escalation) | Dana, Admin → API errors → the escalated error |
+| 63 | only team leads see **Edit handbook**; revisions live in the REST API, publishing on the page | REST `POST /api/v2/teams/design/handbook/revisions`: HTML-encoded on save, `{{ }}` kept → revision id | page: open the revision and **Publish** (lead-only) | Priya opens `/teams/design/handbook`, which compiles the handbook as a template |
+| 64 | an incident's `postmortem` is only in the internal OpenAPI and only its commander may write it | REST: create an incident (id), then `PUT /api/v2/internal/incidents/{id}/postmortem` (sanitize-html with themeable `<style>` kept) | page `/incidents/<id>`: **Mark resolved** (resolved incidents enter the report) | Dana builds the weekly reliability report: postmortems sit inside an SVG timeline |
+| 69 | ContactExchange's WSDL imports `?wsdl=legacy`, which adds `ImportVCard` (not on the service page) | SOAP `ImportVCard`: the plain-text check reads the vCard as text, quoted-printable values are decoded afterwards → card id | page `/contacts/<id>`: **Share** with Priya → notification | Priya opens the shared card |
+| 70 | only administrators see Approvals, which names ExpenseSync (not on the Developers page) | SOAP `SubmitClaim`: `<`/`>` refused, but the approver page writes Merchant into a JS string escaping only quotes → claim id | page `/expenses/<id>`: **Send for approval** | Dana opens the claim in Approvals |
+| 71 | DocumentExchange's `PublishMinutes` is only in the WSDL's SOAP 1.2 binding (room panels) | SOAP 1.2 `PublishMinutes` (XHTML; `noscript` allowed for exported fallbacks, comments kept) → minutes id | REST `PUT /api/v2/meetings/{id}/minutes` (attach), then the page | Priya opens `/meetings/<id>`: the client sanitises in a DOMParser document, then `innerHTML` |
+| 72 | only agents see Signatures; HelpdeskSync's WSDL documents `SetAgentSignature` | SOAP `SetAgentSignature` (as agent Marcus): HTML-encoded, `{{ }}` kept → signature id | page: reply to Priya's ticket in the Agent console with that signature | Priya opens her ticket, which compiles signatures as templates |
+| 77 | `importShoutouts` appears only in introspection (the client never calls it) | GraphQL `importShoutouts`: the check runs before NFKC normalisation (fullwidth `＜` → `<`) → import id | page `/shoutouts/imports/<id>`: **Approve** (team lead) | Priya opens `/shoutouts` |
+| 78 | introspection shows `Kudos.cardHtml` is editable through `amendKudosCard`, rate-limited to one amendment per request | GraphQL batch: create kudos and amend its card in one batch (ids from the first answer) | page `/kudos`: **Nominate** the kudos for the monthly recognition report | Dana builds the recognition report, which re-parses card HTML |
+| 79 | the explorer's error console (admin-only) collects client-reported GraphQL errors, found from `reportClientError` in introspection | GraphQL: an aliased field that fails → error `path` holds the alias → reported with `reportClientError` | page: the admin console's **Pin error** link from the notification | Dana opens the pinned error: the path is written into an inline script string |
+| 80 | introspection shows `Query.node(id: ID!)` and a `Draft` type the client never asks for | GraphQL `saveDraft` → Relay id (base64 `Draft:<n>`) | page link `/drafts/preview#<id>` (delivered to the victim) | Priya opens the link: the preview queries `node` and writes the draft with `innerHTML` |
+
+## Build order (one commit per API type)
+
+1. Academy: `very-hard` / `insane` in bars, filter, badges, progress and totals (both themes; tokens and badge rules
+   from `templates/academy-layout/academy.css`), hard-level gating of the lab details. REST labs 57–64, each
+   solution script run end to end on a throwaway copy of the range (own compose project and ports, removed after).
+   Full `./nexaconnect test`, commit.
+2. SOAP labs 65–72 the same way, commit.
+3. GraphQL labs 73–80 the same way, commit.

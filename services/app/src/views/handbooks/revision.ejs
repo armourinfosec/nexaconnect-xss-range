@@ -1,0 +1,14 @@
+<%- include('../partials/top') %>
+<div class="page-header"><div><div class="breadcrumbs"><a href="/handbooks">Handbooks</a> / <a href="/teams/<%= team.slug %>/handbook/revisions">Revisions</a> / <span>#<%= revision.id %></span></div><h1>Revision #<%= revision.id %></h1><p>Written by <%= revision.author_name %> · <%= fmt.dateTime(revision.created_at) %><% if (revision.published_at) { %> · published <%= fmt.relative(revision.published_at) %><% } %></p></div></div>
+<div class="layout-main-side">
+  <section class="card"><div class="card-header"><h2>Text</h2></div><div class="card-body prose" id="revision-body"><%- revision.body_html %></div></section>
+  <aside class="card">
+    <div class="card-header"><h2>Publish</h2></div>
+    <form class="card-body form-grid" method="post" action="/teams/<%= team.slug %>/handbook/revisions/<%= revision.id %>/publish">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <p class="small mb-0">Publishing replaces the handbook every member sees. Placeholders such as {{ team.members }} are filled in on the handbook page.</p>
+      <button class="btn btn-primary" type="submit" id="handbook-publish"><%- icon('check') %>Publish</button>
+    </form>
+  </aside>
+</div>
+<%- include('../partials/bottom') %>

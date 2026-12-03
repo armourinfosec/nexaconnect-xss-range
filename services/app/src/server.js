@@ -44,6 +44,14 @@ import graphqlRoutes from './routes/graphql.js';
 import kudosRoutes from './routes/kudos.js';
 import standupRoutes from './routes/standups.js';
 import digestAdminRoutes from './routes/digest-admin.js';
+import restWorkspaceRoutes from './api/rest-workspace.js';
+import releaseRoutes from './routes/releases.js';
+import statusRoutes from './routes/status.js';
+import bookmarkRoutes from './routes/bookmarks.js';
+import importsAdminRoutes from './routes/imports-admin.js';
+import viewRoutes from './routes/views.js';
+import apiErrorsAdminRoutes from './routes/api-errors-admin.js';
+import handbookRoutes from './routes/handbook.js';
 
 export function createApp() {
   const app = express();
@@ -77,7 +85,8 @@ export function createApp() {
   });
 
   app.use(express.urlencoded({ extended: false, limit: '200kb' }));
-  app.use(express.json({ limit: '200kb' }));
+  // The raw body is kept for the API's request checks (lib/edge-rules.js).
+  app.use(express.json({ limit: '200kb', verify: (req, res, buf) => { req.rawBody = buf; } }));
   app.use(cookieParser());
   app.use(loadSession);
   app.use(loadApiKey);
@@ -111,7 +120,8 @@ export function createApp() {
   for (const router of [authRoutes, dashboardRoutes, searchRoutes, projectRoutes, teamRoutes, discussionRoutes,
     supportRoutes, messageRoutes, notificationRoutes, fileRoutes, peopleRoutes, accountRoutes,
     integrationRoutes, reportRoutes, adminRoutes, goRoutes, taskRoutes, activityRoutes, developerRoutes, restApiRoutes,
-    soapRoutes, calendarRoutes, directoryRoutes, syncAdminRoutes, graphqlRoutes, kudosRoutes, standupRoutes, digestAdminRoutes]) {
+    soapRoutes, calendarRoutes, directoryRoutes, syncAdminRoutes, graphqlRoutes, kudosRoutes, standupRoutes, digestAdminRoutes,
+    restWorkspaceRoutes, releaseRoutes, statusRoutes, bookmarkRoutes, importsAdminRoutes, viewRoutes, apiErrorsAdminRoutes, handbookRoutes]) {
     app.use(router);
   }
 

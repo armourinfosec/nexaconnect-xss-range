@@ -29,10 +29,15 @@
       <a class="nav-link <%= nav === 'standups' ? 'active' : '' %>" href="/standups"><%- icon('check') %>Standups</a>
       <a class="nav-link <%= nav === 'messages' ? 'active' : '' %>" href="/messages"><%- icon('message') %>Messages<% if (navCounts.messages) { %><span class="count"><%= navCounts.messages %></span><% } %></a>
       <a class="nav-link <%= nav === 'files' ? 'active' : '' %>" href="/files"><%- icon('folder') %>Files</a>
+      <a class="nav-link <%= nav === 'views' ? 'active' : '' %>" href="/views"><%- icon('grid') %>Task views</a>
+      <a class="nav-link <%= nav === 'bookmarks' ? 'active' : '' %>" href="/bookmarks"><%- icon('link') %>Bookmarks</a>
+      <a class="nav-link <%= nav === 'handbooks' ? 'active' : '' %>" href="/handbooks"><%- icon('doc') %>Handbooks</a>
+      <a class="nav-link <%= nav === 'releases' ? 'active' : '' %>" href="/releases"><%- icon('megaphone') %>Releases</a>
     </nav>
     <nav class="nav-section">
       <div class="nav-label">Service</div>
       <a class="nav-link <%= nav === 'support' ? 'active' : '' %>" href="/support/tickets"><%- icon('lifebuoy') %>Support</a>
+      <a class="nav-link <%= nav === 'status' ? 'active' : '' %>" href="/status"><%- icon('globe') %>System status</a>
       <% if (user && (user.role === 'agent' || user.role === 'admin')) { %>
       <a class="nav-link <%= nav === 'console' ? 'active' : '' %>" href="/support/console"><%- icon('inbox') %>Agent console</a>
       <% } %>

@@ -1,0 +1,22 @@
+<%- include('partials/top') %>
+<div class="page-header">
+  <div>
+    <div class="breadcrumbs"><a href="/dashboard">Home</a> / <span>Releases</span></div>
+    <h1>Releases</h1>
+    <p>What shipped, in the teams' own words. Teams publish release notes from their pipelines through the API.</p>
+  </div>
+  <div class="page-actions"><a class="btn btn-secondary" href="/developers"><%- icon('zap') %>Publish from your pipeline</a></div>
+</div>
+<section class="card" id="release-list">
+  <% if (!releases.length) { %><div class="empty-state small">No releases yet.</div><% } %>
+  <% releases.forEach(function (r) { %>
+  <div class="feed-item release">
+    <%- avatar({ full_name: r.full_name, avatar_color: r.avatar_color }, 'avatar-sm') %>
+    <div class="grow">
+      <div class="small"><span class="badge badge-blue mono"><%= r.version %></span> <strong><%= r.title %></strong> <span class="muted">· <%= r.full_name %> · <%= r.when %></span></div>
+      <div class="release-notes"><%- r.notesHtml %></div>
+    </div>
+  </div>
+  <% }) %>
+</section>
+<%- include('partials/bottom') %>

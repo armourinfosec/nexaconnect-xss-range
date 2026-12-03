@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Halcyon Logistics status</title>
+  <link rel="icon" href="/static/img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/css/status.css">
+</head>
+<body>
+  <header class="status-head"><span class="status-brand">Halcyon Logistics</span> · System status</header>
+  <main class="status-page">
+    <% if (open.length) { %>
+      <div class="status-banner degraded" id="status-summary">Some systems are degraded</div>
+    <% } else { %>
+      <div class="status-banner ok" id="status-summary">All systems operational</div>
+    <% } %>
+    <h2>Current incidents</h2>
+    <% if (!open.length) { %><p class="muted">No open incidents.</p><% } %>
+    <% open.forEach(function (i) { %>
+    <article class="incident <%= i.severity %>" id="incident-<%= i.id %>">
+      <h3><%= i.title %> <span class="tag"><%= i.component %></span> <span class="tag"><%= i.severity %></span></h3>
+      <div class="update"><%- i.updateHtml %></div>
+      <p class="muted small"><%= i.status %> · opened <%= i.when %></p>
+    </article>
+    <% }) %>
+    <h2>Recently resolved</h2>
+    <% if (!recent.length) { %><p class="muted">Nothing in the last days.</p><% } %>
+    <% recent.forEach(function (i) { %>
+    <article class="incident resolved">
+      <h3><%= i.title %> <span class="tag"><%= i.component %></span></h3>
+      <div class="update"><%- i.updateHtml %></div>
+    </article>
+    <% }) %>
+    <h2>Status badge</h2>
+    <p class="small">Show the current status on your own site:</p>
+    <pre>&lt;script&gt;function renderStatus(s) { /* s.status, s.open_incidents */ }&lt;/script&gt;
+&lt;script src="<%= origin %>/api/v1/status.js?callback=renderStatus"&gt;&lt;/script&gt;</pre>
+  </main>
+</body>
+</html>

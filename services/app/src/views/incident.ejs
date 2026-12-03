@@ -1,0 +1,38 @@
+<%- include('partials/top') %>
+<div class="page-header">
+  <div>
+    <div class="breadcrumbs"><a href="/status">Status</a> / <span>Incident #<%= incident.id %></span></div>
+    <h1><%= incident.title %></h1>
+    <p><%= incident.component %> · <%= incident.severity %> · commander <%= incident.commander_name %> · <%= incident.status %></p>
+  </div>
+</div>
+<% if (resolved) { %><div class="alert alert-success">The incident is marked resolved. It is part of the next reliability report.</div><% } %>
+<div class="layout-main-side">
+  <div class="stack">
+    <section class="card"><div class="card-header"><h2>Latest update</h2></div><div class="card-body prose"><%- incident.updateHtml %></div></section>
+    <section class="card"><div class="card-header"><h2>Postmortem</h2></div><div class="card-body prose" id="postmortem"><% if (incident.postmortemHtml) { %><%- incident.postmortemHtml %><% } else { %><p class="muted">Not written yet.</p><% } %></div></section>
+  </div>
+  <aside class="stack">
+    <% if (isCommander) { %>
+    <section class="card">
+      <div class="card-header"><h2>Write the postmortem</h2></div>
+      <form class="card-body form-grid" id="postmortem-form" data-incident="<%= incident.id %>">
+        <%- include('partials/editor', { field: 'postmortem_html', value: incident.postmortemHtml, label: 'Postmortem' }) %>
+        <button class="btn btn-secondary" type="submit" id="postmortem-save"><%- icon('check') %>Save postmortem</button>
+        <div class="small muted" id="postmortem-status" role="status"></div>
+      </form>
+    </section>
+    <% } %>
+    <% if (isCommander && incident.status !== 'resolved') { %>
+    <section class="card">
+      <div class="card-header"><h2>Commander</h2></div>
+      <form class="card-body form-grid" method="post" action="/incidents/<%= incident.id %>/resolve">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <p class="small mb-0">Resolve the incident once the postmortem is written.</p>
+        <button class="btn btn-primary" type="submit" id="resolve-incident"><%- icon('check') %>Mark resolved</button>
+      </form>
+    </section>
+    <% } %>
+  </aside>
+</div>
+<%- include('partials/bottom') %>

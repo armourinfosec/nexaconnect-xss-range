@@ -1,0 +1,13 @@
+<%- include('../partials/top') %>
+<div class="page-header"><div><div class="breadcrumbs"><a href="/admin">Administration</a> / <span>Imports</span></div><h1>Contact imports</h1><p>Partner contacts imported from the CRM export. Review them before they are synced.</p></div></div>
+<%- include('_nav', { tab: 'imports' }) %>
+<section class="card">
+  <div class="table-wrap"><table class="table" id="import-list">
+    <thead><tr><th>Import</th><th>Imported by</th><th>Rows</th><th>Imported</th><th>Rejected</th><th>Created</th></tr></thead>
+    <tbody>
+    <% if (!imports.length) { %><tr><td colspan="6" class="muted">No imports yet.</td></tr><% } %>
+    <% imports.forEach(function (i) { %><tr><td><a class="import-link" href="/admin/imports/<%= i.id %>"><strong>Import #<%= i.id %></strong></a></td><td class="small"><%= i.owner_name %></td><td><%= i.rows_total %></td><td><%= i.imported %></td><td><%= i.rejected %></td><td class="small muted nowrap"><%= fmt.relative(i.created_at) %></td></tr><% }) %>
+    </tbody>
+  </table></div>
+</section>
+<%- include('../partials/bottom') %>

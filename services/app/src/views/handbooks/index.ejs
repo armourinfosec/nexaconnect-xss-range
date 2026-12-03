@@ -1,0 +1,8 @@
+<%- include('../partials/top') %>
+<div class="page-header"><div><div class="breadcrumbs"><a href="/dashboard">Home</a> / <span>Handbooks</span></div><h1>Handbooks</h1><p>How each team works: rituals, on-call, reviews.</p></div></div>
+<section class="card">
+  <ul class="list" id="handbook-list">
+    <% teams.forEach(function (t) { %><li><div class="grow"><a class="handbook-link" href="/teams/<%= t.slug %>/handbook"><strong><%= t.name %></strong></a><div class="small muted"><%= t.handbook ? 'Updated ' + fmt.relative(t.handbook.published_at) + ' by ' + t.handbook.author_name : 'No handbook yet' %></div></div></li><% }) %>
+  </ul>
+</section>
+<%- include('../partials/bottom') %>

@@ -1,0 +1,39 @@
+<%- include('../partials/top') %>
+<div class="page-header">
+  <div>
+    <div class="breadcrumbs"><a href="/dashboard">Home</a> / <span>Task views</span></div>
+    <h1>Task views</h1>
+    <p>Saved task tables: pick the columns and a status, then share the view with a colleague.</p>
+  </div>
+</div>
+<div class="layout-main-side">
+  <div class="stack">
+    <section class="card">
+      <div class="card-header"><h2>Your views</h2></div>
+      <ul class="list" id="view-list">
+        <% if (!views.length) { %><li class="small muted">No views yet.</li><% } %>
+        <% views.forEach(function (v) { %><li><div class="grow"><a class="view-link" href="/views/<%= v.id %>"><strong><%= v.name %></strong></a><div class="small muted"><%= v.status_filter || 'all statuses' %> · shared with <%= v.shares %></div></div></li><% }) %>
+      </ul>
+    </section>
+    <section class="card">
+      <div class="card-header"><h2>Shared with you</h2></div>
+      <ul class="list" id="shared-view-list">
+        <% if (!shared.length) { %><li class="small muted">Nothing shared with you.</li><% } %>
+        <% shared.forEach(function (v) { %><li><div class="grow"><a class="view-link" href="/views/<%= v.id %>"><strong><%= v.name %></strong></a><div class="small muted">from <%= v.owner_name %></div></div></li><% }) %>
+      </ul>
+    </section>
+  </div>
+  <aside class="card">
+    <div class="card-header"><h2>New view</h2></div>
+    <form class="card-body form-grid" id="view-form">
+      <div class="field"><label for="view-name">Name</label><input class="input" id="view-name" maxlength="60" required></div>
+      <fieldset class="field"><legend class="small">Columns</legend>
+        <% fields.forEach(function (f) { %><label class="small"><input type="checkbox" name="view-column" value="<%= f %>" <%= ['title', 'status', 'due'].includes(f) ? 'checked' : '' %>> <%= f %></label><% }) %>
+      </fieldset>
+      <div class="field"><label for="view-status">Status</label><select class="select" id="view-status"><option value="">All</option><option value="todo">To do</option><option value="in_progress">In progress</option><option value="review">Review</option><option value="done">Done</option></select></div>
+      <button class="btn btn-primary" type="submit" id="view-create"><%- icon('plus') %>Create view</button>
+      <div class="small muted" id="view-status-line" role="status"></div>
+    </form>
+  </aside>
+</div>
+<%- include('../partials/bottom') %>

@@ -11,10 +11,13 @@ const PAGES = {
     '/integrations', '/integrations/cargotrack', '/reports', '/reports/generate', '/reports/support-sla/print', '/reports/custom',
     '/tasks', '/tasks/19', '/activity', '/developers', '/developers/console', '/reports/tasks', '/people/alex.rivera', '/account/security',
     '/calendar', '/directory', '/soap/DirectorySync', '/soap/CalendarSync?op=PublishEvent',
-    '/kudos', '/standups', '/graphql'],
-  'priya.shah': ['/tasks', '/tasks/21', '/people', '/projects/P-1042'],
+    '/kudos', '/standups', '/graphql',
+    '/releases', '/status', '/incidents/1', '/bookmarks', '/views', '/handbooks', '/teams/design/handbook', '/teams/design/handbook/revisions',
+    '/teams/design/handbook/revisions/1'],
+  'priya.shah': ['/tasks', '/tasks/21', '/people', '/projects/P-1042', '/teams/design/handbook', '/bookmarks', '/views'],
   'marcus.oyelaran': ['/support/console', '/support/console/NC-4815'],
-  'dana.whitfield': ['/admin', '/admin/users', '/admin/reports', '/admin/audit', '/admin/sync', '/admin/digest']
+  'dana.whitfield': ['/admin', '/admin/users', '/admin/reports', '/admin/audit', '/admin/sync', '/admin/digest', '/admin/imports', '/admin/api-errors',
+    '/admin/reliability']
 };
 
 const FORBIDDEN_WORDS = /\b(xss|vulnerab\w*|exploit\w*|payload|lab id|hint)\b/i;

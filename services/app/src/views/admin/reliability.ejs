@@ -1,0 +1,24 @@
+<%- include('../partials/top') %>
+<div class="page-header"><div><div class="breadcrumbs"><a href="/admin">Administration</a> / <span>Reliability</span></div><h1>Reliability</h1><p>The weekly reliability report: resolved incidents on a timeline, with their postmortems.</p></div></div>
+<%- include('_nav', { tab: 'reliability' }) %>
+<div class="layout-main-side">
+  <section class="card">
+    <div class="card-header"><h2>Reports</h2></div>
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th>Report</th><th class="hide-sm">Incidents</th><th class="hide-sm">Built by</th><th>Created</th></tr></thead>
+      <tbody>
+      <% if (!reports.length) { %><tr><td colspan="4" class="muted">No reports yet.</td></tr><% } %>
+      <% reports.forEach(function (r) { %><tr><td><a href="/admin/reliability/<%= r.id %>"><strong><%= r.title %></strong></a></td><td class="hide-sm"><%= r.incident_count %></td><td class="hide-sm small"><%= r.generated_by_name %></td><td class="small muted nowrap"><%= fmt.relative(r.created_at) %></td></tr><% }) %>
+      </tbody>
+    </table></div>
+  </section>
+  <aside class="card">
+    <div class="card-header"><h2>This week</h2></div>
+    <form class="card-body form-grid" method="post" action="/admin/reliability">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <p class="small mb-0"><%= resolved %> incidents resolved in the last 7 days.</p>
+      <button class="btn btn-primary" type="submit" id="build-reliability-report"><%- icon('doc') %>Build report</button>
+    </form>
+  </aside>
+</div>
+<%- include('../partials/bottom') %>

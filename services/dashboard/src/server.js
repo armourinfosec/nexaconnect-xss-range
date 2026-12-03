@@ -47,6 +47,12 @@ const CATEGORIES = {
 
 const API_TYPES = { rest: 'REST API', soap: 'SOAP API', graphql: 'GraphQL API' };
 
+// Difficulty levels, easiest first. On the two hard levels the lab page does not name the vulnerable input: the
+// input, sink, data flow, root cause and source excerpts are shown once the lab is solved or its walkthrough opened.
+const DIFFICULTIES = ['beginner', 'intermediate', 'advanced', 'very-hard', 'insane'];
+const HARD_LEVELS = new Set(['very-hard', 'insane']);
+const detailsRevealed = (lab, p) => !HARD_LEVELS.has(lab.difficulty) || p.solutionViewed || p.status === 'solved';
+
 const ACCOUNTS = [
   { username: 'alex.rivera', name: 'Alex Rivera', role: 'Member — Senior Product Designer, Product Design team lead', use: 'Your account (attacker)' },
   { username: 'priya.shah', name: 'Priya Shah', role: 'Member — Engineering Manager', use: 'Simulated colleague (victim)' },
@@ -230,7 +236,7 @@ app.get('/api/overview', async (req, res) => {
   }));
   res.json({
     labs, categories,
-    difficulties: ['beginner', 'intermediate', 'advanced'].map((d) => ({ id: d, total: labs.filter((l) => l.difficulty === d).length, solved: labs.filter((l) => l.difficulty === d && l.status === 'solved').length })),
+    difficulties: DIFFICULTIES.map((d) => ({ id: d, total: labs.filter((l) => l.difficulty === d).length, solved: labs.filter((l) => l.difficulty === d && l.status === 'solved').length })),
     totals: { total: labs.length, solved: labs.filter((l) => l.status === 'solved').length, inProgress: labs.filter((l) => l.status === 'in_progress').length },
     environment: await environment(),
     appOrigin: config.publicAppOrigin
@@ -243,17 +249,20 @@ app.get('/api/labs/:id', async (req, res) => {
   const progress = readProgress();
   const p = labProgress(progress, lab.id);
   const index = LABS.indexOf(lab);
+  const revealed = detailsRevealed(lab, p);
   res.json({
     lab: {
       ...labSummary(lab, progress),
       descriptionHtml: markdown(lab.description),
-      application: lab.application, vulnerableInput: lab.vulnerable_input, outputContext: lab.output_context, sink: lab.sink,
+      // Very Hard and Insane labs keep the request that carries the payload to themselves until solved or the walkthrough is opened.
+      application: revealed ? lab.application : { feature: lab.application?.feature, route: lab.application?.route }, detailsHidden: !revealed,
+      vulnerableInput: revealed ? lab.vulnerable_input : null, outputContext: revealed ? lab.output_context : null, sink: revealed ? lab.sink : null,
       cwe: lab.cwe, learningObjectives: lab.learning_objectives, prerequisites: lab.prerequisites,
       completion: { condition: lab.completion?.condition, delivery: lab.completion?.delivery, victim: lab.completion?.victim, urlPattern: lab.completion?.url_pattern },
-      reset: lab.reset, implementation: lab.implementation, hintCount: (lab.hints || []).length,
+      reset: lab.reset, implementation: revealed ? lab.implementation : null, hintCount: (lab.hints || []).length,
       hints: (lab.hints || []).slice(0, p.hintsRevealed),
       solution: p.solutionViewed || p.status === 'solved' ? { payload: lab.solution?.payload, walkthroughHtml: markdown(lab.solution?.walkthrough) } : null,
-      code: codeExcerpts(lab),
+      code: revealed ? codeExcerpts(lab) : [],
       previous: LABS[index - 1]?.id || null, next: LABS[index + 1]?.id || null
     },
     progress: p,
@@ -266,6 +275,7 @@ app.get('/api/labs/:id', async (req, res) => {
 app.get('/api/labs/:id/manifest.yaml', (req, res) => {
   const lab = LAB_BY_ID.get(req.params.id);
   if (!lab) return res.status(404).json({ error: 'Unknown lab' });
+  if (!detailsRevealed(lab, labProgress(readProgress(), lab.id))) return res.status(403).json({ error: 'The manifest of a Very Hard or Insane lab is available once the lab is solved or its walkthrough is opened.' });
   res.type('text/yaml').set('Content-Disposition', `attachment; filename="${lab.id}.lab-manifest.yaml"`)
     .send(fs.readFileSync(path.join(config.labsDir, lab.id, 'lab-manifest.yaml'), 'utf8'));
 });

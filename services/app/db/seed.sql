@@ -360,3 +360,22 @@ INSERT INTO standups (author_id, yesterday, today, blockers, notes_html, created
  (5, 'Events pipeline: replay tooling.', 'Offline sync design review.', 'Waiting on the tile provider quota.', '', datetime('now', '-2 days')),
  (1, 'Driver app palette options.', 'Contrast checks with Grace.', '', '<p>Options are in the <em>Brand refresh</em> folder.</p>', datetime('now', '-1 days')),
  (10, 'Flaky webhook test quarantined.', 'Root cause for the webhook retries.', '', '', datetime('now', '-20 hours'));
+
+-- Release notes, status page, bookmarks and team handbooks (REST API Very Hard and Insane labs).
+INSERT INTO releases (author_id, version, title, notes, created_at) VALUES
+ (2, '3.14.0', 'Carrier portal', 'Faster rate-card uploads.', datetime('now', '-12 days')),
+ (5, '3.14.1', 'Shipment events', 'Replay tool for stuck events.', datetime('now', '-6 days')),
+ (1, '3.15.0', 'Driver app', 'New palette and larger tap targets.', datetime('now', '-2 days'));
+
+INSERT INTO incidents (commander_id, title, component, severity, update_html, status, resolved_at, created_at) VALUES
+ (5, 'Delayed shipment events', 'Shipment events', 'major', '<p>Events are processed with a delay of up to <strong>15 minutes</strong>. A fix is rolling out.</p>', 'resolved', datetime('now', '-3 days'), datetime('now', '-4 days')),
+ (10, 'Webhook retries for one carrier', 'Public API', 'minor', '<p>Webhook deliveries to one carrier are retried more often than usual.</p>', 'monitoring', NULL, datetime('now', '-8 hours'));
+
+INSERT INTO bookmarks (owner_id, title, url, created_at) VALUES
+ (2, 'Carrier portal runbook', 'https://wiki.halcyon-logistics.test/runbooks/carrier-portal', datetime('now', '-20 days')),
+ (1, 'Brand refresh board', 'https://whiteboard.halcyon-logistics.test/boards/brand-2026', datetime('now', '-9 days')),
+ (5, 'Events dashboard', 'https://grafana.halcyon-logistics.test/d/events', datetime('now', '-3 days'));
+
+INSERT INTO handbook_revisions (team_id, author_id, body_html, published_at, created_at) VALUES
+ (1, 1, '<p>Welcome to Product Design. We are {{ team.members }} people working on {{ team.projects }} active projects.</p><p>Design reviews are on Thursdays at 10:00 (Lisbon). Bring work in progress, not finished work.</p>', datetime('now', '-30 days'), datetime('now', '-30 days')),
+ (2, 2, '<p>Platform Engineering keeps the carrier portal, the events pipeline and the public API running. On-call swaps go through the rota, never by DM.</p><p>We are {{ team.members }} engineers.</p>', datetime('now', '-40 days'), datetime('now', '-40 days'));

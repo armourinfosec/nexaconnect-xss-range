@@ -78,6 +78,14 @@ published port; the gateway proxies every path of 8280 to the app).
   served both as a route and through `POST /api/v2/batch`. The web client's own endpoints are under
   `/api/v2/internal` (their document, `/api/v2/internal/openapi.json`, is not linked), and the deprecated v1 still
   answers under `/api/v1` with `Deprecation` and `Sunset` headers.
+  The newer v2 endpoints (`src/api/rest-workspace.js`: releases, status page incidents, bookmarks, contact imports
+  as `text/csv`, team handbook revisions, and the internal task views and incident postmortems) sit behind **edge
+  rules** (`src/lib/edge-rules.js`), a request filter like a web application firewall that answers `403
+  request_blocked` without naming the rule. Their 4xx answers are logged with a support reference (`API-10001`, …;
+  `src/lib/api-errors.js`) that a member can quote in a support ticket to escalate the error to Administration →
+  API errors. The raw JSON body is kept as `req.rawBody` for the edge rules. These endpoints feed the Very Hard and
+  Insane REST labs and their pages (`/releases`, `/status` with its own CSP, `/bookmarks`, `/views`, `/handbooks`,
+  `/incidents/:id`, Administration → Imports, API errors and Reliability).
 * **SOAP** (`src/soap/`, `src/routes/soap.js`): `DirectorySync` and `CalendarSync`, document/literal, each with a
   WSDL (`?wsdl`, SOAP 1.1 and 1.2 bindings) and service and operation pages (`?op=<Operation>`, sample requests).
   The binding follows the Content-Type: `text/xml` with `SOAPAction` (1.1) or `application/soap+xml; action=` (1.2);
@@ -271,6 +279,11 @@ The `@dashboard` API-labs test checks the API category chips and their counts, t
 category badge on every API lab card and lab page, the API type and entry point on the lab page, and that the
 totals, category and difficulty counts include every lab.
 
+Two more `@dashboard` tests cover the Very Hard and Insane levels: the five levels in order in the difficulty bars and
+the difficulty filter, the `b-very-hard` and `b-insane` badge colours in both themes, and that a hard lab keeps its
+vulnerable input, request, sink, data flow, source excerpts and manifest back until it is solved or its walkthrough
+is opened (`detailsRevealed()` in `services/dashboard/src/server.js`).
+
 `tests/app.spec.js` checks that every main page loads for each role without script errors or dialogs and
 without training wording, and exercises the ticket and messaging workflows.
 
@@ -302,7 +315,7 @@ order: 1
 title: Reflected XSS in global search
 category: reflected                  # reflected | stored | dom | context | filter-bypass | mutation | second-order | framework
                                      # | rest-api | soap-api | graphql-api (API labs)
-difficulty: beginner                 # beginner | intermediate | advanced
+difficulty: beginner                 # beginner | intermediate | advanced | very-hard | insane
 technique: stored                    # API labs only: the XSS category the lab teaches (one of the eight above)
 api: rest                            # API labs only: rest | soap | graphql
 api_entry: { type, endpoint, docs }  # API labs only: the entry point the lab page names

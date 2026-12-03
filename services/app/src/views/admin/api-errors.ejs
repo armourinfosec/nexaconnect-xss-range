@@ -1,0 +1,13 @@
+<%- include('../partials/top') %>
+<div class="page-header"><div><div class="breadcrumbs"><a href="/admin">Administration</a> / <span>API errors</span></div><h1>API errors</h1><p>Error answers of the API that members escalated to the support desk.</p></div></div>
+<%- include('_nav', { tab: 'api-errors' }) %>
+<section class="card">
+  <div class="table-wrap"><table class="table" id="api-error-list">
+    <thead><tr><th>Reference</th><th>Member</th><th>Request</th><th>Status</th><th>Ticket</th><th>Escalated</th></tr></thead>
+    <tbody>
+    <% if (!errors.length) { %><tr><td colspan="6" class="muted">No escalated errors.</td></tr><% } %>
+    <% errors.forEach(function (e) { %><tr><td><a class="error-link mono" href="/admin/api-errors/<%= e.ref %>"><%= e.ref %></a></td><td class="small"><%= e.user_name || '—' %></td><td class="small mono"><%= e.method %> <%= e.path %></td><td><%= e.status %></td><td class="small"><%= e.ticket_number %></td><td class="small muted nowrap"><%= fmt.relative(e.escalated_at) %></td></tr><% }) %>
+    </tbody>
+  </table></div>
+</section>
+<%- include('../partials/bottom') %>

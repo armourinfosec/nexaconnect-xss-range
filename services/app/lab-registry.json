@@ -56,6 +56,14 @@
     "graphql-error-message": { "client": true },
     "graphql-richtext-scalar": { "client": false },
     "graphql-batch-digest": { "client": false },
-    "graphql-suggestion-srcdoc": { "client": false }
+    "graphql-suggestion-srcdoc": { "client": false },
+    "rest-release-notes-duplicate-keys": { "client": false },
+    "rest-status-csp-callback": { "client": false },
+    "rest-bookmark-scheme-tab": { "client": true },
+    "rest-contacts-import-entities": { "client": false },
+    "rest-ins-shared-view": { "client": true },
+    "rest-ins-api-error-console": { "client": false },
+    "rest-ins-team-handbook-template": { "client": true },
+    "rest-ins-postmortem-svg": { "client": false }
   }
 }

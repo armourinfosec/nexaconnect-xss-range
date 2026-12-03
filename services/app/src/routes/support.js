@@ -4,6 +4,7 @@ import { requireAuth, requireRole } from '../lib/auth.js';
 import { escapeHtml, str } from '../lib/html.js';
 import { isVulnerable } from '../lib/labs.js';
 import { notify } from '../lib/notify.js';
+import { escalateApiError } from './api-errors-admin.js';
 
 const router = Router();
 const CATEGORIES = ['IT & access', 'Hardware', 'Billing', 'Finance', 'Partner API', 'Carrier portal', 'General'];
@@ -76,6 +77,8 @@ router.post('/support/tickets', requireAuth, (req, res) => {
   q.run(`INSERT INTO tickets (number, requester_id, assignee_id, subject, description, reference, category, priority, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'new')`,
     number, req.user.id, agent?.id || null, values.subject, values.description, values.reference, values.category, values.priority);
   if (agent) notify({ userId: agent.id, actorId: req.user.id, kind: 'ticket', title: number, excerpt: `New ticket from ${req.user.full_name}: ${values.subject}`, link: `/support/console/${number}` });
+  // A ticket that names an API error reference (API-…) escalates that error to the administrators' API errors page.
+  if (values.reference) escalateApiError(values.reference, number, req.user.id);
   res.redirect(`/support/tickets/${number}?created=1`);
 });
 

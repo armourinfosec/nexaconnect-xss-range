@@ -16,6 +16,10 @@ import { initActivity } from './pages/activity.js';
 import { initKudos } from './pages/kudos.js';
 import { initGraphqlExplorer } from './pages/graphql-explorer.js';
 import { initStandups } from './pages/standups.js';
+import { initBookmarks } from './pages/bookmarks.js';
+import { initViews, initView } from './pages/views.js';
+import { initHandbook } from './pages/handbook.js';
+import { initIncident } from './pages/incident.js';
 
 const PAGES = {
   dashboard: initDashboard,
@@ -36,7 +40,12 @@ const PAGES = {
   activity: initActivity,
   kudos: initKudos,
   'graphql-explorer': initGraphqlExplorer,
-  standups: initStandups
+  standups: initStandups,
+  bookmarks: initBookmarks,
+  views: initViews,
+  view: initView,
+  handbook: initHandbook,
+  incident: initIncident
 };
 
 function start() {

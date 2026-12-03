@@ -52,7 +52,9 @@ function toast(text) {
   setTimeout(() => t.remove(), 3200);
 }
 
-const DIFF = { beginner: 'Beginner', intermediate: 'Intermediate', advanced: 'Advanced' };
+const DIFF = { beginner: 'Beginner', intermediate: 'Intermediate', advanced: 'Advanced', 'very-hard': 'Very Hard', insane: 'Insane' };
+// Shown in place of a hard-level lab's input, sink, data flow and source until it is solved or its walkthrough opened.
+const HIDDEN_DETAIL = 'Not shown at this level until you solve the lab or open the solution walkthrough: finding it is part of the lab.';
 const STATUS = { solved: 'Solved', in_progress: 'In progress', not_started: 'Not started' };
 
 function badge(cls, text) { return h('span', { class: `badge ${cls}` }, text); }
@@ -246,26 +248,33 @@ async function renderLab(id) {
     solutionBox.replaceChildren(sol
       ? h('div', {}, h('div', { class: 'small muted' }, 'Reference payload'), h('pre', {}, h('code', {}, sol.payload)), h('div', { class: 'prose', html: sol.walkthroughHtml }))
       : h('div', {}, h('p', { class: 'muted' }, 'Try the hints first. The walkthrough explains every step and why it works.'),
-        h('button', { class: 'btn btn-secondary', type: 'button', id: 'reveal-solution', onclick: async () => drawSolution(await api(`/api/labs/${lab.id}/solution`, {})) }, 'Show solution walkthrough')));
+        h('button', { class: 'btn btn-secondary', type: 'button', id: 'reveal-solution', onclick: async () => {
+          const sol = await api(`/api/labs/${lab.id}/solution`, {});
+          // A hard-level lab shows its details once the walkthrough is open: draw the page again with them.
+          if (lab.detailsHidden) { await renderLab(lab.id); document.querySelector('#reveal-solution')?.remove(); return; }
+          drawSolution(sol);
+        } }, 'Show solution walkthrough')));
   };
   drawSolution(lab.solution);
 
   const impl = lab.implementation || {};
+  const hidden = () => h('p', { class: 'muted' }, HIDDEN_DETAIL);
   const details = h('div', { class: 'card' },
     h('details', { class: 'section', open: true }, h('summary', {}, `Hints (${lab.hintCount})`), h('div', {}, hintsBox)),
     h('details', { class: 'section' }, h('summary', {}, 'Solution walkthrough'), h('div', {}, solutionBox)),
-    h('details', { class: 'section' }, h('summary', {}, 'Source-to-sink data flow'), h('div', {},
+    h('details', { class: 'section' }, h('summary', {}, 'Source-to-sink data flow'), lab.detailsHidden ? h('div', {}, hidden()) : h('div', {},
       h('ol', { class: 'clean' }, ...(impl.data_flow || []).map((s) => h('li', {}, s))),
       h('dl', { class: 'facts', style: 'margin-top:12px' }, h('dt', {}, 'Output context'), h('dd', {}, lab.outputContext), h('dt', {}, 'Sink'), h('dd', {}, h('code', {}, lab.sink))))),
-    h('details', { class: 'section' }, h('summary', {}, 'Root cause and remediation'), h('div', {},
+    h('details', { class: 'section' }, h('summary', {}, 'Root cause and remediation'), lab.detailsHidden ? h('div', {}, hidden()) : h('div', {},
       h('h3', {}, 'Root cause'), h('p', {}, impl.root_cause), h('h3', {}, 'Remediation'), h('p', {}, impl.remediation),
       h('dl', { class: 'facts' }, h('dt', {}, 'Vulnerable'), h('dd', {}, impl.vulnerable), h('dt', {}, 'Secure'), h('dd', {}, impl.secure), h('dt', {}, 'Secure reference'), h('dd', {}, h('code', {}, impl.secure_reference))))),
-    h('details', { class: 'section' }, h('summary', {}, 'Vulnerable and secure implementation (source)'), h('div', {},
+    h('details', { class: 'section' }, h('summary', {}, 'Vulnerable and secure implementation (source)'), lab.detailsHidden ? h('div', {}, hidden()) : h('div', {},
       h('p', { class: 'small muted' }, 'Both code paths ship in NexaConnect. Only this lab’s vulnerable branch is enabled while it runs; the browser bundle is rebuilt per lab so unused branches never reach the browser.'),
       codeSection(lab))),
     h('details', { class: 'section' }, h('summary', {}, 'Reset procedure and manifest'), h('div', {},
       h('p', {}, lab.reset?.procedure), h('p', { class: 'small' }, h('code', {}, lab.reset?.control_api || '')),
-      h('a', { class: 'btn btn-secondary', href: `/api/labs/${lab.id}/manifest.yaml` }, 'Download lab-manifest.yaml'))));
+      lab.detailsHidden ? h('p', { class: 'small muted' }, 'The manifest can be downloaded once the lab is solved or its walkthrough is opened.')
+        : h('a', { class: 'btn btn-secondary', href: `/api/labs/${lab.id}/manifest.yaml` }, 'Download lab-manifest.yaml'))));
 
   view.replaceChildren(
     h('div', { class: 'lab-head' },
@@ -285,7 +294,7 @@ async function renderLab(id) {
           ] : []),
           h('dt', {}, 'Application route'), h('dd', {}, h('code', {}, lab.route)),
           h('dt', {}, 'Feature'), h('dd', {}, lab.application.feature),
-          h('dt', {}, 'Vulnerable input'), h('dd', {}, `${lab.vulnerableInput.source} — `, h('code', {}, lab.vulnerableInput.name)),
+          h('dt', {}, 'Vulnerable input'), lab.detailsHidden ? h('dd', { id: 'lab-input-hidden', class: 'muted' }, HIDDEN_DETAIL) : h('dd', {}, `${lab.vulnerableInput.source} — `, h('code', {}, lab.vulnerableInput.name)),
           h('dt', {}, 'Completion condition'), h('dd', {}, lab.completion.condition),
           h('dt', {}, 'Execution marker'), h('dd', {}, 'Any alert(), confirm() or prompt() dialog observed by Chromium on the NexaConnect origin, on the lab route.'))),
         h('section', { class: 'card card-pad grid', style: 'grid-template-columns:1fr 1fr' },
