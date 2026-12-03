@@ -64,6 +64,9 @@ A conventional server-rendered Express application with React where it is useful
 | SOAP services | `/soap/DirectorySync`, `/soap/CalendarSync` (`?wsdl`, `?op=`) | XML; HTML service pages |
 | Calendar, Directory | `/calendar`, `/directory` | EJS (+ client-rendered partner contacts) fed by the SOAP services |
 | Sync log | `/admin/sync`, `/admin/sync/reports/[id]` | EJS; stored report |
+| GraphQL | `/graphql` (JSON API; the explorer when a browser asks for HTML) | JSON; EJS explorer |
+| Kudos, Standups | `/kudos`, `/standups`, Kudos widget on `/dashboard` | EJS + client pages and a **React** widget on the GraphQL API |
+| Standup digest | `/admin/digest`, `/admin/digest/[id]` | EJS; stored report |
 
 ### APIs
 
@@ -82,6 +85,13 @@ published port; the gateway proxies every path of 8280 to the app).
   DTDs or external entities; the five predefined entities, character references and CDATA work. Callers sign in
   with a WS-Security `UsernameToken` (`PasswordText`); failed sign-ins go to `sync_failures`. Without a token the
   session or API key is used.
+* **GraphQL** (`src/graphql/schema.js`, `src/routes/graphql.js`): one schema built with `graphql` (pinned): kudos
+  (`giveKudos`, `kudos`, `recentKudos`) and standups (`postStandup`, `standups`), with the custom scalars `Date`,
+  `DateTime` and `RichText`. `POST /graphql` takes a JSON body (`query`, `variables`, `operationName`) or an array of
+  1 to 10 of them (a batch); `GET /graphql?query=` runs queries (not mutations) for clients that ask for JSON and
+  opens the explorer for a browser. Parse and validation errors answer 400 in the GraphQL error format.
+  Introspection is on, except while `graphql-suggestion-srcdoc` is the active lab (either build), where it is
+  refused and only field suggestions remain. Mutations go through a per-field moderation step (`moderated()`).
 * **Authentication**: the browser session (with `X-CSRF-Token` for changes, as everywhere), or a personal API key
   sent as `Authorization: Bearer nxk_…` on `/api`, `/soap` and `/graphql` paths (`loadApiKey` in `lib/auth.js`).
   Requests authenticated by key carry no cookie, so they need no CSRF token. Keys live in `api_keys`, are shown on
@@ -291,10 +301,10 @@ id: reflected-search                 # lab identifier (matches the directory)
 order: 1
 title: Reflected XSS in global search
 category: reflected                  # reflected | stored | dom | context | filter-bypass | mutation | second-order | framework
-                                     # | rest-api | soap-api (API labs)
+                                     # | rest-api | soap-api | graphql-api (API labs)
 difficulty: beginner                 # beginner | intermediate | advanced
 technique: stored                    # API labs only: the XSS category the lab teaches (one of the eight above)
-api: rest                            # API labs only: rest | soap
+api: rest                            # API labs only: rest | soap | graphql
 api_entry: { type, endpoint, docs }  # API labs only: the entry point the lab page names
 summary: …
 description: |                       # scenario (Markdown)

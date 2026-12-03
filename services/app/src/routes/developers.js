@@ -11,7 +11,7 @@ export const API_ENTRY_POINTS = {
     { name: 'DirectorySync', description: 'Legacy HR directory: contact details, directory notes, partner contacts from the CRM and profile cards.', endpoint: '/soap/DirectorySync' },
     { name: 'CalendarSync', description: 'Legacy calendar sync: desktop calendar connectors (SOAP 1.1) and meeting-room panels (SOAP 1.2) publish events.', endpoint: '/soap/CalendarSync' }
   ],
-  graphql: null
+  graphql: { description: 'The API of the newer web client: kudos and daily standups. POST a JSON body with a query (and variables); the schema can be explored in the browser.', endpoint: '/graphql' }
 };
 
 router.get('/developers', requireAuth, (req, res) => {

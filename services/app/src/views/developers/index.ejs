@@ -43,6 +43,8 @@
           <dt>Endpoint</dt><dd><code><%= origin %><%= entry.graphql.endpoint %></code></dd>
           <dt>Explorer</dt><dd><a href="<%= entry.graphql.endpoint %>">Open the explorer</a></dd>
         </dl>
+        <pre class="code-sample">curl -H "Authorization: Bearer $NEXA_API_KEY" -H "Content-Type: application/json" \
+  -d '{"query":"{ me { handle name } }"}' <%= origin %><%= entry.graphql.endpoint %></pre>
       </div>
     </section>
     <% } %>

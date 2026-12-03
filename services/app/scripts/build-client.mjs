@@ -33,7 +33,8 @@ for (const variant of variants) {
       app: path.join(root, 'src/client/app.js'),
       messages: path.join(root, 'src/client/messages/index.jsx'),
       integration: path.join(root, 'src/client/integration.jsx'),
-      cards: path.join(root, 'src/client/cards.jsx')
+      cards: path.join(root, 'src/client/cards.jsx'),
+      kudos: path.join(root, 'src/client/kudos.jsx')
     },
     outdir: path.join(dist, 'assets', variant.name),
     bundle: true,

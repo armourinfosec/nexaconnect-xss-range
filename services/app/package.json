@@ -16,6 +16,7 @@
     "dompurify": "3.5.0",
     "ejs": "3.1.10",
     "express": "5.1.0",
+    "graphql": "16.15.0",
     "htmlparser2": "10.1.0",
     "marked": "15.0.12",
     "multer": "2.0.2",

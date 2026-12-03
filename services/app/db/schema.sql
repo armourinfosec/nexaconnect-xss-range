@@ -391,6 +391,37 @@ CREATE TABLE sync_reports (
   created_at    TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
+-- GraphQL (the newer web client): kudos between colleagues, daily standups, and the weekly standup digest.
+CREATE TABLE kudos (
+  id            INTEGER PRIMARY KEY,
+  from_id       INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  to_id         INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  message       TEXT NOT NULL,
+  message_html  TEXT NOT NULL DEFAULT '',
+  theme         TEXT NOT NULL DEFAULT 'CONFETTI' CHECK (theme IN ('CONFETTI', 'STARS', 'PLAIN')),
+  card_html     TEXT NOT NULL DEFAULT '',
+  created_at    TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE standups (
+  id          INTEGER PRIMARY KEY,
+  author_id   INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  yesterday   TEXT NOT NULL,
+  today       TEXT NOT NULL,
+  blockers    TEXT NOT NULL DEFAULT '',
+  notes_html  TEXT NOT NULL DEFAULT '',
+  created_at  TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE standup_digests (
+  id            INTEGER PRIMARY KEY,
+  title         TEXT NOT NULL,
+  generated_by  INTEGER NOT NULL REFERENCES users(id),
+  html          TEXT NOT NULL,
+  row_count     INTEGER NOT NULL DEFAULT 0,
+  created_at    TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
 CREATE INDEX idx_comments_project ON comments(project_id, created_at);
 CREATE INDEX idx_posts_thread ON posts(thread_id, created_at);
 CREATE INDEX idx_messages_conversation ON messages(conversation_id, created_at);
@@ -402,3 +433,5 @@ CREATE INDEX idx_task_comments_task ON task_comments(task_id, created_at);
 CREATE INDEX idx_project_updates_project ON project_updates(project_id, created_at);
 CREATE INDEX idx_calendar_events_start ON calendar_events(starts_at);
 CREATE INDEX idx_sync_failures_created ON sync_failures(created_at);
+CREATE INDEX idx_kudos_created ON kudos(created_at);
+CREATE INDEX idx_standups_created ON standups(created_at);

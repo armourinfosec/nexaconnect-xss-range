@@ -48,6 +48,14 @@
     "soap-sync-extensions": { "client": true },
     "soap-wsse-username": { "client": false },
     "soap-namespace-confusion": { "client": false },
-    "soap-fault-hidden-element": { "client": true }
+    "soap-fault-hidden-element": { "client": true },
+    "graphql-kudos-mutation": { "client": false },
+    "graphql-explorer-query": { "client": false },
+    "graphql-alias-moderation": { "client": false },
+    "graphql-deprecated-html": { "client": true },
+    "graphql-error-message": { "client": true },
+    "graphql-richtext-scalar": { "client": false },
+    "graphql-batch-digest": { "client": false },
+    "graphql-suggestion-srcdoc": { "client": false }
   }
 }

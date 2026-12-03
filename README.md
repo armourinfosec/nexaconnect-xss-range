@@ -6,7 +6,7 @@
 </p>
 
 <p align="center">
-  <img src=".github/banner.png" alt="NexaConnect XSS Range — a realistic collaboration platform with 48 hands-on cross-site scripting labs (reflected, stored, DOM-based, mutation, REST and SOAP APIs and more), each verified by real script execution in a victim's browser" width="100%">
+  <img src=".github/banner.png" alt="NexaConnect XSS Range — a realistic collaboration platform with 56 hands-on cross-site scripting labs (reflected, stored, DOM-based, mutation, REST, SOAP and GraphQL APIs and more), each verified by real script execution in a victim's browser" width="100%">
 </p>
 
 # NexaConnect XSS Range
@@ -24,10 +24,10 @@ It has two parts:
 | **NexaConnect** | <http://localhost:8280> | A realistic enterprise collaboration platform for the fictional *Halcyon Logistics* workspace: projects, teams, discussions, support desk, messaging, files, integrations, reports and an admin area. The weaknesses are part of normal workflows. The app shows no lab labels or hints. |
 | **XSS Academy** | <http://localhost:8290> | The separate training dashboard (light and dark theme): lab catalog, descriptions, objectives, hints, walkthroughs, progress, launch/reset, and verification with a real headless Chromium. |
 
-There are **48 labs** across 10 categories: reflected, stored, DOM-based, context-specific, filter and sanitizer
+There are **56 labs** across 11 categories: reflected, stored, DOM-based, context-specific, filter and sanitizer
 bypass, mutation XSS, second-order and framework-specific (React SSR/hydration, `dangerouslySetInnerHTML`,
-URL handling, client-side templates), plus 9 **REST API** and 8 **SOAP API** labs in which NexaConnect's APIs are how
-the payload gets in or out (see [API labs](#api-labs)). Each lab has a vulnerable implementation, a secure implementation, a
+URL handling, client-side templates), plus 9 **REST API**, 8 **SOAP API** and 8 **GraphQL API** labs in which
+NexaConnect's APIs are how the payload gets in or out (see [API labs](#api-labs)). Each lab has a vulnerable implementation, a secure implementation, a
 documented source-to-sink data flow, a `lab-manifest.yaml`, and an automated Playwright regression test.
 
 ## Labs
@@ -116,6 +116,17 @@ The full write-up of every lab (routes, contexts, sinks, CWE, hints and walkthro
 47. [Namespace confusion between the XML sanitizer and the page](docs/lab-catalog.md#soap-namespace-confusion) — Advanced · technique: Mutation XSS
 48. [A SOAP fault names the element a React card trusts](docs/lab-catalog.md#soap-fault-hidden-element) — Advanced · technique: Framework-specific XSS
 
+**GraphQL API** (8)
+
+49. [Stored XSS through a GraphQL mutation](docs/lab-catalog.md#graphql-kudos-mutation) — Beginner · technique: Stored XSS
+50. [Textarea break-out in the GraphQL explorer's GET query](docs/lab-catalog.md#graphql-explorer-query) — Beginner · technique: Context-specific XSS
+51. [Aliases past per-field moderation](docs/lab-catalog.md#graphql-alias-moderation) — Intermediate · technique: Filter & sanitization bypass
+52. [A deprecated input field found by introspection](docs/lab-catalog.md#graphql-deprecated-html) — Intermediate · technique: Framework-specific XSS
+53. [DOM XSS from GraphQL error messages shown in the UI](docs/lab-catalog.md#graphql-error-message) — Intermediate · technique: DOM-based XSS
+54. [A custom scalar checked only in literals](docs/lab-catalog.md#graphql-richtext-scalar) — Advanced · technique: Filter & sanitization bypass
+55. [Second-order XSS through a batched GraphQL request](docs/lab-catalog.md#graphql-batch-digest) — Advanced · technique: Second-order XSS
+56. [Field suggestions lead to an srcdoc preview](docs/lab-catalog.md#graphql-suggestion-srcdoc) — Advanced · technique: Context-specific XSS
+
 <!-- lab-list:end -->
 
 ## API labs
@@ -129,6 +140,7 @@ for your personal API key (also under **Account → Security**), the entry point
 | REST v2 (mobile apps and partners) | `http://localhost:8280/api/v2` | OpenAPI 3.1 at `/api/v2/openapi.json` | `Authorization: Bearer <API key>`, or the signed-in browser session (plus `X-CSRF-Token` for changes) |
 | SOAP `DirectorySync` (legacy HR directory) | `http://localhost:8280/soap/DirectorySync` | WSDL at `/soap/DirectorySync?wsdl`; operation pages at `?op=<Operation>` | WS-Security `UsernameToken` (account name and password, `PasswordText`) |
 | SOAP `CalendarSync` (legacy calendar) | `http://localhost:8280/soap/CalendarSync` | WSDL at `/soap/CalendarSync?wsdl` | as DirectorySync |
+| GraphQL (newer web client: kudos, standups) | `http://localhost:8280/graphql` | introspection (`__schema`); the explorer opens at `/graphql` in a browser | `Authorization: Bearer <API key>`, or the signed-in browser session (plus `X-CSRF-Token` for POST) |
 
 ```bash
 KEY=nxk_...   # from http://localhost:8280/developers
@@ -138,6 +150,15 @@ curl -H "Authorization: Bearer $KEY" http://localhost:8280/api/v2/tasks?assignee
 The SOAP services speak SOAP 1.1 (`Content-Type: text/xml` and a `SOAPAction` header) and SOAP 1.2
 (`Content-Type: application/soap+xml; action=…`). Their XML parser refuses DTDs and external entities; CDATA
 sections and character references work. The **API console** sends XML bodies and custom headers too.
+
+The GraphQL endpoint takes `POST` with a JSON body (`query`, `variables`, `operationName`, or an array of them for a
+batch) and `GET` with `?query=` for queries. Introspection is on, except in the one lab that is about working without
+it.
+
+```bash
+curl -X POST http://localhost:8280/graphql -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" \
+  -d '{"query":"{ me { handle name } }"}'
+```
 
 Part of each API lab is finding what the documentation does not say, so not every route is listed above.
 
@@ -209,12 +230,13 @@ runs a quick local self-check (sign in, browse, solve one lab in Chromium, confi
 ```
 docker-compose.yml          four services on an internal network; only the gateway publishes ports
 nexaconnect                 helper script (up / down / reset / test)
-labs/<lab-id>/lab-manifest.yaml   one manifest per lab (48)
+labs/<lab-id>/lab-manifest.yaml   one manifest per lab (56)
 services/app/               NexaConnect — Node.js 24, Express 5, EJS SSR, React 19 islands, SQLite
   db/schema.sql, db/seed.sql      database initialisation scripts (synthetic data)
   src/routes, src/views           server-side features (vulnerable + secure branches per lab)
   src/api                         REST API v2/v1 and its OpenAPI documents
   src/soap                        SOAP services (DirectorySync, CalendarSync), WSDL, XML parsing
+  src/graphql                     GraphQL schema (served at /graphql by src/routes/graphql.js)
   src/client                      browser code, bundled per lab by scripts/build-client.mjs
   lab-registry.json               lab ids known to the app
 services/dashboard/         XSS Academy training dashboard
@@ -228,7 +250,7 @@ docs/                       documentation
 
 - [Installation](docs/installation.md)
 - [Architecture](docs/architecture.md): services, database schema, lab switching, validation
-- [Lab catalog](docs/lab-catalog.md): all 48 labs with routes, contexts, sinks, CWE and walkthroughs
+- [Lab catalog](docs/lab-catalog.md): all 56 labs with routes, contexts, sinks, CWE and walkthroughs
 - [XSS fundamentals](docs/xss-fundamentals.md)
 - [Browser security](docs/browser-security.md): parsing, contexts and what Chromium does and does not protect
 - [Remediation](docs/remediation.md): encoding, safe DOM APIs, sanitizer configuration, CSP and Trusted Types

@@ -1,0 +1,30 @@
+<%- include('../partials/top') %>
+<div class="page-header">
+  <div>
+    <div class="breadcrumbs"><a href="/dashboard">Home</a> / <a href="/developers">Developers</a> / <span>GraphQL explorer</span></div>
+    <h1>GraphQL explorer</h1>
+    <p>Run queries and mutations against the NexaConnect GraphQL API, signed in as you. Share a query by copying the address.</p>
+  </div>
+</div>
+<div class="layout-main-side">
+  <section class="card">
+    <form class="card-body stack" id="graphql-form">
+      <label class="small muted" for="graphql-query">Query</label>
+      <textarea class="input code-input" id="graphql-query" rows="14" spellcheck="false"><%- queryHtml %></textarea>
+      <label class="small muted" for="graphql-variables">Variables (JSON)</label>
+      <textarea class="input code-input" id="graphql-variables" rows="4" spellcheck="false"><%= variables %></textarea>
+      <div class="flex"><button class="btn btn-primary" type="submit" id="graphql-run"><%- icon('send') %>Run</button><a class="btn btn-secondary" href="/graphql" id="graphql-share">Copy link</a></div>
+    </form>
+  </section>
+  <aside class="stack">
+    <section class="card">
+      <div class="card-header"><h2>Result</h2></div>
+      <pre class="console-output" id="graphql-result">Run a query to see the result.</pre>
+    </section>
+    <section class="card">
+      <div class="card-header"><h2>Schema</h2></div>
+      <div class="card-body small"><%= introspection ? 'The schema can be read with an introspection query (__schema).' : 'Schema introspection is turned off on this server.' %></div>
+    </section>
+  </aside>
+</div>
+<%- include('../partials/bottom') %>

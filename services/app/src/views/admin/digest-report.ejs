@@ -1,0 +1,7 @@
+<%- include('../partials/top') %>
+<div class="page-header">
+  <div><div class="breadcrumbs"><a href="/admin">Administration</a> / <a href="/admin/digest">Standup digest</a> / <span>Digest #<%= digest.id %></span></div><h1><%= digest.title %></h1><p>Built by <%= digest.generated_by_name %> · <%= fmt.dateTime(digest.created_at) %> · <%= digest.row_count %> standups</p></div>
+  <div class="page-actions"><button class="btn btn-secondary" type="button" data-action="print"><%- icon('printer') %>Print</button></div>
+</div>
+<section class="card"><div class="table-wrap" id="report-body"><%- digest.html %></div></section>
+<%- include('../partials/bottom') %>

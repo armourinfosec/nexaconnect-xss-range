@@ -78,7 +78,7 @@ After changing `.env`, run `./nexaconnect up` again.
 This first runs 39 launcher tests on the host (the `up [address]` switch: loopback by default, bad addresses
 refused without starting anything, `.env` never changed, and the compose bindings; the test summary itself and
 a check that every test file is part of the run; the solve-notification switch and the gateway's solve rules,
-in throwaway containers), then 119 Playwright tests in the lab network (about 6 minutes): for each of the 48
+in throwaway containers), then 135 Playwright tests in the lab network (about 7 minutes): for each of the 56
 labs the reference exploit must execute on the vulnerable build and must not execute on the secure build, plus
 six business workflow and branding tests (NexaConnect never shows the Armour Infosec brand), four dashboard
 tests (theme, branding and the API labs' badges and counts; `--grep @dashboard`), two address tests (`--grep @address`) and eleven
@@ -94,8 +94,8 @@ The run ends with a summary of both suites and one total line:
 Test summary
   Suite                         Passed  Failed  Skipped
   Launcher (unittest)               39       0        0
-  Playwright (lab network)         119       0        0
-TOTAL: 158 passed, 0 failed, 0 skipped
+  Playwright (lab network)         135       0        0
+TOTAL: 174 passed, 0 failed, 0 skipped
 ALL TEST SUITES PASSED: every test ran and passed, nothing was skipped.
 ```
 

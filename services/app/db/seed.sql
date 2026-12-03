@@ -342,3 +342,21 @@ INSERT INTO sync_failures (service, operation, username, reason, client_ip, crea
  ('DirectorySync', 'SyncContacts', 'svc-crm-export', 'Unknown account or wrong password', '10.20.4.17', datetime('now', '-3 days')),
  ('CalendarSync', 'PublishEvent', 'room-panel-2.14', 'Unsupported password type', '10.20.9.40', datetime('now', '-2 days')),
  ('DirectorySync', 'GetContact', 'priya.shah@halcyon-logistics.test', 'Unknown account or wrong password', '10.20.4.88', datetime('now', '-20 hours'));
+
+-- GraphQL: kudos and standups
+INSERT INTO kudos (from_id, to_id, message, theme, created_at) VALUES
+ (2, 5, 'Thanks for untangling the events pipeline before the release!', 'STARS', datetime('now', '-6 days')),
+ (6, 12, 'Your driver interviews changed the onboarding plan. Thank you!', 'CONFETTI', datetime('now', '-4 days')),
+ (1, 14, 'Great call on the palette contrast checks.', 'PLAIN', datetime('now', '-3 days')),
+ (5, 2, 'Thanks for the quick review!', 'CONFETTI', datetime('now', '-2 days')),
+ (10, 11, 'Thanks for reproducing the carrier webhook bug so quickly.', 'STARS', datetime('now', '-1 days'));
+
+-- Designed cards come from the HR system's onboarding integration.
+INSERT INTO kudos (from_id, to_id, message, theme, card_html, created_at) VALUES
+ (3, 14, 'Welcome aboard! Thanks for diving straight into the palette work.', 'CONFETTI', '<h3>Welcome aboard!</h3><p>From everyone in <strong>Operations</strong></p>', datetime('now', '-5 days'));
+
+INSERT INTO standups (author_id, yesterday, today, blockers, notes_html, created_at) VALUES
+ (2, 'Reviewed the staged rollout plan with Jordan.', 'Carrier API rate limits; 1:1s.', '', '<p>Rollout stays at <strong>10%</strong> until Friday.</p>', datetime('now', '-2 days')),
+ (5, 'Events pipeline: replay tooling.', 'Offline sync design review.', 'Waiting on the tile provider quota.', '', datetime('now', '-2 days')),
+ (1, 'Driver app palette options.', 'Contrast checks with Grace.', '', '<p>Options are in the <em>Brand refresh</em> folder.</p>', datetime('now', '-1 days')),
+ (10, 'Flaky webhook test quarantined.', 'Root cause for the webhook retries.', '', '', datetime('now', '-20 hours'));

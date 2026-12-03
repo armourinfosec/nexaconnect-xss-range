@@ -1,0 +1,42 @@
+<%- include('partials/top') %>
+<div class="page-header">
+  <div>
+    <div class="breadcrumbs"><a href="/dashboard">Home</a> / <span>Standups</span></div>
+    <h1>Standups</h1>
+    <p>What everyone did yesterday, what they are doing today, and what is in the way.</p>
+  </div>
+</div>
+<div class="layout-main-side">
+  <section class="card" id="standup-list">
+    <div class="card-header"><h2>Latest standups</h2></div>
+    <% if (!standups.length) { %><div class="empty-state small">No standups yet.</div><% } %>
+    <% standups.forEach(function (s) { %>
+    <div class="feed-item standup">
+      <%- avatar({ full_name: s.full_name, avatar_color: s.avatar_color }, 'avatar-sm') %>
+      <div class="grow">
+        <div class="small"><a class="list-title" href="/people/<%= s.handle %>"><%= s.full_name %></a> <span class="muted">· <%= s.when %></span></div>
+        <dl class="standup-fields small">
+          <dt>Yesterday</dt><dd><%- s.yesterdayHtml %></dd>
+          <dt>Today</dt><dd><%- s.todayHtml %></dd>
+          <% if (s.blockersHtml) { %><dt>Blockers</dt><dd><%- s.blockersHtml %></dd><% } %>
+        </dl>
+        <% if (s.notesHtml) { %><div class="standup-notes small"><%- s.notesHtml %></div><% } %>
+      </div>
+    </div>
+    <% }) %>
+  </section>
+  <aside class="stack">
+    <section class="card">
+      <div class="card-header"><h2>Post your standup</h2></div>
+      <form class="card-body form-grid" id="standup-form">
+        <div class="field"><label for="standup-yesterday">Yesterday</label><input class="input" id="standup-yesterday" maxlength="280" required></div>
+        <div class="field"><label for="standup-today">Today</label><input class="input" id="standup-today" maxlength="280" required></div>
+        <div class="field"><label for="standup-blockers">Blockers</label><input class="input" id="standup-blockers" maxlength="280"></div>
+        <div class="field"><label for="standup-notes">Notes</label><textarea class="textarea" id="standup-notes" rows="4"></textarea><div class="hint">Formatting: &lt;b&gt;, &lt;i&gt;, lists and links.</div></div>
+        <button class="btn btn-primary" type="submit" id="standup-send"><%- icon('send') %>Post</button>
+        <div class="small muted" id="standup-status" role="status"></div>
+      </form>
+    </section>
+  </aside>
+</div>
+<%- include('partials/bottom') %>

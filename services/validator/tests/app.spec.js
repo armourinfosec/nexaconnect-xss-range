@@ -10,10 +10,11 @@ const PAGES = {
     '/support/help?q=password', '/messages', '/messages/new', '/notifications', '/files', '/people', '/people/priya.shah', '/account/profile',
     '/integrations', '/integrations/cargotrack', '/reports', '/reports/generate', '/reports/support-sla/print', '/reports/custom',
     '/tasks', '/tasks/19', '/activity', '/developers', '/developers/console', '/reports/tasks', '/people/alex.rivera', '/account/security',
-    '/calendar', '/directory', '/soap/DirectorySync', '/soap/CalendarSync?op=PublishEvent'],
+    '/calendar', '/directory', '/soap/DirectorySync', '/soap/CalendarSync?op=PublishEvent',
+    '/kudos', '/standups', '/graphql'],
   'priya.shah': ['/tasks', '/tasks/21', '/people', '/projects/P-1042'],
   'marcus.oyelaran': ['/support/console', '/support/console/NC-4815'],
-  'dana.whitfield': ['/admin', '/admin/users', '/admin/reports', '/admin/audit', '/admin/sync']
+  'dana.whitfield': ['/admin', '/admin/users', '/admin/reports', '/admin/audit', '/admin/sync', '/admin/digest']
 };
 
 const FORBIDDEN_WORDS = /\b(xss|vulnerab\w*|exploit\w*|payload|lab id|hint)\b/i;

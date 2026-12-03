@@ -63,6 +63,11 @@
     </section>
 
     <section class="card">
+      <div class="card-header"><h2>Kudos</h2><a class="small" href="/kudos">Give kudos</a></div>
+      <div class="card-body" id="kudos-widget"><div class="small muted">Loading kudos…</div></div>
+    </section>
+
+    <section class="card">
       <div class="card-header"><h2>My tasks</h2></div>
       <% if (!myTasks.length) { %><div class="empty-state small">Nothing assigned to you. Enjoy the calm.</div><% } %>
       <ul class="list">
@@ -76,4 +81,5 @@
     </section>
   </aside>
 </div>
+<script src="<%= asset('kudos.js') %>" defer></script>
 <%- include('partials/bottom') %>

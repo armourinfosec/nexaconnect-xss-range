@@ -41,10 +41,11 @@ const CATEGORIES = {
   framework: { name: 'Framework-specific XSS', order: 8 },
   // API labs: the category names the API; the lab's `technique` (one of the categories above) is its XSS class.
   'rest-api': { name: 'REST API', order: 9 },
-  'soap-api': { name: 'SOAP API', order: 10 }
+  'soap-api': { name: 'SOAP API', order: 10 },
+  'graphql-api': { name: 'GraphQL API', order: 11 }
 };
 
-const API_TYPES = { rest: 'REST API', soap: 'SOAP API' };
+const API_TYPES = { rest: 'REST API', soap: 'SOAP API', graphql: 'GraphQL API' };
 
 const ACCOUNTS = [
   { username: 'alex.rivera', name: 'Alex Rivera', role: 'Member — Senior Product Designer, Product Design team lead', use: 'Your account (attacker)' },

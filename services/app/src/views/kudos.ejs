@@ -1,0 +1,50 @@
+<%- include('partials/top') %>
+<div class="page-header">
+  <div>
+    <div class="breadcrumbs"><a href="/dashboard">Home</a> / <span>Kudos</span></div>
+    <h1>Kudos</h1>
+    <p>Say thanks to a colleague. Kudos show up here and on everyone's home page.</p>
+  </div>
+</div>
+<div class="layout-main-side">
+  <div class="stack">
+    <section class="card">
+      <form class="card-body flex wrap" id="kudos-filter">
+        <select class="select" id="kudos-team" aria-label="Team" style="width:auto"><option value="">All teams</option><% teams.forEach(function (t) { %><option value="<%= t.slug %>"><%= t.name %></option><% }) %></select>
+        <input class="input" id="kudos-since" type="date" aria-label="Since" style="width:auto">
+        <button class="btn btn-secondary" type="submit" id="kudos-apply">Filter</button>
+      </form>
+      <div class="alert alert-error" id="kudos-filter-error" style="display:none;margin:0 18px 16px"></div>
+    </section>
+    <section class="card">
+      <div class="card-header"><h2>Recent kudos</h2></div>
+      <div id="kudos-list">
+        <% if (!kudos.length) { %><div class="empty-state small">No kudos yet.</div><% } %>
+        <% kudos.forEach(function (k) { %>
+        <div class="feed-item kudos-item">
+          <%- avatar({ full_name: k.from_name, avatar_color: k.from_color }, 'avatar-sm') %>
+          <div class="grow">
+            <div class="small"><a href="/people/<%= k.from_handle %>"><strong><%= k.from_name %></strong></a> to <a href="/people/<%= k.to_handle %>"><strong><%= k.to_name %></strong></a></div>
+            <div class="kudos-message"><%- k.messageHtml %></div>
+            <% if (k.cardHtml) { %><div class="kudos-card-wrap"><%- k.cardHtml %></div><% } %>
+            <div class="meta"><%= k.when %></div>
+          </div>
+        </div>
+        <% }) %>
+      </div>
+    </section>
+  </div>
+  <aside class="stack">
+    <section class="card">
+      <div class="card-header"><h2>Give kudos</h2></div>
+      <form class="card-body form-grid" id="kudos-form">
+        <div class="field"><label for="kudos-to">To</label><select class="select" id="kudos-to"><% people.forEach(function (p) { %><option value="<%= p.handle %>"><%= p.full_name %></option><% }) %></select></div>
+        <div class="field"><label for="kudos-message">Message</label><select class="select" id="kudos-message"><% presets.forEach(function (m) { %><option><%= m %></option><% }) %></select></div>
+        <div class="field"><label for="kudos-theme">Card</label><select class="select" id="kudos-theme"><option value="CONFETTI">Confetti</option><option value="STARS">Stars</option><option value="PLAIN">Plain</option></select></div>
+        <button class="btn btn-primary" type="submit" id="kudos-send"><%- icon('star') %>Send kudos</button>
+        <div class="small muted" id="kudos-status" role="status"></div>
+      </form>
+    </section>
+  </aside>
+</div>
+<%- include('partials/bottom') %>

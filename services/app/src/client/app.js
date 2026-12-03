@@ -13,6 +13,9 @@ import { initTasks, initTaskDetail } from './pages/tasks.js';
 import { initDirectory } from './pages/directory.js';
 import { initConsole } from './pages/console.js';
 import { initActivity } from './pages/activity.js';
+import { initKudos } from './pages/kudos.js';
+import { initGraphqlExplorer } from './pages/graphql-explorer.js';
+import { initStandups } from './pages/standups.js';
 
 const PAGES = {
   dashboard: initDashboard,
@@ -30,7 +33,10 @@ const PAGES = {
   directory: initDirectory,
   task: initTaskDetail,
   'api-console': initConsole,
-  activity: initActivity
+  activity: initActivity,
+  kudos: initKudos,
+  'graphql-explorer': initGraphqlExplorer,
+  standups: initStandups
 };
 
 function start() {

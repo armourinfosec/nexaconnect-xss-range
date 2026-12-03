@@ -1,0 +1,24 @@
+<%- include('../partials/top') %>
+<div class="page-header"><div><div class="breadcrumbs"><a href="/admin">Administration</a> / <span>Standup digest</span></div><h1>Standup digest</h1><p>A weekly summary of everyone's standups for the leadership update.</p></div></div>
+<%- include('_nav', { tab: 'digest' }) %>
+<div class="layout-main-side">
+  <section class="card">
+    <div class="card-header"><h2>Digests</h2></div>
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th>Digest</th><th class="hide-sm">Standups</th><th class="hide-sm">Built by</th><th>Created</th></tr></thead>
+      <tbody>
+      <% if (!digests.length) { %><tr><td colspan="4" class="muted">No digests yet.</td></tr><% } %>
+      <% digests.forEach(function (d) { %><tr><td><a href="/admin/digest/<%= d.id %>"><strong><%= d.title %></strong></a></td><td class="hide-sm"><%= d.row_count %></td><td class="hide-sm small"><%= d.generated_by_name %></td><td class="small muted nowrap"><%= fmt.relative(d.created_at) %></td></tr><% }) %>
+      </tbody>
+    </table></div>
+  </section>
+  <aside class="card">
+    <div class="card-header"><h2>This week</h2></div>
+    <form class="card-body form-grid" method="post" action="/admin/digest">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <p class="small mb-0"><%= thisWeek %> standups in the last 7 days.</p>
+      <button class="btn btn-primary" type="submit" id="build-digest"><%- icon('doc') %>Build digest</button>
+    </form>
+  </aside>
+</div>
+<%- include('../partials/bottom') %>
