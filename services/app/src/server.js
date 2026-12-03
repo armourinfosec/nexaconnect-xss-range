@@ -36,6 +36,10 @@ import taskRoutes from './routes/tasks.js';
 import activityRoutes from './routes/activity.js';
 import developerRoutes from './routes/developers.js';
 import restApiRoutes from './api/rest.js';
+import soapRoutes from './routes/soap.js';
+import calendarRoutes from './routes/calendar.js';
+import directoryRoutes from './routes/directory.js';
+import syncAdminRoutes from './routes/sync-admin.js';
 
 export function createApp() {
   const app = express();
@@ -102,7 +106,8 @@ export function createApp() {
 
   for (const router of [authRoutes, dashboardRoutes, searchRoutes, projectRoutes, teamRoutes, discussionRoutes,
     supportRoutes, messageRoutes, notificationRoutes, fileRoutes, peopleRoutes, accountRoutes,
-    integrationRoutes, reportRoutes, adminRoutes, goRoutes, taskRoutes, activityRoutes, developerRoutes, restApiRoutes]) {
+    integrationRoutes, reportRoutes, adminRoutes, goRoutes, taskRoutes, activityRoutes, developerRoutes, restApiRoutes,
+    soapRoutes, calendarRoutes, directoryRoutes, syncAdminRoutes]) {
     app.use(router);
   }
 

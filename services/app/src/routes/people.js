@@ -7,6 +7,12 @@ import { fmt } from '../lib/format.js';
 import { profileLinks } from '../api/rest.js';
 
 const router = Router();
+
+/** The member's directory card from the HR directory sync, or null. */
+function directoryCard(userId) {
+  const row = q.one('SELECT headline, pronouns, office, card_html FROM profile_cards WHERE user_id = ?', userId);
+  return row ? { headline: row.headline, pronouns: row.pronouns, office: row.office, html: row.card_html } : null;
+}
 const AVAILABILITY_LABELS = { busy: 'Busy', away: 'Away', out_of_office: 'Out of office' };
 
 // #region lab:rest-availability-note
@@ -60,7 +66,7 @@ router.get('/people/:handle', requireAuth, (req, res, next) => {
   res.render('people/show', {
     title: person.full_name, nav: 'people', page: 'profile', person, teams, projects, activity,
     websiteHtml: websiteLinkHtml(person.website), isMe: person.id === req.user.id,
-    cardJson: jsonForScript({ handle: person.handle, own: person.id === req.user.id, links: profileLinks(person.id) })
+    cardJson: jsonForScript({ handle: person.handle, own: person.id === req.user.id, links: profileLinks(person.id), card: directoryCard(person.id) })
   });
 });
 

@@ -15,6 +15,24 @@ function ProfileLink({ link }) {
 }
 // #endregion lab:rest-internal-profile-links
 
+// #region lab:soap-fault-hidden-element
+// The directory card: headline, pronouns and office from the HR directory (DirectorySync UpdateProfileCard).
+function DirectoryCard({ card }) {
+  const facts = [card.headline, card.pronouns, card.office].filter(Boolean).map(String);
+  if (LAB.soapFaultHiddenElement) {
+    // VULNERABLE: the HR system used to send a pre-rendered badge (CardHtml); the card still renders it as HTML.
+    return (
+      <div className="directory-card">
+        {facts.map((fact, i) => <div key={i} className="small">{fact}</div>)}
+        {card.html ? <div className="directory-badge" dangerouslySetInnerHTML={{ __html: card.html }} /> : null}
+      </div>
+    );
+  }
+  // SECURE: only the text fields are shown, as text.
+  return <div className="directory-card">{facts.map((fact, i) => <div key={i} className="small">{fact}</div>)}</div>;
+}
+// #endregion lab:soap-fault-hidden-element
+
 function LinksCard({ links }) {
   if (!links.length) return <div className="small muted">No links yet.</div>;
   return <div className="profile-links">{links.map((link, i) => <ProfileLink key={i} link={link} />)}</div>;
@@ -35,6 +53,12 @@ const onlyObjects = (list) => (Array.isArray(list) ? list.filter((l) => l && typ
 
 function start() {
   const data = readData();
+  const directory = document.getElementById('profile-directory-card');
+  if (directory) {
+    const card = data.card && typeof data.card === 'object' ? data.card : null;
+    if (card) createRoot(directory).render(<DirectoryCard card={card} />);
+    else directory.replaceChildren(Object.assign(document.createElement('div'), { className: 'small muted', textContent: 'No directory card.' }));
+  }
   const links = document.getElementById('profile-card-links');
   if (!links) return;
   const root = createRoot(links);

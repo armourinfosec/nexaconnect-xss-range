@@ -1,0 +1,44 @@
+<%- include('../partials/top') %>
+<div class="page-header"><div><div class="breadcrumbs"><a href="/admin">Administration</a> / <span>Sync log</span></div><h1>Sync log</h1><p>Sign-in problems on the legacy directory and calendar sync services.</p></div></div>
+<%- include('_nav', { tab: 'sync' }) %>
+<div class="layout-main-side">
+  <div class="stack">
+    <section class="card">
+      <div class="card-header"><h2>Failed sign-ins</h2><span class="badge badge-gray">latest 20</span></div>
+      <div class="table-wrap"><table class="table" id="sync-failures">
+        <thead><tr><th>When</th><th>Service</th><th class="hide-sm">Operation</th><th>Account name</th><th class="hide-sm">Reason</th></tr></thead>
+        <tbody>
+        <% if (!failures.length) { %><tr><td colspan="5" class="muted">No failed sign-ins.</td></tr><% } %>
+        <% failures.forEach(function (f) { %><tr><td class="small nowrap"><%= fmt.relative(f.created_at) %></td><td class="small"><%= f.service %></td><td class="small hide-sm"><%= f.operation %></td><td class="small"><code><%= f.username || '(none)' %></code></td><td class="small hide-sm"><%= f.reason %></td></tr><% }) %>
+        </tbody>
+      </table></div>
+    </section>
+    <section class="card">
+      <div class="card-header"><h2>Reports</h2></div>
+      <div class="table-wrap"><table class="table">
+        <thead><tr><th>Report</th><th class="hide-sm">Rows</th><th class="hide-sm">Built by</th><th>Created</th></tr></thead>
+        <tbody>
+        <% if (!reports.length) { %><tr><td colspan="4" class="muted">No reports yet.</td></tr><% } %>
+        <% reports.forEach(function (r) { %><tr><td><a href="/admin/sync/reports/<%= r.id %>"><strong><%= r.title %></strong></a></td><td class="hide-sm"><%= r.row_count %></td><td class="hide-sm small"><%= r.generated_by_name %></td><td class="small muted nowrap"><%= fmt.relative(r.created_at) %></td></tr><% }) %>
+        </tbody>
+      </table></div>
+    </section>
+  </div>
+  <aside class="stack">
+    <section class="card">
+      <div class="card-header"><h2>Weekly report</h2></div>
+      <form class="card-body form-grid" method="post" action="/admin/sync/reports">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <p class="small mb-0">Every failed sign-in of the last 7 days, for the security review.</p>
+        <button class="btn btn-primary" type="submit" id="build-sync-report"><%- icon('doc') %>Build report</button>
+      </form>
+    </section>
+    <section class="card">
+      <div class="card-header"><h2>Services</h2></div>
+      <ul class="list">
+        <% services.forEach(function (s) { %><li><%- icon('link') %><div class="grow"><a class="list-title small" href="<%= s.path %>"><%= s.name %></a><div class="small muted"><%= counts[s.name] %> failed sign-ins</div></div></li><% }) %>
+      </ul>
+    </section>
+  </aside>
+</div>
+<%- include('../partials/bottom') %>

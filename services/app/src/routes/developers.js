@@ -7,7 +7,10 @@ const router = Router();
 
 export const API_ENTRY_POINTS = {
   rest: { base: '/api/v2', docs: '/api/v2/openapi.json' },
-  soap: [],
+  soap: [
+    { name: 'DirectorySync', description: 'Legacy HR directory: contact details, directory notes, partner contacts from the CRM and profile cards.', endpoint: '/soap/DirectorySync' },
+    { name: 'CalendarSync', description: 'Legacy calendar sync: desktop calendar connectors (SOAP 1.1) and meeting-room panels (SOAP 1.2) publish events.', endpoint: '/soap/CalendarSync' }
+  ],
   graphql: null
 };
 

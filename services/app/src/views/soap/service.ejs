@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><%= service.name %><%= op ? ' · ' + op.name : '' %> — web service</title>
+  <link rel="icon" href="/static/img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/css/soap.css">
+</head>
+<body>
+  <header class="soap-head"><span class="soap-brand">Halcyon Logistics</span> · NexaConnect sync services</header>
+  <main class="soap-page">
+    <h1><a href="<%= service.path %>"><%= service.name %></a></h1>
+    <p><%= service.description %></p>
+    <% if (missingHtml) { %><div class="soap-missing" id="soap-missing"><%- missingHtml %> The operations it supports are listed below.</div><% } %>
+    <% if (op) { %>
+    <h2 id="soap-op"><%= op.name %></h2>
+    <p><%= op.doc %></p>
+    <p>Endpoint: <code><%= origin %><%= service.path %></code> · <a href="<%= service.path %>?wsdl">Service description (WSDL)</a></p>
+    <h3>SOAP 1.1</h3>
+    <p>A sample request. Replace the values with your own.</p>
+    <pre><%= samples.soap11 %></pre>
+    <h3>SOAP 1.2</h3>
+    <p>A sample request. Replace the values with your own.</p>
+    <pre><%= samples.soap12 %></pre>
+    <% } else { %>
+    <p>The following operations are supported. For a formal definition, see the <a href="<%= service.path %>?wsdl">service description</a>.</p>
+    <ul class="soap-ops">
+      <% service.operations.forEach(function (o) { %><li><a href="<%= service.path %>?op=<%= o.name %>"><%= o.name %></a><div><%= o.doc %></div></li><% }) %>
+    </ul>
+    <p>Sign in with a WS-Security <code>UsernameToken</code> (your NexaConnect account name and password, <code>PasswordText</code>).</p>
+    <% } %>
+  </main>
+</body>
+</html>

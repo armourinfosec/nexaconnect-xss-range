@@ -40,6 +40,14 @@
     "rest-task-sort-error": { "client": true },
     "rest-activity-cursor": { "client": false },
     "rest-batch-weekly-report": { "client": false },
-    "rest-internal-profile-links": { "client": true }
+    "rest-internal-profile-links": { "client": true },
+    "soap-operation-help": { "client": false },
+    "soap-event-subject": { "client": false },
+    "soap-note-cdata": { "client": false },
+    "soap12-meeting-link": { "client": false },
+    "soap-sync-extensions": { "client": true },
+    "soap-wsse-username": { "client": false },
+    "soap-namespace-confusion": { "client": false },
+    "soap-fault-hidden-element": { "client": true }
   }
 }

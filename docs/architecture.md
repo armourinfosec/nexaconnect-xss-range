@@ -61,6 +61,9 @@ A conventional server-rendered Express application with React where it is useful
 | Activity | `/activity?cursor=` | EJS + inline feed state, paged with REST cursors |
 | Developers | `/developers`, `/developers/console` | EJS; API key, entry points, in-browser API console |
 | REST API | `/api/v2/…` (OpenAPI at `/api/v2/openapi.json`), `/api/v2/internal/…`, `/api/v1/…` (deprecated) | JSON |
+| SOAP services | `/soap/DirectorySync`, `/soap/CalendarSync` (`?wsdl`, `?op=`) | XML; HTML service pages |
+| Calendar, Directory | `/calendar`, `/directory` | EJS (+ client-rendered partner contacts) fed by the SOAP services |
+| Sync log | `/admin/sync`, `/admin/sync/reports/[id]` | EJS; stored report |
 
 ### APIs
 
@@ -72,6 +75,13 @@ published port; the gateway proxies every path of 8280 to the app).
   served both as a route and through `POST /api/v2/batch`. The web client's own endpoints are under
   `/api/v2/internal` (their document, `/api/v2/internal/openapi.json`, is not linked), and the deprecated v1 still
   answers under `/api/v1` with `Deprecation` and `Sunset` headers.
+* **SOAP** (`src/soap/`, `src/routes/soap.js`): `DirectorySync` and `CalendarSync`, document/literal, each with a
+  WSDL (`?wsdl`, SOAP 1.1 and 1.2 bindings) and service and operation pages (`?op=<Operation>`, sample requests).
+  The binding follows the Content-Type: `text/xml` with `SOAPAction` (1.1) or `application/soap+xml; action=` (1.2);
+  faults use the binding's format. Requests are parsed with `saxes` (pinned): a DOCTYPE is refused, so there are no
+  DTDs or external entities; the five predefined entities, character references and CDATA work. Callers sign in
+  with a WS-Security `UsernameToken` (`PasswordText`); failed sign-ins go to `sync_failures`. Without a token the
+  session or API key is used.
 * **Authentication**: the browser session (with `X-CSRF-Token` for changes, as everywhere), or a personal API key
   sent as `Authorization: Bearer nxk_…` on `/api`, `/soap` and `/graphql` paths (`loadApiKey` in `lib/auth.js`).
   Requests authenticated by key carry no cookie, so they need no CSRF token. Keys live in `api_keys`, are shown on
@@ -142,6 +152,9 @@ metrics). Main tables:
 | `project_updates` | project_id, status, body_html | rich-text status updates from the API |
 | `task_reports` | title, html, row_count, generated_by | stored weekly task reports |
 | `profile_links` | user_id, position, link_json | links shown on the profile card |
+| `directory_notes`, `partner_contacts`, `profile_cards` | note / name, extensions_json / headline, office, card_html | from DirectorySync |
+| `calendar_events`, `event_attendees` | uid, subject, starts_at, meeting_url, description_html, binding | from CalendarSync |
+| `sync_failures`, `sync_reports` | service, operation, username, reason / html | failed WS-Security sign-ins and the reports built from them |
 
 `users` also holds `availability_state`, `availability_until` and `availability_note` (set through the REST
 API), and `tasks` holds `labels` (a JSON array) and `created_by`.
@@ -278,10 +291,10 @@ id: reflected-search                 # lab identifier (matches the directory)
 order: 1
 title: Reflected XSS in global search
 category: reflected                  # reflected | stored | dom | context | filter-bypass | mutation | second-order | framework
-                                     # | rest-api (API labs)
+                                     # | rest-api | soap-api (API labs)
 difficulty: beginner                 # beginner | intermediate | advanced
 technique: stored                    # API labs only: the XSS category the lab teaches (one of the eight above)
-api: rest                            # API labs only: rest
+api: rest                            # API labs only: rest | soap
 api_entry: { type, endpoint, docs }  # API labs only: the entry point the lab page names
 summary: …
 description: |                       # scenario (Markdown)

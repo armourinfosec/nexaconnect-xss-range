@@ -1,0 +1,93 @@
+id: soap-operation-help
+order: 41
+title: Reflected XSS in the SOAP service's operation page
+category: soap-api
+technique: reflected
+api: soap
+api_entry:
+  type: SOAP API
+  endpoint: /soap/DirectorySync
+  docs: /soap/DirectorySync?wsdl
+difficulty: beginner
+summary: The legacy sync services still have the operation pages of the old .NET services; one of them repeats the operation you ask for.
+description: |
+  NexaConnect's legacy sync services (**DirectorySync** and **CalendarSync**, listed on the Developers page) are SOAP
+  services. Like the old .NET services they replaced, each has a service page listing its operations, an operation
+  page with sample requests (`?op=<Operation>`) and a WSDL (`?wsdl`). Find out what a service page does with an
+  operation it does not have.
+
+  Make script run in **Priya Shah**'s browser with a link to a service page. Send it with *Deliver link to victim*.
+application:
+  feature: SOAP service pages (operation help)
+  route: /soap/DirectorySync?op=
+  method: GET
+vulnerable_input:
+  source: URL query parameter of the service page
+  name: op
+output_context: HTML element content (<b> in the "no operation" message)
+sink: unknownOperationHtml() in routes/soap.js, printed with <%- %> in views/soap/service.ejs
+cwe:
+  primary: CWE-79
+  related:
+    - id: CWE-116
+      name: Improper Encoding or Escaping of Output
+learning_objectives:
+  - Read a WSDL to list a SOAP service's operations and bindings.
+  - Explore the HTML pages that SOAP stacks publish next to the endpoint (?wsdl, ?op=).
+  - Recognise reflected input in an error page of an API's documentation.
+prerequisites:
+  - Completed "Reflected XSS in global search".
+accounts:
+  attacker: alex.rivera
+  victim: priya.shah
+completion:
+  condition: An alert() dialog opens while Priya's browser shows the service page you sent her.
+  marker: dialog
+  delivery: url
+  victim: priya.shah
+  url_pattern: ^/soap/(DirectorySync|CalendarSync)$
+  route_pattern: ^/soap/(DirectorySync|CalendarSync)$
+  victim_steps:
+    - login: victim
+    - goto: '{{deliveredUrl}}'
+    - wait: 1000
+reset:
+  procedure: Select "Reset lab" (or run ./nexaconnect reset soap-operation-help).
+  control_api: 'POST /control/activate {"labId": "soap-operation-help", "profile": "vulnerable"}'
+implementation:
+  files:
+    - services/app/src/routes/soap.js
+  region: lab:soap-operation-help
+  vulnerable: unknownOperationHtml() puts the operation name from the query string into the page's HTML unencoded.
+  secure: unknownOperationHtml() HTML-encodes the name.
+  secure_reference: services/app/src/routes/soap.js (#region lab:soap-operation-help, secure branch)
+  data_flow:
+    - 'Source: GET /soap/DirectorySync?op=<name>'
+    - 'Transfer: the name matches no operation → unknownOperationHtml(service, name)'
+    - 'Sink: <div class="soap-missing"><%- missingHtml %></div> — `… has no operation named <b>${name}</b>.`'
+  root_cause: >-
+    The documentation pages of an API are part of the web application. The not-found message built HTML from the
+    query string without encoding it.
+  remediation: >-
+    Encode every request value written into HTML, documentation and error pages included. Better still, answer
+    an unknown operation with a fixed message that does not repeat it.
+hints:
+  - Open /soap/DirectorySync and one of its operations. How does the address name the operation?
+  - Ask for an operation that does not exist. Where does your value appear?
+  - Is the value encoded? Try markup.
+solution:
+  payload: '<img src=x onerror=alert(document.domain)>'
+  walkthrough: |
+    1. The **Developers** page lists DirectorySync at `/soap/DirectorySync`. Its WSDL (`/soap/DirectorySync?wsdl`)
+       lists four operations; the service page links each one as `?op=<Operation>`.
+    2. Request `/soap/DirectorySync?op=Nope`: the page says "DirectorySync has no operation named **Nope**".
+    3. Request it with markup:
+       ```http
+       GET /soap/DirectorySync?op=%3Cimg%20src%3Dx%20onerror%3Dalert(document.domain)%3E HTTP/1.1
+       Host: localhost:8280
+       ```
+       Opened in the browser, the alert fires.
+    4. Paste `http://localhost:8280/soap/DirectorySync?op=%3Cimg%20src%3Dx%20onerror%3Dalert(document.domain)%3E`
+       into **Deliver link to victim**.
+regression:
+  deliver: /soap/DirectorySync?op=%3Cimg%20src%3Dx%20onerror%3Dalert(document.domain)%3E

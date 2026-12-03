@@ -306,3 +306,39 @@ INSERT INTO profile_links (user_id, position, link_json) VALUES
  (1, 0, '{"label":"Portfolio","href":"https://alexrivera.example"}'),
  (1, 1, '{"label":"Type scale notes","href":"https://alexrivera.example/type"}'),
  (2, 0, '{"label":"Team runbook","href":"https://docs.halcyon-logistics.test/platform"}');
+
+-- Legacy sync services (SOAP)
+INSERT INTO directory_notes (user_id, note, updated_at) VALUES
+ (2, 'Office hours Tue and Thu 14:00-15:00 (UK). Planning first, Slack second.', datetime('now', '-9 days')),
+ (5, 'Pairing on the events pipeline most mornings; ping before 11:00 CET.', datetime('now', '-4 days')),
+ (8, 'Dashboard requests via the analytics board, please.', datetime('now', '-15 days')),
+ (14, 'Out of office until Monday. Urgent brand questions: Alex Rivera.', datetime('now', '-1 days'));
+
+INSERT INTO partner_contacts (owner_id, name, company, email, phone, extensions_json, synced_at) VALUES
+ (9, 'Ingrid Solberg', 'Nordlys Freight AS', 'ingrid.solberg@nordlys-freight.test', '+47 22 55 01 88', '[{"label":"Account","value":"Enterprise - renewal in March"},{"label":"Preferred contact","value":"E-mail"}]', datetime('now', '-6 days')),
+ (9, 'Tomasz Wrona', 'Wisla Carriers', 'tomasz.wrona@wisla-carriers.test', '+48 22 555 0164', '[{"label":"Integration","value":"EDI 214 status feed"}]', datetime('now', '-6 days')),
+ (2, 'Amara Okafor', 'CargoTrack Live', 'amara@cargotrack.test', '', '[{"label":"Role","value":"Partner engineer"},{"label":"Escalation","value":"#cargotrack-partners"}]', datetime('now', '-11 days'));
+
+INSERT INTO profile_cards (user_id, headline, pronouns, office, updated_at) VALUES
+ (1, 'Design systems and the driver app', '', 'Lisbon office, 2nd floor', datetime('now', '-30 days')),
+ (2, 'Carrier platform engineering', '', 'Manchester office, desk 4.12', datetime('now', '-60 days')),
+ (3, 'Workspace administration', '', 'Rotterdam HQ, IT corner', datetime('now', '-90 days'));
+
+INSERT INTO calendar_events (id, uid, organizer_id, subject, starts_at, ends_at, location, meeting_url, description_html, binding, created_at) VALUES
+ (1, 'nc-cal-7731', 2, 'Carrier platform weekly', '2026-12-08T09:30:00Z', '2026-12-08T10:00:00Z', 'Manchester 4.01', 'https://meet.halcyon-logistics.test/platform-weekly', '<p>Rollout status, incidents, hiring.</p>', '1.1', datetime('now', '-20 days')),
+ (2, 'nc-cal-7740', 5, 'Offline sync design review', '2026-12-09T13:00:00Z', '2026-12-09T14:00:00Z', 'Berlin Spree room', 'https://meet.halcyon-logistics.test/offline-sync', '<p>Conflict resolution and the <strong>retry queue</strong>.</p>', '1.1', datetime('now', '-6 days')),
+ (3, 'room-panel-118', 3, 'Access review check-in', '2026-12-10T15:00:00Z', '2026-12-10T15:30:00Z', 'Rotterdam HQ, room 2.14', 'https://meet.halcyon-logistics.test/access-review', '<p>Quarterly access review: open items only.</p>', '1.2', datetime('now', '-4 days')),
+ (4, 'nc-cal-7752', 1, 'Brand refresh: driver app palette', '2026-12-11T10:00:00Z', '2026-12-11T11:00:00Z', 'Lisbon studio', 'https://meet.halcyon-logistics.test/brand-palette', '<p>Pick the final palette. Bring <em>contrast</em> numbers.</p>', '1.1', datetime('now', '-2 days')),
+ (5, 'nc-cal-7760', 9, 'Nordlys Freight renewal prep', '2026-12-14T08:30:00Z', '2026-12-14T09:00:00Z', '', 'https://meet.halcyon-logistics.test/nordlys', '', '1.1', datetime('now', '-1 days'));
+
+INSERT INTO event_attendees (event_id, user_id) VALUES
+ (1, 2), (1, 5), (1, 10),
+ (2, 2), (2, 5), (2, 6),
+ (3, 3), (3, 2),
+ (4, 1), (4, 14), (4, 12),
+ (5, 9), (5, 7);
+
+INSERT INTO sync_failures (service, operation, username, reason, client_ip, created_at) VALUES
+ ('DirectorySync', 'SyncContacts', 'svc-crm-export', 'Unknown account or wrong password', '10.20.4.17', datetime('now', '-3 days')),
+ ('CalendarSync', 'PublishEvent', 'room-panel-2.14', 'Unsupported password type', '10.20.9.40', datetime('now', '-2 days')),
+ ('DirectorySync', 'GetContact', 'priya.shah@halcyon-logistics.test', 'Unknown account or wrong password', '10.20.4.88', datetime('now', '-20 hours'));

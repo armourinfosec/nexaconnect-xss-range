@@ -1,0 +1,41 @@
+<%- include('partials/top') %>
+<div class="page-header">
+  <div>
+    <div class="breadcrumbs"><a href="/dashboard">Home</a> / <span>Calendar</span></div>
+    <h1>Calendar</h1>
+    <p>Meetings published by your calendar connector and the meeting-room panels.</p>
+  </div>
+</div>
+<div class="layout-main-side">
+  <section class="card" id="schedule">
+    <div class="card-header"><h2>Schedule</h2><span class="badge badge-gray"><%= events.length %> events</span></div>
+    <ul class="list">
+      <% if (!events.length) { %><li class="small muted">No events yet.</li><% } %>
+      <% events.forEach(function (e) { %>
+      <li class="event" id="event-<%= e.id %>">
+        <%- icon('clock') %>
+        <div class="grow">
+          <div class="list-title"><%- e.subjectHtml %></div>
+          <div class="small muted"><%= e.when %><% if (e.location) { %> · <%= e.location %><% } %> · <%= e.organizer_name %> · <%= e.attendee_count %> invited</div>
+          <% if (e.descriptionHtml) { %><div class="event-description small"><%- e.descriptionHtml %></div><% } %>
+        </div>
+        <% if (e.href) { %><a class="btn btn-secondary btn-sm join" href="<%= e.href %>">Join</a><% } %>
+      </li>
+      <% }) %>
+    </ul>
+  </section>
+  <aside class="stack">
+    <section class="card" id="invitations">
+      <div class="card-header"><h2>Invitations</h2></div>
+      <ul class="list">
+        <% if (!invitations.length) { %><li class="small muted">No invitations.</li><% } %>
+        <% invitations.forEach(function (e) { %><li class="invitation"><div class="grow"><div class="small list-title"><%- e.subjectHtml %></div><div class="small muted"><%= e.when %> · from <%= e.organizer_name %></div></div><% if (e.href) { %><a class="btn btn-primary btn-sm join" href="<%= e.href %>">Join</a><% } %></li><% }) %>
+      </ul>
+    </section>
+    <section class="card">
+      <div class="card-header"><h2>Connect a calendar</h2></div>
+      <div class="card-body small">Desktop calendars and room panels publish here through the <a href="/soap/CalendarSync">CalendarSync service</a>. Your connection details are on the <a href="/developers">Developers</a> page.</div>
+    </section>
+  </aside>
+</div>
+<%- include('partials/bottom') %>

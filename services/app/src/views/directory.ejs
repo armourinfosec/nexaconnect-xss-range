@@ -1,0 +1,33 @@
+<%- include('partials/top') %>
+<div class="page-header">
+  <div>
+    <div class="breadcrumbs"><a href="/dashboard">Home</a> / <a href="/people">People</a> / <span>Directory</span></div>
+    <h1>Directory</h1>
+    <p>Notes and partner contacts from the HR directory, kept in step by the directory sync.</p>
+  </div>
+  <div class="page-actions"><a class="btn btn-secondary" href="/people"><%- icon('user') %>People</a></div>
+</div>
+<div class="layout-main-side">
+  <section class="card" id="directory-notes">
+    <div class="card-header"><h2>Directory notes</h2></div>
+    <% if (!notes.length) { %><div class="empty-state small">No notes yet.</div><% } %>
+    <% notes.forEach(function (n) { %>
+    <div class="feed-item directory-note">
+      <%- avatar({ full_name: n.full_name, avatar_color: n.avatar_color }, 'avatar-sm') %>
+      <div class="grow">
+        <div class="small"><a class="list-title" href="/people/<%= n.handle %>"><%= n.full_name %></a> <span class="muted">· <%= n.job_title %></span></div>
+        <div class="small note-body"><%- n.noteHtml %></div>
+        <div class="meta"><%= n.updated %></div>
+      </div>
+    </div>
+    <% }) %>
+  </section>
+  <aside class="stack">
+    <section class="card">
+      <div class="card-header"><h2>Partner contacts</h2></div>
+      <div class="card-body stack" id="partner-contacts"><div class="small muted">Loading contacts…</div></div>
+    </section>
+  </aside>
+</div>
+<script type="application/json" id="directory-data"><%- dataJson %></script>
+<%- include('partials/bottom') %>

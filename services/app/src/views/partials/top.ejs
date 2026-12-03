@@ -22,6 +22,7 @@
       <a class="nav-link <%= nav === 'dashboard' ? 'active' : '' %>" href="/dashboard"><%- icon('home') %>Home</a>
       <a class="nav-link <%= nav === 'projects' ? 'active' : '' %>" href="/projects"><%- icon('kanban') %>Projects</a>
       <a class="nav-link <%= nav === 'tasks' ? 'active' : '' %>" href="/tasks"><%- icon('check') %>My tasks</a>
+      <a class="nav-link <%= nav === 'calendar' ? 'active' : '' %>" href="/calendar"><%- icon('clock') %>Calendar</a>
       <a class="nav-link <%= nav === 'teams' ? 'active' : '' %>" href="/teams"><%- icon('users') %>Teams</a>
       <a class="nav-link <%= nav === 'discussions' ? 'active' : '' %>" href="/discussions"><%- icon('chat') %>Discussions</a>
       <a class="nav-link <%= nav === 'messages' ? 'active' : '' %>" href="/messages"><%- icon('message') %>Messages<% if (navCounts.messages) { %><span class="count"><%= navCounts.messages %></span><% } %></a>

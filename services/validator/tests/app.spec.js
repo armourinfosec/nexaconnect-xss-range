@@ -9,10 +9,11 @@ const PAGES = {
     '/projects/P-1042/docs/1', '/teams', '/teams/design', '/discussions', '/discussions/2', '/support/tickets', '/support/tickets/new',
     '/support/help?q=password', '/messages', '/messages/new', '/notifications', '/files', '/people', '/people/priya.shah', '/account/profile',
     '/integrations', '/integrations/cargotrack', '/reports', '/reports/generate', '/reports/support-sla/print', '/reports/custom',
-    '/tasks', '/tasks/19', '/activity', '/developers', '/developers/console', '/reports/tasks', '/people/alex.rivera', '/account/security'],
+    '/tasks', '/tasks/19', '/activity', '/developers', '/developers/console', '/reports/tasks', '/people/alex.rivera', '/account/security',
+    '/calendar', '/directory', '/soap/DirectorySync', '/soap/CalendarSync?op=PublishEvent'],
   'priya.shah': ['/tasks', '/tasks/21', '/people', '/projects/P-1042'],
   'marcus.oyelaran': ['/support/console', '/support/console/NC-4815'],
-  'dana.whitfield': ['/admin', '/admin/users', '/admin/reports', '/admin/audit']
+  'dana.whitfield': ['/admin', '/admin/users', '/admin/reports', '/admin/audit', '/admin/sync']
 };
 
 const FORBIDDEN_WORDS = /\b(xss|vulnerab\w*|exploit\w*|payload|lab id|hint)\b/i;

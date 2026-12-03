@@ -323,6 +323,74 @@ CREATE TABLE profile_links (
   link_json   TEXT NOT NULL
 );
 
+-- Legacy sync services (SOAP): directory notes, partner contacts and profile cards from DirectorySync; calendar
+-- events from CalendarSync; failed WS-Security sign-ins and the sync reports built from them.
+CREATE TABLE directory_notes (
+  user_id     INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  note        TEXT NOT NULL,
+  updated_at  TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE partner_contacts (
+  id               INTEGER PRIMARY KEY,
+  owner_id         INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  name             TEXT NOT NULL,
+  company          TEXT NOT NULL DEFAULT '',
+  email            TEXT NOT NULL DEFAULT '',
+  phone            TEXT NOT NULL DEFAULT '',
+  extensions_json  TEXT NOT NULL DEFAULT '[]',
+  synced_at        TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE profile_cards (
+  user_id     INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  headline    TEXT NOT NULL DEFAULT '',
+  pronouns    TEXT NOT NULL DEFAULT '',
+  office      TEXT NOT NULL DEFAULT '',
+  card_html   TEXT NOT NULL DEFAULT '',
+  updated_at  TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE calendar_events (
+  id                INTEGER PRIMARY KEY,
+  uid               TEXT NOT NULL,
+  organizer_id      INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  subject           TEXT NOT NULL,
+  starts_at         TEXT NOT NULL,
+  ends_at           TEXT NOT NULL,
+  location          TEXT NOT NULL DEFAULT '',
+  meeting_url       TEXT NOT NULL DEFAULT '',
+  description_html  TEXT NOT NULL DEFAULT '',
+  binding           TEXT NOT NULL DEFAULT '1.1',
+  created_at        TEXT NOT NULL DEFAULT (datetime('now')),
+  UNIQUE (organizer_id, uid)
+);
+
+CREATE TABLE event_attendees (
+  event_id  INTEGER NOT NULL REFERENCES calendar_events(id) ON DELETE CASCADE,
+  user_id   INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  PRIMARY KEY (event_id, user_id)
+);
+
+CREATE TABLE sync_failures (
+  id          INTEGER PRIMARY KEY,
+  service     TEXT NOT NULL,
+  operation   TEXT NOT NULL,
+  username    TEXT NOT NULL,
+  reason      TEXT NOT NULL,
+  client_ip   TEXT NOT NULL DEFAULT '',
+  created_at  TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE sync_reports (
+  id            INTEGER PRIMARY KEY,
+  title         TEXT NOT NULL,
+  generated_by  INTEGER NOT NULL REFERENCES users(id),
+  html          TEXT NOT NULL,
+  row_count     INTEGER NOT NULL DEFAULT 0,
+  created_at    TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
 CREATE INDEX idx_comments_project ON comments(project_id, created_at);
 CREATE INDEX idx_posts_thread ON posts(thread_id, created_at);
 CREATE INDEX idx_messages_conversation ON messages(conversation_id, created_at);
@@ -332,3 +400,5 @@ CREATE INDEX idx_files_folder ON files(folder);
 CREATE INDEX idx_tickets_requester ON tickets(requester_id);
 CREATE INDEX idx_task_comments_task ON task_comments(task_id, created_at);
 CREATE INDEX idx_project_updates_project ON project_updates(project_id, created_at);
+CREATE INDEX idx_calendar_events_start ON calendar_events(starts_at);
+CREATE INDEX idx_sync_failures_created ON sync_failures(created_at);

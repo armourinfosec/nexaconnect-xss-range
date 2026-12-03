@@ -10,6 +10,7 @@ import { initNotifications } from './pages/notifications.js';
 import { initReportBuilder, initCustomMetric } from './pages/reports.js';
 import { initProfile, initCompose } from './pages/profile.js';
 import { initTasks, initTaskDetail } from './pages/tasks.js';
+import { initDirectory } from './pages/directory.js';
 import { initConsole } from './pages/console.js';
 import { initActivity } from './pages/activity.js';
 
@@ -26,6 +27,7 @@ const PAGES = {
   profile: initProfile,
   compose: initCompose,
   tasks: initTasks,
+  directory: initDirectory,
   task: initTaskDetail,
   'api-console': initConsole,
   activity: initActivity
