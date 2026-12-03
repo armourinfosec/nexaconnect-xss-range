@@ -11,6 +11,20 @@ function parseHeaders(text) {
   return headers;
 }
 
+// A body is sent as UTF-8, or as UTF-16 (little-endian, with a byte order mark) when the Content-Type names that charset.
+function encodeBody(text, headers) {
+  if (!/;\s*charset\s*=\s*"?utf-16(?:le)?"?\s*(?:;|$)/i.test(headers.get('Content-Type') || '')) return text;
+  const bytes = new Uint8Array(2 + text.length * 2);
+  bytes[0] = 0xff;
+  bytes[1] = 0xfe;
+  for (let i = 0; i < text.length; i++) {
+    const unit = text.charCodeAt(i);
+    bytes[2 + i * 2] = unit & 0xff;
+    bytes[3 + i * 2] = unit >> 8;
+  }
+  return bytes;
+}
+
 export function initConsole() {
   const form = document.getElementById('console-form');
   const method = document.getElementById('console-method');
@@ -37,7 +51,7 @@ export function initConsole() {
     status.textContent = 'Sending…';
     try {
       const res = await fetch(target.pathname + target.search, {
-        method: verb, headers, credentials: 'same-origin', body: verb === 'GET' || verb === 'HEAD' ? undefined : body.value
+        method: verb, headers, credentials: 'same-origin', body: verb === 'GET' || verb === 'HEAD' ? undefined : encodeBody(body.value, headers)
       });
       const text = await res.text();
       status.textContent = `${res.status} ${res.statusText}`;

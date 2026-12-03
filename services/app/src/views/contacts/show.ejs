@@ -1,0 +1,40 @@
+<%- include('../partials/top') %>
+<div class="page-header">
+  <div>
+    <div class="breadcrumbs"><a href="/contacts">Contacts</a> / <span><%= contact.full_name %></span></div>
+    <h1 id="contact-name"><%- contact.nameHtml %></h1>
+    <p><%= contact.organisation || 'No organisation' %> · owner <%= contact.owner_name %></p>
+  </div>
+</div>
+<% if (shared) { %><div class="alert alert-success">The contact card is shared.</div><% } %>
+<% if (shareError) { %><div class="alert alert-error">No other active member has that handle.</div><% } %>
+<div class="layout-main-side">
+  <section class="card">
+    <div class="card-header"><h2>Card</h2></div>
+    <div class="card-body">
+      <dl class="ticket-meta">
+        <dt>E-mail</dt><dd><%= contact.email || '—' %></dd>
+        <dt>Phone</dt><dd><%= contact.phone || '—' %></dd>
+        <dt>Note</dt><dd style="white-space:pre-wrap"><%= contact.note || '—' %></dd>
+        <dt>Source</dt><dd><%= contact.source %></dd>
+      </dl>
+    </div>
+  </section>
+  <aside class="stack">
+    <% if (isOwner) { %>
+    <section class="card">
+      <div class="card-header"><h2>Share</h2></div>
+      <form class="card-body form-grid" method="post" action="/contacts/<%= contact.id %>/share" id="contact-share-form">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <div class="field"><label for="contact-share-handle">Member handle</label><input class="input" id="contact-share-handle" name="handle" placeholder="priya.shah" required></div>
+        <button class="btn btn-primary" type="submit" id="contact-share"><%- icon('send') %>Share</button>
+      </form>
+    </section>
+    <% } %>
+    <section class="card">
+      <div class="card-header"><h2>Shared with</h2></div>
+      <ul class="list"><% if (!shares.length) { %><li class="small muted">Nobody yet.</li><% } %><% shares.forEach(function (s) { %><li class="small"><%= s.full_name %> <span class="muted">@<%= s.handle %></span></li><% }) %></ul>
+    </section>
+  </aside>
+</div>
+<%- include('../partials/bottom') %>

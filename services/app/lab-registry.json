@@ -64,6 +64,14 @@
     "rest-ins-shared-view": { "client": true },
     "rest-ins-api-error-console": { "client": false },
     "rest-ins-team-handbook-template": { "client": true },
-    "rest-ins-postmortem-svg": { "client": false }
+    "rest-ins-postmortem-svg": { "client": false },
+    "soap-helpdesk-utf16": { "client": false },
+    "soap-reporting-multiref": { "client": false },
+    "soap-agenda-mtom": { "client": true },
+    "soap-status-httpget-cdata": { "client": false },
+    "soap-ins-vcard-import": { "client": false },
+    "soap-ins-expense-approval": { "client": false },
+    "soap-ins-minutes-noscript": { "client": true },
+    "soap-ins-partner-reply-template": { "client": true }
   }
 }

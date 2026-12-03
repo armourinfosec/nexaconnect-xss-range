@@ -1,0 +1,25 @@
+<%- include('../partials/top') %>
+<div class="page-header">
+  <div>
+    <div class="breadcrumbs"><a href="/dashboard">Home</a> / <span>Contacts</span></div>
+    <h1>Contacts</h1>
+    <p>Partner contacts from the CRM, synced through the ContactExchange service. Share a card with a colleague from its page.</p>
+  </div>
+</div>
+<div class="layout-main-side">
+  <section class="card">
+    <div class="card-header"><h2>Your contacts</h2></div>
+    <ul class="list" id="contact-list">
+      <% if (!own.length) { %><li class="small muted">No contacts yet.</li><% } %>
+      <% own.forEach(function (c) { %><li><div class="grow"><a class="contact-link" href="/contacts/<%= c.id %>"><strong><%= c.full_name %></strong></a><div class="small muted"><%= c.organisation %></div></div></li><% }) %>
+    </ul>
+  </section>
+  <aside class="card">
+    <div class="card-header"><h2>Shared with you</h2></div>
+    <ul class="list" id="shared-contact-list">
+      <% if (!shared.length) { %><li class="small muted">Nothing shared with you.</li><% } %>
+      <% shared.forEach(function (c) { %><li><div class="grow"><a class="contact-link" href="/contacts/<%= c.id %>"><strong><%= c.full_name %></strong></a><div class="small muted">from <%= c.owner_name %></div></div></li><% }) %>
+    </ul>
+  </aside>
+</div>
+<%- include('../partials/bottom') %>

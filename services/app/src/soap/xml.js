@@ -15,8 +15,11 @@ export const NS = {
   xmlns: 'http://www.w3.org/2000/xmlns/'
 };
 
-/** Parse a document and return its root element: { type, name, local, uri, attributes, children }. */
-export function parseXml(text) {
+/**
+ * Parse a document and return its root element: { type, name, local, uri, attributes, children }. Comments are
+ * dropped unless `comments` is set (DocumentExchange keeps them for exported minutes).
+ */
+export function parseXml(text, { comments = false } = {}) {
   const parser = new SaxesParser({ xmlns: true });
   const top = { children: [] };
   const stack = [top];
@@ -33,6 +36,7 @@ export function parseXml(text) {
   parser.on('closetag', () => { stack.pop(); });
   parser.on('text', (value) => { stack.at(-1).children.push({ type: 'text', value }); });
   parser.on('cdata', (value) => { stack.at(-1).children.push({ type: 'cdata', value }); });
+  if (comments) parser.on('comment', (value) => { stack.at(-1).children.push({ type: 'comment', value }); });
   parser.on('error', (err) => { throw new XmlError(err.message); });
   try {
     parser.write(String(text)).close();

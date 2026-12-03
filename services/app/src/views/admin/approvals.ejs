@@ -1,0 +1,13 @@
+<%- include('../partials/top') %>
+<div class="page-header"><div><div class="breadcrumbs"><a href="/admin">Administration</a> / <span>Approvals</span></div><h1>Expense approvals</h1><p>Claims members sent for approval. Claims are created in the Halcyon mobile app (ExpenseSync).</p></div></div>
+<%- include('_nav', { tab: 'approvals' }) %>
+<section class="card">
+  <div class="table-wrap"><table class="table" id="approval-list">
+    <thead><tr><th>Claim</th><th>Member</th><th>Merchant</th><th>Amount</th><th>Status</th><th>Sent</th></tr></thead>
+    <tbody>
+    <% if (!claims.length) { %><tr><td colspan="6" class="muted">Nothing to approve.</td></tr><% } %>
+    <% claims.forEach(function (c) { %><tr><td><a class="approval-link" href="/admin/approvals/<%= c.id %>"><strong>Claim <%= c.id %></strong></a></td><td class="small"><%= c.claimant %></td><td><%= c.merchant %></td><td class="nowrap"><%= c.amount %></td><td><span class="badge badge-gray"><%= c.status %></span></td><td class="small muted nowrap"><%= fmt.relative(c.submitted_at) %></td></tr><% }) %>
+    </tbody>
+  </table></div>
+</section>
+<%- include('../partials/bottom') %>

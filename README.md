@@ -6,7 +6,7 @@
 </p>
 
 <p align="center">
-  <img src=".github/banner.png" alt="NexaConnect XSS Range — a realistic collaboration platform with 64 hands-on cross-site scripting labs (reflected, stored, DOM-based, mutation, REST, SOAP and GraphQL APIs and more), each verified by real script execution in a victim's browser" width="100%">
+  <img src=".github/banner.png" alt="NexaConnect XSS Range — a realistic collaboration platform with 72 hands-on cross-site scripting labs (reflected, stored, DOM-based, mutation, REST, SOAP and GraphQL APIs and more), each verified by real script execution in a victim's browser" width="100%">
 </p>
 
 # NexaConnect XSS Range
@@ -24,9 +24,9 @@ It has two parts:
 | **NexaConnect** | <http://localhost:8280> | A realistic enterprise collaboration platform for the fictional *Halcyon Logistics* workspace: projects, teams, discussions, support desk, messaging, files, integrations, reports and an admin area. The weaknesses are part of normal workflows. The app shows no lab labels or hints. |
 | **XSS Academy** | <http://localhost:8290> | The separate training dashboard (light and dark theme): lab catalog, descriptions, objectives, hints, walkthroughs, progress, launch/reset, and verification with a real headless Chromium. |
 
-There are **64 labs** across 11 categories: reflected, stored, DOM-based, context-specific, filter and sanitizer
+There are **72 labs** across 11 categories: reflected, stored, DOM-based, context-specific, filter and sanitizer
 bypass, mutation XSS, second-order and framework-specific (React SSR/hydration, `dangerouslySetInnerHTML`,
-URL handling, client-side templates), plus 17 **REST API**, 8 **SOAP API** and 8 **GraphQL API** labs in which
+URL handling, client-side templates), plus 17 **REST API**, 16 **SOAP API** and 8 **GraphQL API** labs in which
 NexaConnect's APIs are how the payload gets in or out (see [API labs](#api-labs)). Five levels: Beginner,
 Intermediate, Advanced, **Very Hard** and **Insane** (see [Very Hard and Insane](#very-hard-and-insane)). Each lab has a vulnerable implementation, a secure implementation, a
 documented source-to-sink data flow, a `lab-manifest.yaml`, and an automated Playwright regression test.
@@ -114,7 +114,7 @@ The full write-up of every lab (routes, contexts, sinks, CWE, hints and walkthro
 63. [Handbook revisions and a client-side template](docs/lab-catalog.md#rest-ins-team-handbook-template) — Insane · technique: Framework-specific XSS
 64. [Postmortems in the reliability timeline](docs/lab-catalog.md#rest-ins-postmortem-svg) — Insane · technique: Mutation XSS
 
-**SOAP API** (8)
+**SOAP API** (16)
 
 41. [Reflected XSS in the SOAP service's operation page](docs/lab-catalog.md#soap-operation-help) — Beginner · technique: Reflected XSS
 42. [Stored XSS in a calendar event published over SOAP](docs/lab-catalog.md#soap-event-subject) — Beginner · technique: Stored XSS
@@ -124,6 +124,14 @@ The full write-up of every lab (routes, contexts, sinks, CWE, hints and walkthro
 46. [Second-order XSS through a WS-Security username](docs/lab-catalog.md#soap-wsse-username) — Intermediate · technique: Second-order XSS
 47. [Namespace confusion between the XML sanitizer and the page](docs/lab-catalog.md#soap-namespace-confusion) — Advanced · technique: Mutation XSS
 48. [A SOAP fault names the element a React card trusts](docs/lab-catalog.md#soap-fault-hidden-element) — Advanced · technique: Framework-specific XSS
+65. [UTF-16 past the helpdesk sync's edge rules](docs/lab-catalog.md#soap-helpdesk-utf16) — Very Hard · technique: Stored XSS
+66. [SOAP-encoded multi-refs past the schema check](docs/lab-catalog.md#soap-reporting-multiref) — Very Hard · technique: Filter & sanitization bypass
+67. [An MTOM attachment the XML filter never reads](docs/lab-catalog.md#soap-agenda-mtom) — Very Hard · technique: DOM-based XSS
+68. [The legacy HTTP GET binding echoes into CDATA](docs/lab-catalog.md#soap-status-httpget-cdata) — Very Hard · technique: Reflected XSS
+69. [A vCard import found in an imported WSDL](docs/lab-catalog.md#soap-ins-vcard-import) — Insane · technique: Stored XSS
+70. [An expense claim in the approver's script block](docs/lab-catalog.md#soap-ins-expense-approval) — Insane · technique: Context-specific XSS
+71. [Meeting minutes and a sanitiser's DOMParser](docs/lab-catalog.md#soap-ins-minutes-noscript) — Insane · technique: Mutation XSS
+72. [A partner reply signature in a client-side template](docs/lab-catalog.md#soap-ins-partner-reply-template) — Insane · technique: Framework-specific XSS
 
 **GraphQL API** (8)
 
@@ -149,6 +157,7 @@ for your personal API key (also under **Account → Security**), the entry point
 | REST v2 (mobile apps and partners) | `http://localhost:8280/api/v2` | OpenAPI 3.1 at `/api/v2/openapi.json` | `Authorization: Bearer <API key>`, or the signed-in browser session (plus `X-CSRF-Token` for changes) |
 | SOAP `DirectorySync` (legacy HR directory) | `http://localhost:8280/soap/DirectorySync` | WSDL at `/soap/DirectorySync?wsdl`; operation pages at `?op=<Operation>` | WS-Security `UsernameToken` (account name and password, `PasswordText`) |
 | SOAP `CalendarSync` (legacy calendar) | `http://localhost:8280/soap/CalendarSync` | WSDL at `/soap/CalendarSync?wsdl` | as DirectorySync |
+| SOAP `HelpdeskSync`, `ReportingService`, `DocumentExchange`, `StatusSync`, `ContactExchange` (partner tickets, report schedules, meeting documents, component status, CRM contacts) | `http://localhost:8280/soap/<Service>` | WSDL at `/soap/<Service>?wsdl`; listed on the Developers page | as DirectorySync |
 | GraphQL (newer web client: kudos, standups) | `http://localhost:8280/graphql` | introspection (`__schema`); the explorer opens at `/graphql` in a browser | `Authorization: Bearer <API key>`, or the signed-in browser session (plus `X-CSRF-Token` for POST) |
 
 ```bash
@@ -178,8 +187,9 @@ Advanced labs of the same technique.
 
 - **Very Hard** labs combine at least two of: layered defences that each have to be beaten (edge rules, sanitisers,
   a page Content-Security-Policy, framework escaping), a weak oracle (blocked requests are not explained, an import
-  answers only counts), a quirk you have to identify first (duplicate JSON keys, the URL parser, a JSONP callback),
-  and an unusual way in (a CSV import file, a request header).
+  answers only counts), a quirk you have to identify first (duplicate JSON keys, the URL parser, a JSONP callback, the
+  request charset, SOAP-encoding references, an XML CDATA section), and an unusual way in (a CSV import file, a
+  request header, an MTOM attachment).
 - **Insane** labs are chains of at least three steps, each needing the result of the one before: finding the way in
   is the first step, the lab's own API carries the key step, and a page or another API carries at least one more.
   Each chain combines two techniques. The objective is a secret only the last step reveals: the victim's
@@ -279,7 +289,7 @@ docs/                       documentation
 
 - [Installation](docs/installation.md)
 - [Architecture](docs/architecture.md): services, database schema, lab switching, validation
-- [Lab catalog](docs/lab-catalog.md): all 64 labs with routes, contexts, sinks, CWE and walkthroughs
+- [Lab catalog](docs/lab-catalog.md): all 72 labs with routes, contexts, sinks, CWE and walkthroughs
 - [XSS fundamentals](docs/xss-fundamentals.md)
 - [Browser security](docs/browser-security.md): parsing, contexts and what Chromium does and does not protect
 - [Remediation](docs/remediation.md): encoding, safe DOM APIs, sanitizer configuration, CSP and Trusted Types

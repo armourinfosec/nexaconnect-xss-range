@@ -1,0 +1,25 @@
+<%- include('../partials/top') %>
+<div class="page-header">
+  <div>
+    <div class="breadcrumbs"><a href="/meetings">Meetings</a> / <span><%= meeting.title %></span></div>
+    <h1><%= meeting.title %></h1>
+    <p><%= fmt.dateTime(meeting.starts_at) %> · <%= meeting.room %> · organised by <%= meeting.organizer_name %></p>
+  </div>
+</div>
+<div class="layout-main-side">
+  <div class="stack">
+    <section class="card">
+      <div class="card-header"><h2>Agenda</h2></div>
+      <div class="card-body prose"><%- meeting.agendaHtml || '<p class="muted">No agenda yet.</p>' %></div>
+    </section>
+    <section class="card">
+      <div class="card-header"><h2>Minutes</h2></div>
+      <div class="card-body prose" id="meeting-minutes" data-meeting="<%= meeting.id %>"><p class="muted">Loading…</p></div>
+    </section>
+  </div>
+  <aside class="card">
+    <div class="card-header"><h2>Attendees</h2></div>
+    <ul class="list"><% attendees.forEach(function (a) { %><li class="small"><%= a.full_name %> <span class="muted">@<%= a.handle %></span></li><% }) %></ul>
+  </aside>
+</div>
+<%- include('../partials/bottom') %>

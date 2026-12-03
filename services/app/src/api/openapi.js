@@ -171,6 +171,18 @@ const workspacePaths = {
       requestBody: { required: true, content: json({ type: 'object', required: ['body'], properties: { body: { type: 'string', maxLength: 4000 } } }) },
       responses: { ...created('HandbookRevision'), ...pick(401, 404, 422) }
     }
+  },
+  '/meetings': { get: { tags: ['meetings'], summary: 'Meetings you organise or attend', responses: { ...listOf('MeetingSummary'), ...pick(401) } } },
+  '/meetings/{id}': { get: { tags: ['meetings'], summary: 'One meeting, with its agenda and minutes', parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'integer' } }], responses: { ...one('Meeting'), ...pick(401, 404) } } },
+  '/meetings/{id}/minutes': {
+    put: {
+      tags: ['meetings'], summary: 'Attach published minutes to a meeting (organiser)',
+      description: 'Minutes are published by the meeting-room panels through DocumentExchange (SOAP), which answers a MinutesId. '
+        + 'The organiser attaches minutes they published; attendees see them on the meeting page.',
+      parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'integer' } }],
+      requestBody: { required: true, content: json({ type: 'object', required: ['minutes_id'], properties: { minutes_id: { type: 'integer' } } }) },
+      responses: { ...one('Meeting'), ...pick(401, 404, 422) }
+    }
   }
 };
 
@@ -195,7 +207,16 @@ const workspaceSchemas = {
   Bookmark: { type: 'object', properties: { id: { type: 'integer' }, title: { type: 'string' }, url: { type: 'string' }, owner: ref('PersonRef'), created_at: { type: 'string', format: 'date-time' } } },
   BookmarkInput: { type: 'object', required: ['title', 'url'], properties: { title: { type: 'string', maxLength: 60 }, url: { type: 'string', maxLength: 200, description: 'An absolute URL.' } } },
   HandbookRevision: { type: 'object', properties: { id: { type: 'integer' }, body_html: { type: 'string' }, author: ref('PersonRef'), published_at: { type: ['string', 'null'], format: 'date-time' }, created_at: { type: 'string', format: 'date-time' } } },
-  PersonRef: { type: 'object', properties: { id: { type: 'integer' }, handle: { type: 'string' }, name: { type: 'string' } } }
+  PersonRef: { type: 'object', properties: { id: { type: 'integer' }, handle: { type: 'string' }, name: { type: 'string' } } },
+  MeetingSummary: { type: 'object', properties: { id: { type: 'integer' }, title: { type: 'string' }, room: { type: 'string' }, starts_at: { type: 'string', format: 'date-time' }, organizer: ref('PersonRef') } },
+  Meeting: {
+    type: 'object',
+    properties: {
+      id: { type: 'integer' }, title: { type: 'string' }, room: { type: 'string' }, starts_at: { type: 'string', format: 'date-time' }, organizer: ref('PersonRef'),
+      attendees: { type: 'array', items: ref('PersonRef') }, agenda_html: { type: 'string' },
+      minutes: { type: ['object', 'null'], properties: { id: { type: 'integer' }, html: { type: 'string' }, author: ref('PersonRef'), created_at: { type: 'string', format: 'date-time' } } }
+    }
+  }
 };
 
 const internalWorkspacePaths = {
@@ -248,7 +269,7 @@ export function openApiDocument(origin) {
     servers: [{ url: `${origin}/api/v2` }],
     security,
     tags: [{ name: 'me' }, { name: 'people' }, { name: 'projects' }, { name: 'tasks' }, { name: 'activity' }, { name: 'batch' },
-      { name: 'releases' }, { name: 'incidents' }, { name: 'bookmarks' }, { name: 'imports' }, { name: 'teams' }],
+      { name: 'releases' }, { name: 'incidents' }, { name: 'bookmarks' }, { name: 'imports' }, { name: 'teams' }, { name: 'meetings' }],
     paths: {
       '/me': { get: { tags: ['me'], summary: 'Your profile', responses: { 200: { description: 'Profile', content: json(ref('Person')) }, ...pick(401) } } },
       '/me/availability': {

@@ -1,0 +1,18 @@
+<%- include('../partials/top') %>
+<div class="page-header">
+  <div>
+    <div class="breadcrumbs"><a href="/support/tickets">Support</a> / <span>Partner tickets</span></div>
+    <h1>Partner tickets</h1>
+    <p>Tickets the carrier partners raise from their own helpdesks. They arrive through the HelpdeskSync service.</p>
+  </div>
+</div>
+<section class="card">
+  <div class="table-wrap"><table class="table" id="partner-ticket-list">
+    <thead><tr><th>Ticket</th><th>Partner</th><th>Subject</th><th>Replies</th><th>Raised</th></tr></thead>
+    <tbody>
+    <% if (!tickets.length) { %><tr><td colspan="5" class="muted">No partner tickets.</td></tr><% } %>
+    <% tickets.forEach(function (t) { %><tr><td class="nowrap"><a class="partner-ticket-link" href="/support/partner-tickets/<%= t.id %>"><strong><%= t.number %></strong></a></td><td class="small"><%= t.partner %></td><td class="partner-ticket-subject"><%- t.subjectHtml %></td><td><%= t.replies %></td><td class="small muted nowrap"><%= fmt.relative(t.created_at) %></td></tr><% }) %>
+    </tbody>
+  </table></div>
+</section>
+<%- include('../partials/bottom') %>

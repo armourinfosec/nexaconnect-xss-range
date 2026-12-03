@@ -20,6 +20,10 @@ import { initBookmarks } from './pages/bookmarks.js';
 import { initViews, initView } from './pages/views.js';
 import { initHandbook } from './pages/handbook.js';
 import { initIncident } from './pages/incident.js';
+import { initMeetings } from './pages/meetings.js';
+import { initMeeting } from './pages/meeting.js';
+import { initPartnerTicket } from './pages/partner-ticket.js';
+import { initApproval } from './pages/approval.js';
 
 const PAGES = {
   dashboard: initDashboard,
@@ -45,7 +49,11 @@ const PAGES = {
   views: initViews,
   view: initView,
   handbook: initHandbook,
-  incident: initIncident
+  incident: initIncident,
+  meetings: initMeetings,
+  meeting: initMeeting,
+  'partner-ticket': initPartnerTicket,
+  'admin-approval': initApproval
 };
 
 function start() {

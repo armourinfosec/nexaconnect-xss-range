@@ -193,7 +193,7 @@ test('dashboard shows the Armour Infosec logo and shield favicon on every page i
 // point named on the lab page. Every XSS category must be the technique of at least one API lab.
 const API_CATEGORIES = [
   { id: 'rest-api', name: 'REST API', api: 'rest', count: 17 },
-  { id: 'soap-api', name: 'SOAP API', api: 'soap', count: 8 },
+  { id: 'soap-api', name: 'SOAP API', api: 'soap', count: 16 },
   { id: 'graphql-api', name: 'GraphQL API', api: 'graphql', count: 8 }
 ];
 const XSS_CATEGORIES = ['reflected', 'stored', 'dom', 'context', 'filter-bypass', 'mutation', 'second-order', 'framework'];

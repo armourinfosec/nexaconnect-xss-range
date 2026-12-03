@@ -1,0 +1,13 @@
+<%- include('../partials/top') %>
+<div class="page-header"><div><div class="breadcrumbs"><a href="/admin">Administration</a> / <span>Report schedules</span></div><h1>Report schedules</h1><p>Scheduled e-mail reports of the BI exports, created through the ReportingService.</p></div></div>
+<%- include('_nav', { tab: 'report-schedules' }) %>
+<section class="card">
+  <div class="table-wrap"><table class="table" id="report-schedule-list">
+    <thead><tr><th>Report</th><th>Recipients</th><th>Schedule</th><th>Owner</th><th>Created</th></tr></thead>
+    <tbody>
+    <% if (!schedules.length) { %><tr><td colspan="5" class="muted">No scheduled reports.</td></tr><% } %>
+    <% schedules.forEach(function (s) { %><tr><td class="report-schedule-name"><strong><%- s.nameHtml %></strong></td><td class="small"><%= s.recipients %></td><td><code><%= s.cron %></code></td><td class="small"><%= s.owner_name %></td><td class="small muted nowrap"><%= fmt.relative(s.created_at) %></td></tr><% }) %>
+    </tbody>
+  </table></div>
+</section>
+<%- include('../partials/bottom') %>

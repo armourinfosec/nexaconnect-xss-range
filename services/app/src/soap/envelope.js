@@ -17,7 +17,8 @@ export class SoapFault extends Error {
 
 /** Which binding the request uses, from its Content-Type (and SOAPAction for 1.1). */
 export function bindingOf(req) {
-  const contentType = String(req.get('content-type') || '');
+  // An MTOM request (multipart/related) carries the SOAP content type in its start-info (set by the body reader).
+  const contentType = String(req.soapContentType || req.get('content-type') || '');
   if (/^application\/soap\+xml\b/i.test(contentType)) {
     const action = /;\s*action\s*=\s*"?([^";]*)"?/i.exec(contentType)?.[1];
     return { version: '1.2', envNs: NS.soap12, prefix: 'env', action: action ?? null, mime: 'application/soap+xml' };
@@ -111,7 +112,7 @@ export function handleSoap(service, req, res) {
     if (typeof req.body !== 'string' || !req.body.trim()) throw new SoapFault('Client', 'The request has no body.');
     let doc;
     try {
-      doc = parseXml(req.body);
+      doc = parseXml(req.body, { comments: Boolean(service.keepComments) });
     } catch (err) {
       if (err instanceof XmlError) throw new SoapFault('Client', `The request is not well-formed XML: ${err.message}`);
       throw err;
@@ -129,11 +130,14 @@ export function handleSoap(service, req, res) {
     if (!opNode) throw new SoapFault('Client', 'The Body is empty.');
     const op = opNode.uri === service.namespace ? service.operations.find((o) => o.name === opNode.local) : null;
     if (!op) throw new SoapFault('Client', `${service.name} has no operation {${opNode.uri}}${opNode.local}. The operations are described in ${service.path}?wsdl.`);
+    if (op.bindings && !op.bindings.includes(binding.version)) {
+      throw new SoapFault('Client', `${op.name} is only available on the SOAP ${op.bindings.join(' and ')} binding. The bindings are described in ${service.path}?wsdl.`);
+    }
     const expected = actionOf(service, op.name);
     if (binding.version === '1.1' && binding.action === undefined) throw new SoapFault('Client', `The SOAPAction HTTP header is required for SOAP 1.1 (SOAPAction: "${expected}").`);
     if (binding.action && binding.action !== expected) throw new SoapFault('Client', `The action '${binding.action}' does not match the operation in the Body ('${expected}').`);
     const user = authenticate(service, op, header, req);
-    const result = op.handler({ node: opNode, user, binding, service, req }) || '';
+    const result = op.handler({ node: opNode, body, user, binding, service, req }) || '';
     res.status(200).type(`${binding.mime}; charset=utf-8`).send(envelope(binding, `<${op.name}Response xmlns="${service.namespace}">${result}</${op.name}Response>`));
   } catch (err) {
     if (err instanceof SoapFault) return sendFault(res, binding, err);

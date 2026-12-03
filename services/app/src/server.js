@@ -52,6 +52,12 @@ import importsAdminRoutes from './routes/imports-admin.js';
 import viewRoutes from './routes/views.js';
 import apiErrorsAdminRoutes from './routes/api-errors-admin.js';
 import handbookRoutes from './routes/handbook.js';
+import restMeetingRoutes from './api/rest-meetings.js';
+import partnerTicketRoutes from './routes/partner-tickets.js';
+import reportScheduleRoutes from './routes/report-schedules.js';
+import meetingRoutes from './routes/meetings.js';
+import contactRoutes from './routes/contacts.js';
+import expenseRoutes from './routes/expenses.js';
 
 export function createApp() {
   const app = express();
@@ -121,7 +127,8 @@ export function createApp() {
     supportRoutes, messageRoutes, notificationRoutes, fileRoutes, peopleRoutes, accountRoutes,
     integrationRoutes, reportRoutes, adminRoutes, goRoutes, taskRoutes, activityRoutes, developerRoutes, restApiRoutes,
     soapRoutes, calendarRoutes, directoryRoutes, syncAdminRoutes, graphqlRoutes, kudosRoutes, standupRoutes, digestAdminRoutes,
-    restWorkspaceRoutes, releaseRoutes, statusRoutes, bookmarkRoutes, importsAdminRoutes, viewRoutes, apiErrorsAdminRoutes, handbookRoutes]) {
+    restWorkspaceRoutes, releaseRoutes, statusRoutes, bookmarkRoutes, importsAdminRoutes, viewRoutes, apiErrorsAdminRoutes, handbookRoutes,
+    restMeetingRoutes, partnerTicketRoutes, reportScheduleRoutes, meetingRoutes, contactRoutes, expenseRoutes]) {
     app.use(router);
   }
 

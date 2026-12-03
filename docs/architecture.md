@@ -61,7 +61,9 @@ A conventional server-rendered Express application with React where it is useful
 | Activity | `/activity?cursor=` | EJS + inline feed state, paged with REST cursors |
 | Developers | `/developers`, `/developers/console` | EJS; API key, entry points, in-browser API console |
 | REST API | `/api/v2/…` (OpenAPI at `/api/v2/openapi.json`), `/api/v2/internal/…`, `/api/v1/…` (deprecated) | JSON |
-| SOAP services | `/soap/DirectorySync`, `/soap/CalendarSync` (`?wsdl`, `?op=`) | XML; HTML service pages |
+| SOAP services | `/soap/DirectorySync`, `/soap/CalendarSync`, `/soap/HelpdeskSync`, `/soap/ReportingService`, `/soap/DocumentExchange`, `/soap/StatusSync` (also `/soap/StatusSync/GetComponentStatus?Component=`), `/soap/ContactExchange`, `/soap/ExpenseSync` (`?wsdl`, `?op=`) | XML; HTML service pages |
+| Partner tickets, Meetings, Contacts, Expenses | `/support/partner-tickets`, `/support/partner-tickets/[id]`, `/meetings`, `/meetings/[id]`, `/contacts`, `/contacts/[id]`, `/expenses`, `/expenses/[id]` | EJS + client pages (agenda previews, minutes from `/api/v2/meetings/:id`, signature placeholders) fed by the SOAP services |
+| Approvals, Report schedules | `/admin/approvals`, `/admin/approvals/[id]`, `/admin/report-schedules` | EJS; the approval page hands the claim to an inline script |
 | Calendar, Directory | `/calendar`, `/directory` | EJS (+ client-rendered partner contacts) fed by the SOAP services |
 | Sync log | `/admin/sync`, `/admin/sync/reports/[id]` | EJS; stored report |
 | GraphQL | `/graphql` (JSON API; the explorer when a browser asks for HTML) | JSON; EJS explorer |
@@ -93,6 +95,16 @@ published port; the gateway proxies every path of 8280 to the app).
   DTDs or external entities; the five predefined entities, character references and CDATA work. Callers sign in
   with a WS-Security `UsernameToken` (`PasswordText`); failed sign-ins go to `sync_failures`. Without a token the
   session or API key is used.
+  Six newer services (`SOAP_SERVICES` lists the two legacy ones the Sync log counts, `WORKSPACE_SOAP_SERVICES` the
+  rest) feed the Very Hard and Insane SOAP labs. A service may bring its own body reader, WSDL and extra routes:
+  `HelpdeskSync` (partner tickets and replies; its body reader applies edge rules and decodes the charset of the
+  Content-Type), `ReportingService` (SOAP 1.1 rpc/encoded with `href`/`multiRef` references), `DocumentExchange`
+  (agendas inline or as MTOM/XOP attachments in `multipart/related`, 400 KB; minutes over SOAP 1.2 only; comments
+  kept), `StatusSync` (also the ASMX-style HTTP GET binding, answered as `text/xml`), `ContactExchange` (its WSDL
+  imports `?wsdl=legacy`, which describes `ImportVCard`) and `ExpenseSync` (claims from the mobile app; not on the
+  Developers page). An operation can be `hidden` (in the WSDL only, not on the service pages) or limited to one
+  binding (`bindings: ['1.2']`). Meeting minutes are attached through REST (`src/api/rest-meetings.js`:
+  `GET /api/v2/meetings`, `GET /api/v2/meetings/:id`, `PUT /api/v2/meetings/:id/minutes`).
 * **GraphQL** (`src/graphql/schema.js`, `src/routes/graphql.js`): one schema built with `graphql` (pinned): kudos
   (`giveKudos`, `kudos`, `recentKudos`) and standups (`postStandup`, `standups`), with the custom scalars `Date`,
   `DateTime` and `RichText`. `POST /graphql` takes a JSON body (`query`, `variables`, `operationName`) or an array of
@@ -105,7 +117,8 @@ published port; the gateway proxies every path of 8280 to the app).
   Requests authenticated by key carry no cookie, so they need no CSRF token. Keys live in `api_keys`, are shown on
   `/developers` and `/account/security`, and are issued afresh, at random, every time a lab is launched.
 * **API console** (`/developers/console`): method, path, headers and body, sent with the session from the browser to
-  same-origin paths only. The regression tests use it for requests the validator's steps cannot express.
+  same-origin paths only; a body whose Content-Type names `charset=utf-16` is sent as UTF-16LE with a byte order
+  mark. The regression tests use it for requests the validator's steps cannot express.
 
 Cross-cutting behaviour: scrypt password hashes, `HttpOnly; SameSite=Lax` session cookies, synchroniser-token
 CSRF protection on every state-changing request, role checks (`member`, `agent`, `admin`), and ordinary

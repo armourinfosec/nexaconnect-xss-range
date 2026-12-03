@@ -29,7 +29,8 @@ export function wsdlFor(service, origin) {
   const messages = ops.map((op) => `<wsdl:message name="${op.name}SoapIn"><wsdl:part name="parameters" element="tns:${op.name}"/></wsdl:message>
   <wsdl:message name="${op.name}SoapOut"><wsdl:part name="parameters" element="tns:${op.name}Response"/></wsdl:message>`).join('\n  ');
   const portOps = ops.map((op) => `<wsdl:operation name="${op.name}"><wsdl:documentation>${xmlEscape(op.doc)}</wsdl:documentation><wsdl:input message="tns:${op.name}SoapIn"/><wsdl:output message="tns:${op.name}SoapOut"/></wsdl:operation>`).join('\n    ');
-  const bindingOps = (p) => ops.map((op) => `<wsdl:operation name="${op.name}"><${p}:operation soapAction="${actionOf(service, op.name)}" style="document"/><wsdl:input><${p}:body use="literal"/></wsdl:input><wsdl:output><${p}:body use="literal"/></wsdl:output></wsdl:operation>`).join('\n    ');
+  const onBinding = (p) => ops.filter((op) => !op.bindings || op.bindings.includes(p === 'soap' ? '1.1' : '1.2'));
+  const bindingOps = (p) => onBinding(p).map((op) => `<wsdl:operation name="${op.name}"><${p}:operation soapAction="${actionOf(service, op.name)}" style="document"/><wsdl:input><${p}:body use="literal"/></wsdl:input><wsdl:output><${p}:body use="literal"/></wsdl:output></wsdl:operation>`).join('\n    ');
   return `<?xml version="1.0" encoding="utf-8"?>
 <wsdl:definitions xmlns:wsdl="http://schemas.xmlsoap.org/wsdl/" xmlns:soap="http://schemas.xmlsoap.org/wsdl/soap/" xmlns:soap12="http://schemas.xmlsoap.org/wsdl/soap12/" xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:tns="${ns}" targetNamespace="${ns}" name="${service.name}">
   <wsdl:documentation>${xmlEscape(service.description)} Authentication: a WS-Security UsernameToken (${PASSWORD_TEXT}) with your NexaConnect account name and password.</wsdl:documentation>

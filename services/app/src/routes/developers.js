@@ -9,7 +9,12 @@ export const API_ENTRY_POINTS = {
   rest: { base: '/api/v2', docs: '/api/v2/openapi.json' },
   soap: [
     { name: 'DirectorySync', description: 'Legacy HR directory: contact details, directory notes, partner contacts from the CRM and profile cards.', endpoint: '/soap/DirectorySync' },
-    { name: 'CalendarSync', description: 'Legacy calendar sync: desktop calendar connectors (SOAP 1.1) and meeting-room panels (SOAP 1.2) publish events.', endpoint: '/soap/CalendarSync' }
+    { name: 'CalendarSync', description: 'Legacy calendar sync: desktop calendar connectors (SOAP 1.1) and meeting-room panels (SOAP 1.2) publish events.', endpoint: '/soap/CalendarSync' },
+    { name: 'HelpdeskSync', description: 'Partner helpdesk sync: carrier partners raise partner tickets from their own helpdesk tools.', endpoint: '/soap/HelpdeskSync' },
+    { name: 'ReportingService', description: 'Scheduled e-mail reports of the BI exports (legacy, SOAP 1.1, rpc/encoded).', endpoint: '/soap/ReportingService' },
+    { name: 'DocumentExchange', description: 'Meeting documents: the room-booking tool publishes agendas, inline or as MTOM attachments.', endpoint: '/soap/DocumentExchange' },
+    { name: 'StatusSync', description: 'Component status for the carriers\' monitoring tools (SOAP, and the old HTTP GET binding).', endpoint: '/soap/StatusSync' },
+    { name: 'ContactExchange', description: 'Partner contacts from the Halcyon Logistics CRM.', endpoint: '/soap/ContactExchange' }
   ],
   graphql: { description: 'The API of the newer web client: kudos and daily standups. POST a JSON body with a query (and variables); the schema can be explored in the browser.', endpoint: '/graphql' }
 };

@@ -538,3 +538,99 @@ CREATE TABLE handbook_revisions (
 
 CREATE INDEX idx_incidents_created ON incidents(created_at);
 CREATE INDEX idx_api_errors_escalated ON api_errors(escalated_at);
+
+-- SOAP services of the Very Hard and Insane labs: partner tickets (HelpdeskSync), report schedules
+-- (ReportingService), meetings with agendas and minutes (DocumentExchange), contacts (ContactExchange) and expense
+-- claims (ExpenseSync).
+CREATE TABLE partner_tickets (
+  id            INTEGER PRIMARY KEY,
+  submitted_by  INTEGER NOT NULL REFERENCES users(id),
+  partner       TEXT NOT NULL,
+  subject       TEXT NOT NULL,
+  description   TEXT NOT NULL DEFAULT '',
+  created_at    TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE partner_replies (
+  id             INTEGER PRIMARY KEY,
+  ticket_id      INTEGER NOT NULL REFERENCES partner_tickets(id) ON DELETE CASCADE,
+  submitted_by   INTEGER NOT NULL REFERENCES users(id),
+  author         TEXT NOT NULL,
+  body           TEXT NOT NULL,
+  signature_html TEXT NOT NULL DEFAULT '',
+  created_at     TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE partner_ticket_shares (
+  ticket_id  INTEGER NOT NULL REFERENCES partner_tickets(id) ON DELETE CASCADE,
+  user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  shared_by  INTEGER NOT NULL REFERENCES users(id),
+  shared_at  TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (ticket_id, user_id)
+);
+
+CREATE TABLE report_schedules (
+  id          INTEGER PRIMARY KEY,
+  owner_id    INTEGER NOT NULL REFERENCES users(id),
+  name        TEXT NOT NULL,
+  recipients  TEXT NOT NULL,
+  cron        TEXT NOT NULL,
+  created_at  TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE meeting_minutes (
+  id          INTEGER PRIMARY KEY,
+  author_id   INTEGER NOT NULL REFERENCES users(id),
+  html        TEXT NOT NULL,
+  created_at  TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE meetings (
+  id            INTEGER PRIMARY KEY,
+  organizer_id  INTEGER NOT NULL REFERENCES users(id),
+  title         TEXT NOT NULL,
+  room          TEXT NOT NULL DEFAULT '',
+  starts_at     TEXT NOT NULL,
+  agenda_html   TEXT NOT NULL DEFAULT '',
+  minutes_id    INTEGER REFERENCES meeting_minutes(id),
+  created_at    TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE meeting_attendees (
+  meeting_id  INTEGER NOT NULL REFERENCES meetings(id) ON DELETE CASCADE,
+  user_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  PRIMARY KEY (meeting_id, user_id)
+);
+
+CREATE TABLE contacts (
+  id            INTEGER PRIMARY KEY,
+  owner_id      INTEGER NOT NULL REFERENCES users(id),
+  full_name     TEXT NOT NULL,
+  organisation  TEXT NOT NULL DEFAULT '',
+  email         TEXT NOT NULL DEFAULT '',
+  phone         TEXT NOT NULL DEFAULT '',
+  note          TEXT NOT NULL DEFAULT '',
+  source        TEXT NOT NULL DEFAULT 'manual',
+  created_at    TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE contact_shares (
+  contact_id  INTEGER NOT NULL REFERENCES contacts(id) ON DELETE CASCADE,
+  user_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  shared_at   TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (contact_id, user_id)
+);
+
+CREATE TABLE expense_claims (
+  id            INTEGER PRIMARY KEY,
+  user_id       INTEGER NOT NULL REFERENCES users(id),
+  merchant      TEXT NOT NULL,
+  amount_cents  INTEGER NOT NULL,
+  currency      TEXT NOT NULL CHECK (currency IN ('EUR', 'GBP', 'USD')),
+  spent_on      TEXT NOT NULL,
+  category      TEXT NOT NULL,
+  note          TEXT NOT NULL DEFAULT '',
+  status        TEXT NOT NULL DEFAULT 'draft' CHECK (status IN ('draft', 'submitted', 'approved', 'rejected')),
+  submitted_at  TEXT,
+  created_at    TEXT NOT NULL DEFAULT (datetime('now'))
+);

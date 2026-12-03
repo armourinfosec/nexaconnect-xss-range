@@ -1,0 +1,47 @@
+<%- include('../partials/top') %>
+<div class="page-header">
+  <div>
+    <div class="breadcrumbs"><a href="/support/tickets">Support</a> / <a href="/support/partner-tickets">Partner tickets</a> / <span><%= ticket.number %></span></div>
+    <h1><%= ticket.subject %></h1>
+    <p><%= ticket.number %> · <%= ticket.partner %> · raised <%= fmt.relative(ticket.created_at) %></p>
+  </div>
+</div>
+<% if (shared) { %><div class="alert alert-success">Your colleague was asked to take a look.</div><% } %>
+<% if (shareError) { %><div class="alert alert-error">No other active member has that handle.</div><% } %>
+<div class="layout-main-side">
+  <div class="stack">
+    <section class="card">
+      <div class="card-header"><h2>Description</h2></div>
+      <div class="card-body"><p class="mb-0" style="white-space:pre-wrap"><%= ticket.description || 'No description.' %></p></div>
+    </section>
+    <section class="card">
+      <div class="card-header"><h2>Replies from the partner</h2></div>
+      <ul class="list" id="partner-replies">
+        <% if (!replies.length) { %><li class="small muted">No replies yet.</li><% } %>
+        <% replies.forEach(function (r) { %>
+        <li class="partner-reply"><div class="grow stack">
+          <div class="small"><strong><%= r.author %></strong> <span class="muted"><%= fmt.relative(r.created_at) %></span></div>
+          <p class="mb-0" style="white-space:pre-wrap"><%= r.body %></p>
+          <% if (r.signature_html) { %><div class="small muted reply-signature" data-template><%- r.signature_html %></div><% } %>
+        </div></li>
+        <% }) %>
+      </ul>
+    </section>
+  </div>
+  <aside class="stack">
+    <section class="card">
+      <div class="card-header"><h2>Ask a colleague</h2></div>
+      <form class="card-body form-grid" method="post" action="/support/partner-tickets/<%= ticket.id %>/share" id="partner-ticket-share-form">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <div class="field"><label for="partner-ticket-share-handle">Member handle</label><input class="input" id="partner-ticket-share-handle" name="handle" placeholder="priya.shah" required></div>
+        <button class="btn btn-primary" type="submit" id="partner-ticket-share"><%- icon('send') %>Ask</button>
+      </form>
+    </section>
+    <section class="card">
+      <div class="card-header"><h2>Asked to look</h2></div>
+      <ul class="list"><% if (!asked.length) { %><li class="small muted">Nobody yet.</li><% } %><% asked.forEach(function (s) { %><li class="small"><%= s.full_name %> <span class="muted">@<%= s.handle %></span></li><% }) %></ul>
+    </section>
+  </aside>
+</div>
+<script type="application/json" id="partner-ticket-scope"><%- scopeJson %></script>
+<%- include('../partials/bottom') %>

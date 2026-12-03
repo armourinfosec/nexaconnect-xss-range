@@ -1,0 +1,22 @@
+<%- include('../partials/top') %>
+<div class="page-header">
+  <div>
+    <div class="breadcrumbs"><a href="/dashboard">Home</a> / <span>Meetings</span></div>
+    <h1>Meetings</h1>
+    <p>Meetings you organise or attend. Agendas and minutes come from the room-booking tool and the meeting-room panels.</p>
+  </div>
+</div>
+<div class="stack" id="meeting-list">
+  <% if (!meetings.length) { %><section class="card"><div class="card-body muted">No meetings.</div></section><% } %>
+  <% meetings.forEach(function (m) { %>
+  <section class="card meeting-card">
+    <div class="card-header"><h2><a class="meeting-link" href="/meetings/<%= m.id %>"><%= m.title %></a></h2><span class="badge badge-gray"><%= fmt.dateTime(m.starts_at) %></span></div>
+    <div class="card-body stack">
+      <div class="small muted"><%= m.room %> · organised by <%= m.organizer_name %></div>
+      <div class="agenda-preview" data-agenda="<%= m.id %>"></div>
+    </div>
+  </section>
+  <% }) %>
+</div>
+<script type="application/json" id="meeting-agendas"><%- agendasJson %></script>
+<%- include('../partials/bottom') %>

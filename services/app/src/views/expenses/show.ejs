@@ -1,0 +1,25 @@
+<%- include('../partials/top') %>
+<div class="page-header">
+  <div>
+    <div class="breadcrumbs"><a href="/expenses">Expenses</a> / <span>Claim <%= claim.id %></span></div>
+    <h1><%= claim.merchant %></h1>
+    <p><%= claim.amount %> · <%= claim.category %> · spent on <%= claim.spent_on %></p>
+  </div>
+  <% if (claim.status === 'draft') { %>
+  <form class="page-actions" method="post" action="/expenses/<%= claim.id %>/submit" id="expense-submit-form">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <button class="btn btn-primary" type="submit" id="expense-submit"><%- icon('send') %>Send for approval</button>
+  </form>
+  <% } %>
+</div>
+<% if (sent) { %><div class="alert alert-success">The claim was sent for approval.</div><% } %>
+<section class="card">
+  <div class="card-body">
+    <dl class="ticket-meta">
+      <dt>Status</dt><dd><span class="badge badge-gray" id="expense-status"><%= claim.status %></span></dd>
+      <dt>Note</dt><dd style="white-space:pre-wrap"><%= claim.note || '—' %></dd>
+      <dt>Created</dt><dd><%= fmt.relative(claim.created_at) %></dd>
+    </dl>
+  </div>
+</section>
+<%- include('../partials/bottom') %>

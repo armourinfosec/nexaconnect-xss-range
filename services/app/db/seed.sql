@@ -379,3 +379,29 @@ INSERT INTO bookmarks (owner_id, title, url, created_at) VALUES
 INSERT INTO handbook_revisions (team_id, author_id, body_html, published_at, created_at) VALUES
  (1, 1, '<p>Welcome to Product Design. We are {{ team.members }} people working on {{ team.projects }} active projects.</p><p>Design reviews are on Thursdays at 10:00 (Lisbon). Bring work in progress, not finished work.</p>', datetime('now', '-30 days'), datetime('now', '-30 days')),
  (2, 2, '<p>Platform Engineering keeps the carrier portal, the events pipeline and the public API running. On-call swaps go through the rota, never by DM.</p><p>We are {{ team.members }} engineers.</p>', datetime('now', '-40 days'), datetime('now', '-40 days'));
+
+-- Partner tickets, report schedules, meetings, contacts and expense claims (SOAP API Very Hard and Insane labs).
+INSERT INTO partner_tickets (submitted_by, partner, subject, description, created_at) VALUES
+ (9, 'Brightline Freight', 'Proof of delivery missing for 14 shipments', 'Our drivers uploaded the PODs but the portal shows them as missing since Monday.', datetime('now', '-2 days')),
+ (9, 'Northway Couriers', 'Rate card upload rejected', 'The December rate card is rejected with "invalid zone" for zone 7.', datetime('now', '-20 hours'));
+
+INSERT INTO partner_replies (ticket_id, submitted_by, author, body, signature_html, created_at) VALUES
+ (1, 9, 'Lena Hoff (Brightline Freight)', 'Attached are the tracking numbers. Thanks for looking into it.', 'Lena Hoff · Brightline Freight support · ticket {{ ticket.number }}', datetime('now', '-1 days'));
+
+INSERT INTO report_schedules (owner_id, name, recipients, cron, created_at) VALUES
+ (8, 'Weekly carrier SLA', 'ops@halcyon-logistics.test', '0 7 * * 1', datetime('now', '-30 days')),
+ (6, 'Monthly support volume', 'support-leads@halcyon-logistics.test', '0 6 1 * *', datetime('now', '-12 days'));
+
+INSERT INTO meetings (organizer_id, title, room, starts_at, agenda_html, created_at) VALUES
+ (1, 'Driver app palette review', 'Lisbon studio', datetime('now', '+2 days'), '<p>Final palette and contrast check for the driver app.</p>', datetime('now', '-3 days')),
+ (2, 'Carrier portal on-call handover', 'Platform room', datetime('now', '+1 days'), '<p>Open incidents and the rota for next week.</p>', datetime('now', '-1 days'));
+
+INSERT INTO meeting_attendees (meeting_id, user_id) VALUES (1, 1), (1, 2), (1, 12), (2, 2), (2, 1), (2, 5);
+
+INSERT INTO contacts (owner_id, full_name, organisation, email, phone, created_at) VALUES
+ (2, 'Lena Hoff', 'Brightline Freight', 'lena.hoff@brightline.test', '+49 40 555 0144', datetime('now', '-40 days')),
+ (1, 'Tomás Ruiz', 'Northway Couriers', 'tomas.ruiz@northway.test', '+34 91 555 0102', datetime('now', '-15 days'));
+
+INSERT INTO expense_claims (user_id, merchant, amount_cents, currency, spent_on, category, note, status, submitted_at, created_at) VALUES
+ (2, 'Rail Europe', 12850, 'EUR', date('now', '-9 days'), 'Travel', 'Hamburg carrier visit', 'submitted', datetime('now', '-8 days'), datetime('now', '-9 days')),
+ (1, 'Lisbon Print Studio', 4200, 'EUR', date('now', '-4 days'), 'Supplies', 'Palette swatches', 'draft', NULL, datetime('now', '-4 days'));

@@ -1,0 +1,18 @@
+<%- include('../partials/top') %>
+<div class="page-header">
+  <div>
+    <div class="breadcrumbs"><a href="/dashboard">Home</a> / <span>Expenses</span></div>
+    <h1>Expenses</h1>
+    <p>Claims you create in the Halcyon mobile app arrive here as drafts; the app syncs them through the ExpenseSync service. Open a draft to send it for approval.</p>
+  </div>
+</div>
+<section class="card">
+  <div class="table-wrap"><table class="table" id="expense-list">
+    <thead><tr><th>Claim</th><th>Merchant</th><th>Amount</th><th>Spent on</th><th>Status</th></tr></thead>
+    <tbody>
+    <% if (!claims.length) { %><tr><td colspan="5" class="muted">No claims yet.</td></tr><% } %>
+    <% claims.forEach(function (c) { %><tr><td><a class="expense-link" href="/expenses/<%= c.id %>"><strong>Claim <%= c.id %></strong></a></td><td><%= c.merchant %></td><td class="nowrap"><%= c.amount %></td><td class="small nowrap"><%= c.spent_on %></td><td><span class="badge badge-gray"><%= c.status %></span></td></tr><% }) %>
+    </tbody>
+  </table></div>
+</section>
+<%- include('../partials/bottom') %>

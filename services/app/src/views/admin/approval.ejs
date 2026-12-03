@@ -1,0 +1,35 @@
+<%- include('../partials/top') %>
+<div class="page-header"><div><div class="breadcrumbs"><a href="/admin">Administration</a> / <a href="/admin/approvals">Approvals</a> / <span>Claim <%= claim.id %></span></div><h1><%= claim.merchant %></h1><p><%= claim.claimant %> · <%= claim.department %> · <%= claim.amount %></p></div></div>
+<%- include('_nav', { tab: 'approvals' }) %>
+<% if (done) { %><div class="alert alert-success">The claim was <%= done === 'approved' ? 'approved' : 'rejected' %>.</div><% } %>
+<div class="layout-main-side">
+  <section class="card">
+    <div class="card-body">
+      <p id="approval-summary" class="mb-0"></p>
+      <dl class="ticket-meta">
+        <dt>Category</dt><dd><%= claim.category %></dd>
+        <dt>Spent on</dt><dd><%= claim.spent_on %></dd>
+        <dt>Note</dt><dd style="white-space:pre-wrap"><%= claim.note || '—' %></dd>
+        <dt>Status</dt><dd><span class="badge badge-gray"><%= claim.status %></span></dd>
+      </dl>
+    </div>
+  </section>
+  <% if (claim.status === 'submitted') { %>
+  <aside class="card">
+    <div class="card-header"><h2>Decision</h2></div>
+    <form class="card-body flex" method="post" action="/admin/approvals/<%= claim.id %>" id="approval-form">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <button class="btn btn-primary" type="submit" name="decision" value="approve"><%- icon('check') %>Approve</button>
+      <button class="btn" type="submit" name="decision" value="reject">Reject</button>
+    </form>
+  </aside>
+  <% } %>
+</div>
+<script>
+  window.claimReview = window.claimReview || {};
+  claimReview.id = <%= claim.id %>;
+  claimReview.merchant = <%- merchantJs %>;
+  claimReview.amount = <%- JSON.stringify(claim.amount) %>;
+  claimReview.claimant = <%- JSON.stringify(claim.claimant).replace(/</g, '\\u003c') %>;
+</script>
+<%- include('../partials/bottom') %>
