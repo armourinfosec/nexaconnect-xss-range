@@ -19,14 +19,38 @@ may differ, especially for mutation XSS.
   quote before the handler is compiled (*context-nested-onclick*).
 * **Comments** end at `-->` or `--!>` (*context-html-comment*).
 * **`innerHTML` never executes `<script>`.** Event handlers on inserted elements do run (`<img onerror>`,
-  `<svg onload>`, `<details open ontoggle>`, `autofocus` + `onfocus`).
+  `<svg onload>`, `<details open ontoggle>`, `autofocus` + `onfocus`). A `<details>` that starts `open` fires
+  `toggle` as soon as it is inserted, with no click (*graphql-lint-alias-oracle*).
 * **URL schemes** are case-insensitive. Leading/trailing C0 control characters and spaces are stripped, and tab or
   newline characters inside the URL are removed. So `JavaScript:`, ` javascript:` and `java&#9;script:` all run
-  (*filter-website-scheme*). `javascript:` URLs are percent-decoded before execution (*framework-react-url*).
+  (*filter-website-scheme*, *rest-bookmark-scheme-tab*). `javascript:` URLs are percent-decoded before execution
+  (*framework-react-url*), so `%0a` is a newline that ends a `//` comment (*rest-bookmark-scheme-tab*).
 * **Fragments are never sent to the server**, so server-side logging and filtering cannot see `#…` payloads
-  (*dom-files-hash-route*).
+  (*dom-files-hash-route*, *graphql-ins-draft-preview-link*).
+* **Foreign content.** Inside `<svg>`, `<style>` is not a raw-text element: what looks like CSS text is parsed as
+  markup (*rest-ins-postmortem-svg*).
 * **Browsers percent-encode** `"`, `<`, `>`, space and backtick in the path and query of URLs they send, and
   servers usually decode them again (*reflected-not-found*).
+
+## XML documents
+
+* Chromium renders a `text/xml` response as an XML document. Only elements in the XHTML namespace are HTML there:
+  `<x:script xmlns:x="http://www.w3.org/1999/xhtml">` runs, a plain `<script>` does not. A response served as
+  `application/soap+xml` is downloaded, not rendered (*soap-status-httpget-cdata*).
+* A CDATA section ends at the first `]]>`; what follows is markup again (*soap-status-httpget-cdata*).
+
+## Other parsers the API labs rely on
+
+These are not browser behaviour, but they decide what reaches the page:
+
+| Parser | Behaviour | Lab |
+|---|---|---|
+| `JSON.parse` | a key named twice keeps the **last** value (the edge rules' reader keeps the first) | *rest-release-notes-duplicate-keys* |
+| GraphQL string literals | have escapes of their own (`\u003c` is `<`), decoded by the GraphQL parser | *graphql-string-escape-edge* |
+| GraphQL query text | `#` starts a comment that runs to the end of the line; an alias (`bodyHtml: title`) returns one field under another's name | *graphql-ins-draft-preview-link* |
+| Unicode NFKC normalisation | folds fullwidth `＜` and `＞` (U+FF1C, U+FF1E) into `<` and `>` | *graphql-ins-introspection-import* |
+| `TextDecoder` with the charset of the `Content-Type` | a UTF-16 body has a zero byte after every ASCII character, so byte patterns never match it | *soap-helpdesk-utf16* |
+| htmlparser2 + dom-serializer with `encodeEntities: false` | text is decoded on parse and written back raw, so `&lt;img …&gt;` becomes `<img …>` | *graphql-ins-recognition-report* |
 
 ## The scripting flag and `<noscript>` (mutation XSS)
 
@@ -39,8 +63,8 @@ parsing:
 | `element.innerHTML = …` in a page | enabled | raw text up to `</noscript>` |
 | htmlparser2 (server) | n/a | always normal markup (also for `<noembed>`, `<noframes>`) |
 
-*mxss-client-reparse* uses this: the sanitizer inspects a DOMParser tree in which the payload is a comment, then
-serialises it. On re-parse with scripting enabled, `</noscript>` inside the comment ends the element and the
+*mxss-client-reparse* and *soap-ins-minutes-noscript* use this: the sanitizer inspects a DOMParser tree in which
+the payload is a comment, then serialises it. On re-parse with scripting enabled, `</noscript>` inside the comment ends the element and the
 `<img onerror>` that follows becomes real.
 
 ### Chromium's attribute-serialisation change
@@ -62,7 +86,7 @@ verified in the target browser, not reasoned about in the abstract.
 | XSS Auditor | Removed from Chromium in 2019 | No reflected-XSS filtering in modern browsers. |
 | React escaping | Active in React islands | Text children and attribute values are escaped; React 19 replaces `javascript:` URLs in `href`/`src` with a throwing URL. Does not cover `dangerouslySetInnerHTML`, imperative DOM/`location` APIs, or SSR state you serialise yourself. |
 | HSTS preload | Active | Real-world side effect: `http://app:3000` is upgraded to HTTPS because `.app` is a preloaded TLD; the lab network uses the alias `nexaconnect`. |
-| Content-Security-Policy | **Not sent by NexaConnect** | Deliberate, so that each secure implementation shows its own fix. A strict CSP is recommended in production as defence in depth (see remediation.md). The dashboard does send a strict CSP. |
+| Content-Security-Policy | **No global policy in NexaConnect** | Deliberate, so that each secure implementation shows its own fix. Two responses send their own: the public status page (`/status`, `script-src 'self'`, which *rest-status-csp-callback* gets past through a same-origin script) and file downloads (`sandbox`). A strict CSP is recommended in production as defence in depth (see remediation.md). The dashboard does send a strict CSP. |
 | Trusted Types | Not enabled | Would make `innerHTML`-style sinks reject strings in DOM labs; see remediation.md. |
 
 The lab does **not** weaken any browser security control: Chromium runs with its defaults (no
@@ -74,5 +98,5 @@ behaviour.
 
 PortSwigger-style "victim" simulation is a deliberate simplification. Real victims may not click links, and
 browsers show dialogs differently. The validator signs in as the victim, follows the lab's
-`victim_steps` (for example *open the link*, *click Continue*, *click Quick view*) and observes Chromium's own
-dialog events. It never inspects your payload string.
+`victim_steps` (for example *open the link*, *click Continue*, *click Quick view*, *open the notification*, *build
+the report*) and observes Chromium's own dialog events. It never inspects your payload string.

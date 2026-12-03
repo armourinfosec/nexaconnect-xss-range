@@ -97,6 +97,21 @@ Accounts: `alex.rivera` (you), `priya.shah` (colleague), `marcus.oyelaran` (supp
 
 ## Coverage
 
+| Category | Beginner | Intermediate | Advanced | Very Hard | Insane | Labs |
+|---|---:|---:|---:|---:|---:|---:|
+| Reflected XSS | 2 | 4 | – | – | – | 6 |
+| Stored XSS | 2 | 2 | – | – | – | 4 |
+| DOM-based XSS | – | 4 | 1 | – | – | 5 |
+| Context-specific XSS | – | 3 | 1 | – | – | 4 |
+| Filter & sanitization bypass | – | 3 | 1 | – | – | 4 |
+| Mutation XSS | – | – | 2 | – | – | 2 |
+| Second-order XSS | – | – | 2 | – | – | 2 |
+| Framework-specific XSS | – | 2 | 2 | – | – | 4 |
+| REST API | 3 | 3 | 3 | 4 | 4 | 17 |
+| SOAP API | 3 | 3 | 2 | 4 | 4 | 16 |
+| GraphQL API | 2 | 3 | 3 | 4 | 4 | 16 |
+| **All labs** | 12 | 27 | 17 | 12 | 12 | 80 |
+
 | Category | Labs |
 |---|---|
 | Reflected XSS | [1](#reflected-search), [2](#reflected-project-filter), [3](#reflected-not-found), [4](#reflected-report-js-string), [5](#reflected-redirect-url), [6](#reflected-report-css) |

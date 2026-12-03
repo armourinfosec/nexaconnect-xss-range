@@ -145,7 +145,7 @@ async function renderCatalog() {
     h('section', { class: 'hero' },
       h('div', { class: 'card card-pad' },
         h('h1', {}, 'Cross-site scripting labs'),
-        h('p', { class: 'muted' }, 'Find, exploit, understand and fix XSS inside NexaConnect, a realistic collaboration platform. Each lab enables exactly one weakness; everything else runs its secure implementation. Completion is verified by watching a simulated colleague’s real Chromium session.'),
+        h('p', { class: 'muted' }, `Find, exploit, understand and fix XSS inside NexaConnect, a realistic collaboration platform: ${data.totals.total} labs on five levels, from Beginner to Insane, ${data.labs.filter((l) => l.api).length} of them through its REST, SOAP and GraphQL APIs. Each lab enables exactly one weakness; everything else runs its secure implementation. Completion is verified by watching a simulated colleague’s real Chromium session.`),
         h('div', { class: 'bars' }, ...data.categories.map((c) => barLine(c.name, c.solved, c.total)))),
       h('div', { class: 'card card-pad' },
         h('div', { class: 'stat-row' }, progressRing(data.totals.solved, data.totals.total),

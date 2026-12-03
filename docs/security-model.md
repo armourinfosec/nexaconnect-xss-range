@@ -49,10 +49,10 @@ origin.
 | Requirement | How it is met |
 |---|---|
 | Local training origin | The victim browser only loads `http://nexaconnect:3000` (the app inside `labnet`). Trainee links must use a published origin (`http://localhost:8280`, `http://127.0.0.1:8280` or the address the range is bound to) and are mapped to it. |
-| No cookies, credentials or tokens transmitted | Validation never reads or exports cookies; the session cookie is `HttpOnly`; the only signal used is the dialog event. Network access outside the app origin is aborted, so even a payload that tries to send data out cannot. |
+| No cookies or credentials transmitted | Validation never reads or exports cookies; the session cookie is `HttpOnly`; the only signal used is the dialog event. Network access outside the app origin is aborted, so even a payload that tries to send data out cannot. The dialog's text is shown in the result: in Insane labs it is the anti-forgery token of the victim's lab-only session, which every launch or reset revokes. |
 | No external callbacks | No exploit server or callback host exists. `context.route('**/*')` aborts all other origins, and `labnet` has no egress anyway. |
 | No host files or local services | `file:`, `data:`-navigations, other ports and hosts are blocked by the route filter. The browser runs inside the validator container, not on your host. |
-| No destructive actions | Victim steps are fixed per lab in the manifest (sign in, open, click). Each run uses a fresh browser context, and lab launches rebuild the database. |
+| No destructive actions | Victim steps are fixed per lab in the manifest (sign in, open a page or the delivered link, click, wait). Each run uses a fresh browser context, and lab launches rebuild the database. |
 | Harmless execution marker | `alert()`/`confirm()`/`prompt()` observed as a Playwright `dialog` event, then dismissed. |
 | Real browser execution, not string matching | The validator never looks at your payload. A lab is solved only if Chromium opens a dialog on the app origin while the victim is on the lab route (`completion.route_pattern`). |
 | Isolation between labs | One lab at a time; each launch resets the database, revokes sessions and rotates the instance id (clearing `nc.*` browser storage); every validator run uses a new browser context with service workers blocked. Only the active lab's vulnerable code is enabled. |
@@ -85,7 +85,8 @@ not create a site boundary, and cookies are not isolated by port). Therefore:
   quirks) behave differently in Firefox or Safari.
 * **Victim realism.** Victims follow scripted steps (they always click the link you deliver). This mirrors
   common training platforms but simplifies real user behaviour.
-* **No CSP in NexaConnect.** Deliberate, so fixes are judged on their own; see
+* **No global CSP in NexaConnect.** Deliberate, so fixes are judged on their own. The public status page
+  (`/status`) and file downloads send their own policy; see
   [remediation.md](remediation.md#content-security-policy-and-trusted-types).
 * **Sandbox mode.** `profile: vulnerable` with `labId: "sandbox"` (control API only) enables every vulnerable path
   at once for free exploration. Labs cannot be solved in sandbox mode.

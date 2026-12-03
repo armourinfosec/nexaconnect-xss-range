@@ -10,7 +10,7 @@ Encode at the moment data is written into a specific context, not at input time.
 | Context | Secure implementation in NexaConnect |
 |---|---|
 | HTML text / quoted attribute | `escapeHtml()` in `src/lib/html.js` (`& < > " '`), or EJS `<%= %>` |
-| Data for inline scripts | `jsonForScript()` — `JSON.stringify` plus `<`, `>`, `&`, ` `, ` ` |
+| Data for inline scripts | `jsonForScript()` — `JSON.stringify`, then `<`, `>`, `&` and the line separators U+2028 and U+2029 written as `\u` escapes |
 | URLs | `safeUrl()` — `new URL()` + scheme allowlist, then attribute-encode |
 | CSS values | strict allowlist (`^[0-9a-f]{3}([0-9a-f]{3})?$`), or CSSOM `element.style` |
 | HTML comments | do not reflect; if you must, HTML-encode (no `>` → no `-->`) |
@@ -134,9 +134,39 @@ X-Content-Type-Options: nosniff
 
 Ideally serve them from a separate "user content" origin (*context-svg-document*).
 
+## 8. APIs: check what the code will use, after the last decoding
+
+The API labs put a filter, a validator or an edge rule in front of the code that stores the value, and the two read
+the request differently. The secure branches make them read the same thing:
+
+* **Decode once, then check the decoded value.** The body in the charset the `Content-Type` declares
+  (*soap-helpdesk-utf16*), HTML entities in an import (*rest-contacts-import-entities*), quoted-printable vCard
+  values (*soap-ins-vcard-import*), SOAP-encoding references (*soap-reporting-multiref*), GraphQL string escapes
+  (*graphql-string-escape-edge*), Unicode normalisation (*graphql-ins-introspection-import*: NFKC first, then the
+  check).
+* **Refuse input that two parsers can read differently.** A JSON body that names a key twice is refused before the
+  edge rules run (*rest-release-notes-duplicate-keys*); a URL is parsed like the browser parses it and kept as
+  parsed (*rest-bookmark-scheme-tab*).
+* **Check every field, however deep it sits.** Every HTML value of every input type (*graphql-spotlight-nested-html*),
+  every string of a nested argument (*graphql-nested-skills-export*), the label of a rich column header
+  (*rest-ins-shared-view*), every agenda wherever it came from (*soap-agenda-mtom*).
+* **Allowlist, don't denylist.** A shout-out is accepted only if the sanitiser leaves it unchanged
+  (*graphql-lint-alias-oracle*): a list of refused event handlers is never complete.
+* **Pass values as values.** GraphQL variables instead of text pasted into a query (*graphql-ins-draft-preview-link*);
+  `jsonForScript` instead of hand-escaped strings or template literals in inline scripts (*soap-ins-expense-approval*,
+  *graphql-ins-client-error-console*); dotted paths looked up as data instead of compiled templates
+  (*rest-ins-team-handbook-template*, *soap-ins-partner-reply-template*).
+* **Keep sanitised HTML in the form the sanitiser produced.** Serialise with entity encoding and sanitise again
+  after the last transformation (*graphql-ins-recognition-report*); don't let a policy keep elements that a later
+  parse turns into markup (*rest-ins-postmortem-svg*, *soap-ins-minutes-noscript*).
+
+And still encode at output: every one of these pages also encodes or sanitises the value it prints.
+
 ## Content-Security-Policy and Trusted Types
 
-NexaConnect intentionally sends no CSP, so the code fixes can be judged on their own. In production, add
+NexaConnect intentionally sends no global CSP, so the code fixes can be judged on their own. Two responses send
+their own policy in both builds: the public status page (`/status`, `script-src 'self'`; *rest-status-csp-callback*
+gets past it through a same-origin script) and file downloads (`sandbox; default-src 'none'`). In production, add
 defence in depth:
 
 ```http
@@ -148,6 +178,8 @@ Content-Security-Policy: default-src 'self'; script-src 'self' 'nonce-{random}' 
   would have stopped most labs here. It does not fix the bug: script gadgets, injection into nonced scripts
   (*reflected-report-js-string*, *context-template-literal*) and `new Function` with `'unsafe-eval'` remain
   dangerous.
+* **`script-src 'self'` is only as strong as the scripts the origin serves.** A same-origin endpoint that returns
+  script built from a parameter (a JSONP callback) runs under it (*rest-status-csp-callback*).
 * **Trusted Types** (`require-trusted-types-for 'script'`) makes `innerHTML`, `outerHTML`,
   `insertAdjacentHTML`, `eval`/`new Function` and `location = 'javascript:…'` reject plain strings, which turns
   most DOM XSS sinks into errors. Pair it with a DOMPurify policy for the few places that need HTML.

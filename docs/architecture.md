@@ -59,6 +59,8 @@ A conventional server-rendered Express application with React where it is useful
 | Links | `/go?next=` | EJS interstitial |
 | Tasks | `/tasks`, `/tasks/[id]`, `/reports/tasks`, `/reports/tasks/[id]` | client page on the REST API; EJS task thread and stored report |
 | Activity | `/activity?cursor=` | EJS + inline feed state, paged with REST cursors |
+| Releases, Status, Incidents, Bookmarks, Task views, Handbooks | `/releases`, `/status`, `/incidents/[id]`, `/bookmarks`, `/views`, `/views/[id]`, `/handbooks`, `/teams/[slug]/handbook`, `/teams/[slug]/handbook/revisions`, `/teams/[slug]/handbook/revisions/[id]` | EJS (`/status` with its own CSP) and client pages on the REST API (bookmark links, task view headers, the handbook's placeholders) |
+| Imports, API errors, Reliability | `/admin/imports`, `/admin/imports/[id]`, `/admin/api-errors`, `/admin/api-errors/[ref]`, `/admin/reliability`, `/admin/reliability/[id]` | EJS; stored import reviews and reliability reports |
 | Developers | `/developers`, `/developers/console` | EJS; API key, entry points, in-browser API console |
 | REST API | `/api/v2/…` (OpenAPI at `/api/v2/openapi.json`), `/api/v2/internal/…`, `/api/v1/…` (deprecated) | JSON |
 | SOAP services | `/soap/DirectorySync`, `/soap/CalendarSync`, `/soap/HelpdeskSync`, `/soap/ReportingService`, `/soap/DocumentExchange`, `/soap/StatusSync` (also `/soap/StatusSync/GetComponentStatus?Component=`), `/soap/ContactExchange`, `/soap/ExpenseSync` (`?wsdl`, `?op=`) | XML; HTML service pages |
@@ -108,7 +110,8 @@ published port; the gateway proxies every path of 8280 to the app).
   Developers page). An operation can be `hidden` (in the WSDL only, not on the service pages) or limited to one
   binding (`bindings: ['1.2']`). Meeting minutes are attached through REST (`src/api/rest-meetings.js`:
   `GET /api/v2/meetings`, `GET /api/v2/meetings/:id`, `PUT /api/v2/meetings/:id/minutes`).
-* **GraphQL** (`src/graphql/schema.js`, `src/routes/graphql.js`): one schema built with `graphql` (pinned): kudos
+* **GraphQL** (`src/graphql/schema.js`, `src/graphql/workspace.js`, `src/routes/graphql.js`): one schema built with
+  `graphql` (pinned): kudos
   (`giveKudos`, `kudos`, `recentKudos`) and standups (`postStandup`, `standups`), with the custom scalars `Date`,
   `DateTime` and `RichText`. `POST /graphql` takes a JSON body (`query`, `variables`, `operationName`) or an array of
   1 to 10 of them (a batch); `GET /graphql?query=` runs queries (not mutations) for clients that ask for JSON and
@@ -133,8 +136,9 @@ published port; the gateway proxies every path of 8280 to the app).
 
 Cross-cutting behaviour: scrypt password hashes, `HttpOnly; SameSite=Lax` session cookies, synchroniser-token
 CSRF protection on every state-changing request, role checks (`member`, `agent`, `admin`), and ordinary
-security headers (`nosniff`, `Referrer-Policy`, `X-Frame-Options`). No Content-Security-Policy is sent by
-NexaConnect, so that each secure implementation demonstrates its own fix. See
+security headers (`nosniff`, `Referrer-Policy`, `X-Frame-Options`). NexaConnect sends no global
+Content-Security-Policy, so that each secure implementation demonstrates its own fix; only the public status page
+(`/status`, `script-src 'self'`) and file downloads (`sandbox`) send their own. See
 [remediation.md](remediation.md#content-security-policy-and-trusted-types) for CSP as defence in depth.
 
 ### Lab switching
@@ -197,6 +201,15 @@ metrics). Main tables:
 | `directory_notes`, `partner_contacts`, `profile_cards` | note / name, extensions_json / headline, office, card_html | from DirectorySync |
 | `calendar_events`, `event_attendees` | uid, subject, starts_at, meeting_url, description_html, binding | from CalendarSync |
 | `sync_failures`, `sync_reports` | service, operation, username, reason / html | failed WS-Security sign-ins and the reports built from them |
+| `kudos`, `standups`, `standup_digests` | from_id, to_id, message, message_html, theme, card_html / yesterday, today, blockers, notes_html / html | from GraphQL; digests are stored admin reports |
+| `releases`, `incidents`, `reliability_reports` | version, title, notes / title, component, severity, update_html, postmortem_html, status / html | from the REST API's newer endpoints |
+| `bookmarks`, `task_views`, `task_view_shares`, `handbook_revisions` | title, url / name, columns_json, status_filter / body_html, published_at | from the REST API (internal API for task views) |
+| `contact_imports`, `contact_import_rows`, `api_errors` | rows_total, imported, rejected / name, company, email, phone / ref, method, path, status, client_name, ticket_number | CSV imports; logged API errors (`API-…` references) |
+| `partner_tickets`, `partner_replies`, `partner_ticket_shares`, `report_schedules` | partner, subject, description / author, body, signature_html / name, recipients, cron | from HelpdeskSync and ReportingService |
+| `meetings`, `meeting_attendees`, `meeting_minutes`, `contacts`, `contact_shares`, `expense_claims` | title, room, starts_at, agenda_html, minutes_id / html / full_name, organisation, source / merchant, amount_cents, status | from DocumentExchange (and REST for minutes), ContactExchange and ExpenseSync |
+| `shoutouts`, `shoutout_imports`, `channels`, `spotlight_posts`, `member_skills`, `drafts` | text, import_id, posted_on / status, approved_by / slug, topic / slug, title, body_json / skills_json / title, body_html | from GraphQL |
+| `nominations`, `recognition_reports`, `people_exports` | nominee_id, citation, citation_html, status / html / html | GraphQL nominations; stored admin reports |
+| `graphql_traces`, `client_error_reports` | field, message / trace_id, note, escalated_at | GraphQL errors with a trace id (`GQL-…`) and the reports filed for them |
 
 `users` also holds `availability_state`, `availability_until` and `availability_note` (set through the REST
 API), and `tasks` holds `labels` (a JSON array) and `created_by`.
@@ -206,8 +219,9 @@ API), and `tasks` holds `labels` (a JSON array) and `created_by`.
 A small Express server and a framework-free single-page interface. It reads `labs/*/lab-manifest.yaml`,
 stores progress in `/data/progress.json` (a named Docker volume), calls the app's control API to launch, reset
 and stop labs, and calls the validator to run victim simulations. Hints and walkthroughs are revealed
-progressively and tracked. Markdown from manifests is rendered with *marked* and sanitised with
-*sanitize-html*. Every dynamic value (including console output captured from the victim's browser) is
+progressively and tracked. On Very Hard and Insane labs the lab page keeps the vulnerable input, request, sink,
+data flow, source excerpts and manifest back until the lab is solved or its walkthrough is opened
+(`detailsRevealed()`). Markdown from manifests is rendered with *marked* and sanitised with *sanitize-html*. Every dynamic value (including console output captured from the victim's browser) is
 inserted with `textContent`, and the dashboard sends a strict CSP. See [security-model.md](security-model.md).
 
 The dashboard uses the shared academy layout: `public/styles.css` is the shared `academy.css` (all colours are
@@ -372,7 +386,7 @@ implementation:                      # vulnerable + secure implementation refere
   root_cause: …
   remediation: …
 hints: […]
-solution: { payload, walkthrough }
+solution: { payload, walkthrough }   # Very Hard and Insane walkthroughs end with a complete solution script
 regression: { deliver: …, attacker_steps: […] }
 ```
 

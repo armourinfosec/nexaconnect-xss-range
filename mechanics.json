@@ -35,7 +35,7 @@
     { "name": "REST API base path", "group": "application", "value": "/api/v2", "source": "services/app/src/api/rest.js (OpenAPI at /api/v2/openapi.json)" },
     { "name": "SOAP services", "group": "application", "value": "/soap/DirectorySync, /soap/CalendarSync, /soap/HelpdeskSync, /soap/ReportingService, /soap/DocumentExchange, /soap/StatusSync, /soap/ContactExchange, /soap/ExpenseSync (SOAP 1.1 and 1.2, WSDL at ?wsdl)", "source": "services/app/src/routes/soap.js" },
     { "name": "GraphQL endpoint", "group": "application", "value": "/graphql (POST JSON or a batch array of 1 to 10, GET ?query=; introspection on except in graphql-suggestion-srcdoc)", "source": "services/app/src/routes/graphql.js" },
-    { "name": "GraphQL shout-out check limit", "group": "application", "value": 20, "unit": "requests per minute per account", "source": "services/app/src/graphql/workspace.js (LINT_LIMIT; counted once per operation, not per field)" },
+    { "name": "GraphQL shout-out check limit", "group": "application", "value": 20, "unit": "requests per minute per account", "source": "services/app/src/graphql/workspace.js (LINT_LIMIT)" },
     { "name": "SOAP DTDs", "group": "application", "value": "refused (no DTDs, no external entities)", "source": "services/app/src/soap/xml.js (parseXml)" },
     { "name": "API key reissued", "group": "application", "value": "for every user at every lab launch or reset", "source": "services/app/src/db/index.js (newApiKey)" },
     { "name": "session lifetime", "group": "application", "value": 12, "unit": "hours", "source": "services/app/src/config.js (sessionTtlHours)" },

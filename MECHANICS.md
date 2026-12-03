@@ -35,7 +35,7 @@ behaves. `mechanics.json` holds the same values, and each one gives the file it 
 | API entry points on the app port | REST `/api/v2` (OpenAPI `/api/v2/openapi.json`), `/api/v2/internal`, `/api/v1`; SOAP `/soap/DirectorySync`, `/soap/CalendarSync`, `/soap/HelpdeskSync`, `/soap/ReportingService`, `/soap/DocumentExchange`, `/soap/StatusSync`, `/soap/ContactExchange`, `/soap/ExpenseSync` (`?wsdl`); GraphQL `/graphql` (introspection; explorer in a browser) | `services/app/src/api/rest.js`, `services/app/src/routes/soap.js`, `services/app/src/routes/graphql.js` |
 | SOAP request limit | 200 KB (DocumentExchange 400 KB, for MTOM attachments); DOCTYPE refused (no DTDs or external entities) | `services/app/src/routes/soap.js`, `src/soap/xml.js`, `src/soap/documents.js` |
 | GraphQL batch limit | 1 to 10 operations per JSON array | `services/app/src/routes/graphql.js` (MAX_BATCH) |
-| GraphQL shout-out checks | 20 requests a minute per account (`lintShoutout`, `postShoutout`), counted once per operation, not per field | `services/app/src/graphql/workspace.js` (LINT_LIMIT) |
+| GraphQL shout-out checks | 20 requests a minute per account (`lintShoutout`, `postShoutout`) | `services/app/src/graphql/workspace.js` (LINT_LIMIT) |
 | API key | `nxk_` + 18 random bytes, reissued for every user at every lab launch or reset | `services/app/src/db/index.js` (newApiKey) |
 | Session lifetime | 12 hours, HttpOnly SameSite=Lax cookie | `services/app/src/config.js`, `src/lib/auth.js` |
 | Upload limit | 512 KB | `services/app/src/config.js` |

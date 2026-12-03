@@ -36,11 +36,22 @@
 | Symptom | Cause and fix |
 |---|---|
 | Signed out unexpectedly | Launching or resetting a lab revokes all sessions. Sign in again. |
-| Old search history or drafts disappeared | The workspace instance id changes on every launch, and the app clears `nc.*` keys in `localStorage`. |
+| Old help-centre search history disappeared | The workspace instance id changes on every launch, and the app clears `nc.*` keys in `localStorage`. |
 | `<script>alert(1)</script>` does nothing | Correct for labs whose sink is `innerHTML`, `insertAdjacentHTML` or `outerHTML`: inserted script elements never run. Use an event handler. |
 | Agent console or admin pages return 403 | They are for `marcus.oyelaran` (agent) and `dana.whitfield` (admin). Your account is a member. |
 | An editor strips my markup | Switch the editor to **`</> HTML`** mode before typing raw HTML. Toggling back to visual mode sanitises the content in your browser. |
 | Form refuses my ticket reference | That is the client-side validation the lab asks you to bypass (send the request directly). |
+
+## API labs, Very Hard and Insane
+
+| Symptom | Cause and fix |
+|---|---|
+| The lab page says the vulnerable input is *Not shown at this level* | Expected on Very Hard and Insane labs: the input, sink, data flow, source excerpts and manifest appear once you solve the lab or open the solution walkthrough. Hints are behind the hint button as on every level. |
+| An API request answers `401` after a launch or reset | API keys are issued afresh for every account at every lab launch or reset. Copy the new key from **Developers** or **Account → Security**. |
+| An API request answers `403` with `request_blocked` (REST) or `REQUEST_BLOCKED` (GraphQL) and a reference | The edge rules in front of some newer endpoints refused it. The answer never says which rule matched. |
+| GraphQL answers `Too many requests. Try again in a minute.` (`RATE_LIMITED`) | Shout-out checks are limited to 20 requests a minute per account. Launching or resetting the lab starts a fresh count. |
+| A SOAP request answers HTTP `500` or `400` with a `Fault` | That is how SOAP reports errors: SOAP 1.1 faults use 500, SOAP 1.2 client faults 400. Read the `faultstring` (1.1) or `Reason` (1.2). |
+| A solution script cannot reach the range | Pass the URLs in use: `--app http://localhost:8280 --academy http://localhost:8290` (or your ports, or the LAN address). The script launches the lab itself, which resets the database, so it does not depend on earlier attempts. |
 
 ## Regression tests
 

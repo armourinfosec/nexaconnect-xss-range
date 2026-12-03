@@ -1,5 +1,8 @@
 # API labs plan: REST, SOAP and GraphQL (25 labs)
 
+**Status:** built. The range has 80 labs: the 31 original labs (1–31), the 25 API labs planned first (32–56) and
+the 24 Very Hard and Insane API labs planned further down (57–80). The counts below are the plan's own, at the time.
+
 Spec: `templates/api-labs.md` (user decision 2026-12-03). This range teaches XSS, so in every lab the API is how the
 payload gets **in** (stored through the API and rendered in pages) or **out** (JSON read by DOM sinks, an API
 answer served as HTML, GraphQL errors shown in the UI). Completion is decided by the existing validator, unchanged:
